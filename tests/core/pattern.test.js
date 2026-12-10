@@ -5,8 +5,10 @@ import {
   hatRoll,
   generateDrums,
   generateBass,
-  generateCowbell,
-  generateStabs,
+  generateMotif,
+  generateOffbeat,
+  pickMelodyPattern,
+  generatePerc,
   generateChops,
   generateSong,
   toggleDrumStep,
@@ -21,7 +23,9 @@ import {
   BASS_ROOT_MIDI,
   getStyle,
   STYLE_IDS,
+  MELODY_ROOT_MIDI,
 } from '../../src/core/styles.js';
+import { VOICES, DEFAULT_VOICES } from '../../src/core/voices.js';
 
 describe('styles', () => {
   it('exposes the three meme formats', () => {
@@ -92,21 +96,71 @@ describe('generateBass', () => {
   });
 });
 
-describe('generateCowbell', () => {
-  it('produces four bars with repeating motif', () => {
-    const c = generateCowbell(getStyle('phonk'), createRng(3));
+describe('generateMotif', () => {
+  it('produces four bars with repeating motif as MIDI notes', () => {
+    const c = generateMotif(getStyle('phonk'), createRng(3));
     expect(c).toHaveLength(SONG_STEPS);
     expect(c.slice(0, 16)).toEqual(c.slice(32, 48));
+    const notes = c.filter((n) => n != null);
+    expect(notes.length).toBeGreaterThan(0);
+    for (const n of notes) {
+      expect(n).toBeGreaterThanOrEqual(MELODY_ROOT_MIDI - 2);
+      expect(n).toBeLessThanOrEqual(MELODY_ROOT_MIDI + 24);
+    }
   });
 });
 
-describe('generateStabs', () => {
+describe('generateOffbeat', () => {
   it('only plays on off-beat eighths', () => {
-    const s = generateStabs(getStyle('funk'), createRng(4));
+    const s = generateOffbeat(getStyle('funk'), createRng(4));
     s.forEach((n, i) => {
       if (n != null) expect(i % 4).toBe(2);
     });
     expect(s.some((n) => n != null)).toBe(true);
+  });
+});
+
+describe('pickMelodyPattern', () => {
+  const count = (style) => {
+    const rng = createRng(11);
+    let motif = 0;
+    for (let i = 0; i < 400; i++) if (pickMelodyPattern(getStyle(style), rng) === 'motif') motif++;
+    return motif;
+  };
+
+  it('leans Phonk toward the motif and Funk toward off-beat stabs', () => {
+    expect(count('phonk')).toBeGreaterThan(240);
+    expect(count('funk')).toBeLessThan(160);
+  });
+
+  it('still allows the crossover rhythm in each style', () => {
+    expect(count('phonk')).toBeLessThan(400);
+    expect(count('funk')).toBeGreaterThan(0);
+  });
+});
+
+describe('generatePerc', () => {
+  it('repeats the voice pattern over four bars', () => {
+    const out = generatePerc('openhat', createRng(1));
+    expect(out).toHaveLength(SONG_STEPS);
+    const bar = VOICES.perc.find((v) => v.id === 'openhat').pattern;
+    for (let b = 0; b < 4; b++) expect(out.slice(b * 16, b * 16 + 16)).toEqual([...bar]);
+  });
+
+  it('only ever drops weak hits, never adds or changes them', () => {
+    const { pattern } = VOICES.perc.find((v) => v.id === 'shaker');
+    const out = generatePerc('shaker', createRng(2));
+    out.forEach((v, i) => {
+      const src = pattern[i % 16];
+      if (src === 1) expect(v).toBe(1);
+      else expect([0, src]).toContain(v);
+    });
+    expect(out.some((v, i) => v === 0 && pattern[i % 16] > 0)).toBe(true);
+  });
+
+  it('is silent for the none voice and rejects unknown voices', () => {
+    expect(generatePerc('none', createRng(3)).every((v) => v === 0)).toBe(true);
+    expect(() => generatePerc('kazoo', createRng(3))).toThrow(RangeError);
   });
 });
 
@@ -159,20 +213,67 @@ describe('generateSong', () => {
     expect(generateSong({ style: 'funk', sliceCount: 5, seed: 1, bpm: 99 }).bpm).toBe(99);
   });
 
-  it('Original has no beat', () => {
+  it('Original has no beat and the default voices', () => {
     const s = generateSong({ style: 'original', sliceCount: 5, seed: 1 });
     expect(s.original).toBe(true);
     expect(s.lanes.kick.every((v) => v === 0)).toBe(true);
+    expect(s.lanes.perc.every((v) => v === 0)).toBe(true);
     expect(s.lanes.chop.every((v) => v === null)).toBe(true);
+    expect(s.voices).toEqual(DEFAULT_VOICES);
+    expect(s.melodyPattern).toBeNull();
   });
 
-  it('Phonk has cowbell and no stabs; Funk the reverse', () => {
-    const p = generateSong({ style: 'phonk', sliceCount: 4, seed: 3 });
-    const f = generateSong({ style: 'funk', sliceCount: 4, seed: 3 });
-    expect(p.lanes.cowbell.some((v) => v != null)).toBe(true);
-    expect(p.lanes.stab.every((v) => v == null)).toBe(true);
-    expect(f.lanes.stab.some((v) => v != null)).toBe(true);
-    expect(f.lanes.cowbell.every((v) => v == null)).toBe(true);
+  it('builds a melody from the picked rhythm and records the voices', () => {
+    for (const style of ['phonk', 'funk']) {
+      const s = generateSong({ style, sliceCount: 4, seed: 3 });
+      expect(['motif', 'offbeat']).toContain(s.melodyPattern);
+      expect(s.lanes.melody.some((v) => v != null)).toBe(true);
+      for (const lane of ['melody', 'bass', 'perc']) {
+        expect(VOICES[lane].map((v) => v.id)).toContain(s.voices[lane]);
+      }
+    }
+  });
+
+  it('varies the instruments across seeds', () => {
+    const combos = new Set();
+    for (let seed = 0; seed < 30; seed++) {
+      const { voices } = generateSong({ style: 'phonk', sliceCount: 4, seed });
+      combos.add(`${voices.melody}/${voices.bass}/${voices.perc}`);
+    }
+    expect(combos.size).toBeGreaterThan(10);
+  });
+
+  it('honours locked voices without changing any pattern', () => {
+    const free = generateSong({ style: 'funk', sliceCount: 4, seed: 21 });
+    const lockedVoices = { melody: 'musicbox', bass: 'tuba', perc: free.voices.perc };
+    const locked = generateSong({ style: 'funk', sliceCount: 4, seed: 21, lockedVoices });
+    expect(locked.voices).toEqual(lockedVoices);
+    expect(locked.lanes).toEqual(free.lanes);
+    expect(locked.bpm).toBe(free.bpm);
+  });
+
+  it('only changes the percussion lane when the perc voice is locked differently', () => {
+    const free = generateSong({ style: 'phonk', sliceCount: 4, seed: 4 });
+    const other = free.voices.perc === 'conga' ? 'clave' : 'conga';
+    const s = generateSong({
+      style: 'phonk',
+      sliceCount: 4,
+      seed: 4,
+      lockedVoices: { perc: other },
+    });
+    expect(s.voices.perc).toBe(other);
+    expect(s.voices.melody).toBe(free.voices.melody);
+    expect(s.voices.bass).toBe(free.voices.bass);
+    for (const lane of ['kick', 'snare', 'hat', 'bass', 'melody', 'chop']) {
+      expect(s.lanes[lane]).toEqual(free.lanes[lane]);
+    }
+    expect(s.lanes.perc).not.toEqual(free.lanes.perc);
+  });
+
+  it('rejects an unknown locked voice', () => {
+    expect(() =>
+      generateSong({ style: 'phonk', sliceCount: 1, seed: 1, lockedVoices: { bass: 'banjo' } }),
+    ).toThrow(RangeError);
   });
 
   it('throws for an unknown style', () => {
@@ -208,8 +309,16 @@ describe('toggleDrumStep', () => {
 
   it('rejects non-drum lanes and bad steps', () => {
     expect(() => toggleDrumStep(song, 'chop', 0)).toThrow(RangeError);
+    expect(() => toggleDrumStep(song, 'melody', 0)).toThrow(RangeError);
     expect(() => toggleDrumStep(song, 'kick', 64)).toThrow(RangeError);
-    expect(DRUM_LANES).toEqual(['kick', 'snare', 'hat']);
+    expect(DRUM_LANES).toEqual(['kick', 'snare', 'hat', 'perc']);
+  });
+
+  it('toggles percussion hits without touching the bass', () => {
+    const before = song.lanes.perc[3];
+    const next = toggleDrumStep(song, 'perc', 3);
+    expect(next.lanes.perc[3]).toBe(before ? 0 : 1);
+    expect(next.lanes.bass).toBe(song.lanes.bass);
   });
 });
 

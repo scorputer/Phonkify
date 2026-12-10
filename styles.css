@@ -215,6 +215,36 @@ h2 {
   display: none;
 }
 
+.instruments {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px 20px;
+}
+
+.instrument {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 4px 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.instrument select {
+  grid-column: 1 / -1;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+}
+
+.instrument select:focus-visible {
+  outline: 2px solid var(--accent-2);
+  outline-offset: 2px;
+}
+
 .toggle {
   display: inline-flex;
   align-items: center;
@@ -373,6 +403,10 @@ button.cell:hover {
 
 .cell.row-melody.on {
   background: #f59e0b;
+}
+
+.cell.row-perc.on {
+  background: #2dd4bf;
 }
 
 .cell.row-kick.on {

@@ -92,8 +92,10 @@ describe('vocal break', () => {
     const from = STEPS_PER_BAR;
     const bar = (lane) => lane.slice(from, from + STEPS_PER_BAR);
     expect(bar(out.kick)).toEqual([1, ...new Array(15).fill(0)]);
-    for (const lane of ['snare', 'hat']) expect(bar(out[lane]).every((v) => v === 0)).toBe(true);
-    for (const lane of ['bass', 'cowbell', 'stab']) {
+    for (const lane of ['snare', 'hat', 'perc']) {
+      expect(bar(out[lane]).every((v) => v === 0)).toBe(true);
+    }
+    for (const lane of ['bass', 'melody']) {
       expect(bar(out[lane]).every((v) => v === null)).toBe(true);
     }
     expect(out.chop).toEqual(raw.chop);

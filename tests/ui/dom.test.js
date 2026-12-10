@@ -24,11 +24,26 @@ describe('renderGrid', () => {
   it('makes only drum lanes clickable and reports toggles', () => {
     const el = document.createElement('div');
     const onToggle = vi.fn();
-    renderGrid(el, song, onToggle);
-    expect(el.querySelectorAll('button.cell')).toHaveLength(3 * song.steps);
+    const withPerc = { ...song, voices: { ...song.voices, perc: 'clave' } };
+    renderGrid(el, withPerc, onToggle);
+    expect(el.querySelectorAll('button.cell')).toHaveLength(4 * song.steps);
     expect(el.querySelectorAll('div.cell.row-chop')).toHaveLength(song.steps);
+    expect(el.querySelectorAll('div.cell.row-melody')).toHaveLength(song.steps);
     el.querySelector('button.row-snare[data-step="5"]').click();
     expect(onToggle).toHaveBeenCalledWith('snare', 5);
+    el.querySelector('button.row-perc[data-step="7"]').click();
+    expect(onToggle).toHaveBeenCalledWith('perc', 7);
+    const kick = el.querySelector('button.row-kick[data-step="0"]');
+    const kickLabel = el.querySelectorAll('.grid-label')[3].textContent;
+    expect(kickLabel).toMatch(/^Kick \+ /);
+    expect(kick.getAttribute('aria-label')).toBe(`${kickLabel} step 1`);
+  });
+
+  it('locks the percussion row when percussion is off', () => {
+    const el = document.createElement('div');
+    renderGrid(el, { ...song, voices: { ...song.voices, perc: 'none' } }, () => {});
+    expect(el.querySelectorAll('button.row-perc')).toHaveLength(0);
+    expect(el.querySelectorAll('.grid-label')[2].textContent).toBe('Percussion (off)');
   });
 
   it('labels and colours chop cells', () => {

@@ -7,11 +7,22 @@ Turn any short recording into the **Original vs Phonk vs Funk** meme format, rig
 Load a clip (or record one), and Phonkify slices it at each syllable or hit, then rearranges the
 slices over a generated beat:
 
-| Style        | What you get                                                                                                                 |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------- |
-| **Original** | The clip as recorded, no beat.                                                                                               |
-| **Phonk**    | Drift phonk: cowbell melody, hard-clipped 808 with slides, the hook chopped and pitched, a stutter climb in the last bar.    |
-| **Funk**     | Brazilian funk: tresillo kick, blown-out bass, warped "brass" stabs (the off-key accordion / mariachi-horn sound), stutters. |
+| Style        | What you get                                                                                                     |
+| ------------ | ---------------------------------------------------------------------------------------------------------------- |
+| **Original** | The clip as recorded, no beat.                                                                                   |
+| **Phonk**    | Drift phonk: busy 16th-note melody, sliding bass, the hook chopped and pitched, a stutter climb in the last bar. |
+| **Funk**     | Brazilian funk: tresillo kick, blown-out bass, off-beat melody stabs, stutter chops.                             |
+
+Every remix also draws its **instruments** from a pool, so the combinations keep changing:
+
+| Lane       | Voices                                                                           |
+| ---------- | -------------------------------------------------------------------------------- |
+| Melody     | Cowbell, Warp brass, Accordion, Mariachi trumpet, Marimba, Siren lead, Music box |
+| Bass       | 808, Tuba oom-pah, Reese, Distorted saw                                          |
+| Percussion | None, Clave, Shaker, Conga, Open hat, Güiro                                      |
+
+The style only _weights_ the draw (Phonk leans to cowbell and 808, Funk to brass, trumpet and
+tuba), and every voice stays possible in both, because the edits that go viral mix genres freely.
 
 **Try it:** <https://scorputer.github.io/Phonkify/>
 
@@ -45,9 +56,11 @@ Then open <http://localhost:5173>.
 | Intro toggle      | Plays the original clip, warps it (tape stop + falling stutter) and drops the beat.  |
 | Blowout           | Bass boost and hard clipping on the beat (the clip stays clear on top).              |
 | 808 drive         | Hard clipping on the 808 only.                                                       |
-| Warp              | Pitch scoop and vibrato on the Funk brass stabs.                                     |
-| Pump              | How much the brass (fully) and chops (partly) duck under each kick.                  |
-| Pattern grid      | Click kick, snare or hat cells to edit. Kick edits add/remove the matching 808.      |
+| Instruments       | Pick the melody, bass and percussion voice. Picking one locks it.                    |
+| Lock              | A locked voice survives **Remix**; unlocked lanes are re-drawn each time.            |
+| Warp              | Pitch scoop, vibrato and detune on the brass, trumpet, accordion and siren.          |
+| Pump              | How much the melody (fully) and chops (partly) duck under each kick.                 |
+| Pattern grid      | Click kick, snare, hat or percussion cells to edit. Kick edits add/remove the bass.  |
 
 Keyboard: <kbd>Space</kbd> play/stop, <kbd>R</kbd> remix, <kbd>1</kbd>/<kbd>2</kbd>/<kbd>3</kbd> style.
 
@@ -80,7 +93,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how the code is organised a
 ```
 index.html, styles.css   UI shell
 src/core/                Pure logic: slicing, pattern generation, DSP curves, WAV encoding
-src/audio/               Web Audio: mixing graph, instruments, sampler, scheduler, render
+src/audio/               Web Audio: mixing graph, instruments, voices, sampler, scheduler, render
 src/ui/                  DOM: app controller, pattern grid, waveform
 scripts/                 build-site.js: assembles the Pages site
 tests/                   Vitest suites (+ a fake Web Audio context in tests/helpers)

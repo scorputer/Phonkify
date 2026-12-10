@@ -28,6 +28,8 @@ import {
 import {
   scheduleStep,
   chopSpanSteps,
+  melodySpanSteps,
+  MAX_MELODY_STEPS,
   songDuration,
   Transport,
   MAX_CHOP_STEPS,
@@ -35,6 +37,7 @@ import {
 import { renderSong, renderSongToWav, RENDER_TAIL } from '../../src/audio/render.js';
 import { startRecording, decodeBlob, MAX_RECORD_SECONDS } from '../../src/audio/recorder.js';
 import { generateSong } from '../../src/core/pattern.js';
+import { midiToFreq } from '../../src/core/music.js';
 
 const sources = (ctx) => [...ctx.ofKind('oscillator'), ...ctx.ofKind('bufferSource')];
 
@@ -62,7 +65,7 @@ describe('graph', () => {
       seen.add(node);
       return node.outputs.some((o) => reaches(o, seen));
     };
-    for (const bus of ['bassBus', 'drumBus', 'chopBus', 'stabBus']) {
+    for (const bus of ['bassBus', 'drumBus', 'chopBus', 'melodyBus']) {
       expect(reaches(g[bus])).toBe(true);
     }
     expect(g.bassShaper.curve).toBeInstanceOf(Float32Array);
@@ -239,6 +242,44 @@ describe('scheduler', () => {
     expect(chopSpanSteps(chops, 2)).toBe(MAX_CHOP_STEPS);
     chops[7] = {};
     expect(chopSpanSteps(chops, 7)).toBe(1);
+  });
+
+  it('measures melody spans, wrapping and capping', () => {
+    const melody = [65, null, null, 67, 68, null, null, null];
+    expect(melodySpanSteps(melody, 0)).toBe(MAX_MELODY_STEPS);
+    expect(melodySpanSteps(melody, 3)).toBe(1);
+    expect(melodySpanSteps(melody, 4)).toBe(MAX_MELODY_STEPS);
+    expect(melodySpanSteps([65, null, 66, null], 2)).toBe(2);
+    expect(melodySpanSteps([65, 66], 1)).toBe(1);
+  });
+
+  it('plays the song voices on their lanes', () => {
+    const ctx = new FakeAudioContext(1000);
+    const g = createGraph(ctx);
+    const custom = {
+      ...song,
+      voices: { melody: 'marimba', bass: 'tuba', perc: 'conga' },
+      lanes: {
+        ...song.lanes,
+        kick: [1, 0],
+        snare: [0, 0],
+        hat: [0, 0],
+        perc: [0, 1],
+        bass: [{ note: 29, glide: false }, null],
+        melody: [72, null],
+        chop: [null, null],
+      },
+      steps: 2,
+    };
+    const before = ctx.ofKind('oscillator').length;
+    scheduleStep(ctx, g, custom, 0, 0, { sliceBuffers: [] }, DEFAULT_MIX);
+    const step0 = ctx.ofKind('oscillator').slice(before);
+    expect(step0.some((o) => o.type === 'sawtooth')).toBe(true); // tuba
+    expect(step0.some((o) => o.frequency.value === midiToFreq(72) * 4)).toBe(true); // marimba
+    const mid = ctx.ofKind('oscillator').length;
+    scheduleStep(ctx, g, custom, 1, 0.1, { sliceBuffers: [] }, DEFAULT_MIX);
+    const congas = ctx.ofKind('oscillator').slice(mid);
+    expect(congas.map((o) => o.frequency.value)).toContain(220);
   });
 
   it('computes song duration', () => {

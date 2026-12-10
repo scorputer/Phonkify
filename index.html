@@ -97,9 +97,39 @@
         </div>
       </section>
 
+      <section class="panel" aria-labelledby="instruments-heading">
+        <div class="panel-head">
+          <h2 id="instruments-heading">3. Instruments</h2>
+          <span class="muted">Remix picks new sounds. Lock one to keep it.</span>
+        </div>
+        <div class="instruments">
+          <div class="instrument">
+            <label for="voice-melody">Melody</label>
+            <label class="toggle"
+              ><input id="lock-melody" data-lock="melody" type="checkbox" /> Lock</label
+            >
+            <select id="voice-melody" data-voice="melody"></select>
+          </div>
+          <div class="instrument">
+            <label for="voice-bass">Bass</label>
+            <label class="toggle"
+              ><input id="lock-bass" data-lock="bass" type="checkbox" /> Lock</label
+            >
+            <select id="voice-bass" data-voice="bass"></select>
+          </div>
+          <div class="instrument">
+            <label for="voice-perc">Percussion</label>
+            <label class="toggle"
+              ><input id="lock-perc" data-lock="perc" type="checkbox" /> Lock</label
+            >
+            <select id="voice-perc" data-voice="perc"></select>
+          </div>
+        </div>
+      </section>
+
       <section class="panel" aria-labelledby="pattern-heading">
         <div class="panel-head">
-          <h2 id="pattern-heading">3. Pattern</h2>
+          <h2 id="pattern-heading">4. Pattern</h2>
           <label class="toggle">
             <input id="intro-toggle" type="checkbox" checked />
             Start with the original, then warp
@@ -112,7 +142,7 @@
           <div id="grid" class="grid"></div>
         </div>
         <p class="hint">
-          Click kick, snare or hat cells to edit. Shortcuts: <kbd>Space</kbd> play/stop,
+          Click kick, snare, hat or percussion cells to edit. Shortcuts: <kbd>Space</kbd> play/stop,
           <kbd>R</kbd> remix, <kbd>1</kbd>/<kbd>2</kbd>/<kbd>3</kbd> style.
         </p>
       </section>

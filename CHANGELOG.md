@@ -8,6 +8,14 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **Instrument pool**: every remix draws a melody voice (cowbell, warp brass, accordion,
+  mariachi trumpet, marimba, siren lead, music box), a bass voice (808, tuba oom-pah, reese,
+  distorted saw) and a new **percussion** lane (clave, shaker, conga, open hat, güiro or none).
+  Picks are weighted by style but every voice can appear in either, for the crossover sound of
+  current edits. The melody rhythm (busy motif or off-beat stabs) is also drawn per remix.
+- **Instruments panel** to choose each voice, with a lock per lane that keeps it through Remix.
+  Locking a voice never changes the beat, bass line or chops of a seed.
+- The pattern grid labels rows with the song's voices, and percussion cells can be edited.
 - **Original → warp intro** (on by default): Phonk and Funk play the clip untouched, then just
   before its last syllable ends the tape slows down, the syllable stutters down in pitch over a
   noise riser, and the beat drops.
@@ -27,6 +35,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- The `cowbell` and `stab` lanes are now one `melody` lane of MIDI notes, played by the chosen
+  voice; the stab bus is now the melody bus. Phonk is no longer always cowbell and Funk no
+  longer always brass.
 - The clip is far more prominent. Chops are mixed after the blowout clipper (the beat is still
   smashed, the clip stays intelligible), the chop bus is boosted, chops duck only partly under the
   kick, and defaults are Chops 90 % / Beat 70 %. For a mic-level clip the gap to the beat dropped

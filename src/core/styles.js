@@ -14,6 +14,9 @@ export const SONG_STEPS = STEPS_PER_BAR * BARS;
 /** F1: the root of the 808 bass line. */
 export const BASS_ROOT_MIDI = 29;
 
+/** F4: the root of the melody lane. */
+export const MELODY_ROOT_MIDI = 65;
+
 export const STYLES = Object.freeze({
   original: Object.freeze({
     id: 'original',
@@ -24,7 +27,7 @@ export const STYLES = Object.freeze({
   phonk: Object.freeze({
     id: 'phonk',
     label: 'Phonk',
-    description: 'Drift phonk: cowbell melody, clipped 808 slides, chopped and pitched hook.',
+    description: 'Drift phonk: busy 16th-note melody, sliding bass, chopped and pitched hook.',
     bpmRange: [130, 150],
     swing: 0.12,
     scale: MINOR_SCALE,
@@ -47,8 +50,8 @@ export const STYLES = Object.freeze({
       [1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0],
       [1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 1, 1, 1, 0, 1, 1],
     ],
-    cowbell: true,
-    stab: false,
+    // Chance of each melody rhythm: a busy 16th-note motif or off-beat stabs.
+    melodyPatterns: { motif: 0.75, offbeat: 0.25 },
     chopSteps: [0, 3, 6, 8, 10, 12, 14],
     chopDensity: 0.65,
     chopPitches: [0, 0, 0, -12, 12, 7, -5, 5],
@@ -58,8 +61,7 @@ export const STYLES = Object.freeze({
   funk: Object.freeze({
     id: 'funk',
     label: 'Funk',
-    description:
-      'Brazilian funk: tresillo kick, blown-out bass, warped brass stabs, stutter chops.',
+    description: 'Brazilian funk: tresillo kick, blown-out bass, off-beat stabs, stutter chops.',
     bpmRange: [128, 135],
     swing: 0.04,
     scale: PHRYGIAN_DOMINANT,
@@ -80,8 +82,7 @@ export const STYLES = Object.freeze({
       [0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0],
       [0, 0, 1, 0, 0, 1, 1, 0, 0, 0, 1, 0, 0, 1, 1, 0],
     ],
-    cowbell: false,
-    stab: true,
+    melodyPatterns: { motif: 0.25, offbeat: 0.75 },
     chopSteps: [0, 2, 4, 6, 8, 10, 12, 14],
     chopDensity: 0.7,
     chopPitches: [0, 0, 12, 5, 7, -12, 3],

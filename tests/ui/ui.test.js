@@ -1,6 +1,13 @@
 import { describe, it, expect } from 'vitest';
 import { computePeaks, sliceColor, SLICE_COLORS } from '../../src/ui/waveform.js';
-import { cellInfo, GRID_ROWS, noteName, describeMelodyNote } from '../../src/ui/grid.js';
+import {
+  cellInfo,
+  GRID_ROWS,
+  noteName,
+  describeMelodyNote,
+  rowLabel,
+  isEditable,
+} from '../../src/ui/grid.js';
 import { generateSong } from '../../src/core/pattern.js';
 
 describe('waveform helpers', () => {
@@ -26,7 +33,7 @@ describe('grid cellInfo', () => {
   const song = generateSong({ style: 'phonk', sliceCount: 4, seed: 8 });
 
   it('lists the rows in display order', () => {
-    expect(GRID_ROWS.map((r) => r.id)).toEqual(['chop', 'melody', 'kick', 'snare', 'hat']);
+    expect(GRID_ROWS.map((r) => r.id)).toEqual(['chop', 'melody', 'perc', 'kick', 'snare', 'hat']);
   });
 
   it('labels chop cells with 1-based slice numbers and flags', () => {
@@ -43,12 +50,19 @@ describe('grid cellInfo', () => {
     expect(cellInfo(custom, 'chop', 1).on).toBe(false);
   });
 
-  it('reports melody cells from cowbell or stab lanes', () => {
-    const step = song.lanes.cowbell.findIndex((n) => n != null);
-    expect(cellInfo(song, 'melody', step).on).toBe(true);
-    const funk = generateSong({ style: 'funk', sliceCount: 4, seed: 8 });
-    const s = funk.lanes.stab.findIndex((n) => n != null);
-    expect(cellInfo(funk, 'melody', s).on).toBe(true);
+  it('reports melody cells with the voice and note', () => {
+    const step = song.lanes.melody.findIndex((n) => n != null);
+    const info = cellInfo(song, 'melody', step);
+    expect(info.on).toBe(true);
+    expect(info.title).toBe(describeMelodyNote(song, step));
+    const rest = song.lanes.melody.findIndex((n) => n == null);
+    expect(cellInfo(song, 'melody', rest)).toMatchObject({ on: false, title: '' });
+  });
+
+  it('reports percussion cells like drums', () => {
+    const custom = { ...song, lanes: { ...song.lanes, perc: [0.6, 0] } };
+    expect(cellInfo(custom, 'perc', 0)).toMatchObject({ on: true, title: 'Click to remove' });
+    expect(cellInfo(custom, 'perc', 1)).toMatchObject({ on: false, title: 'Click to add' });
   });
 
   it('reports drum cells', () => {
@@ -65,13 +79,47 @@ describe('note naming', () => {
     expect(noteName(70)).toBe('A#4');
   });
 
-  it('describes cowbell offsets and brass notes', () => {
+  it('describes melody notes with the voice label', () => {
     const song = generateSong({ style: 'phonk', sliceCount: 2, seed: 1 });
-    const lanes = { ...song.lanes, cowbell: [3, 0, -2, null], stab: [null, null, null, 65] };
-    const s = { ...song, lanes };
-    expect(describeMelodyNote(s, 0)).toBe('Cowbell +3 st');
-    expect(describeMelodyNote(s, 1)).toBe('Cowbell 0 st');
-    expect(describeMelodyNote(s, 2)).toBe('Cowbell -2 st');
-    expect(describeMelodyNote(s, 3)).toBe('Brass F4');
+    const lanes = { ...song.lanes, melody: [65, 70] };
+    expect(
+      describeMelodyNote({ ...song, lanes, voices: { ...song.voices, melody: 'cowbell' } }, 0),
+    ).toBe('Cowbell F4');
+    expect(
+      describeMelodyNote({ ...song, lanes, voices: { ...song.voices, melody: 'trumpet' } }, 1),
+    ).toBe('Mariachi trumpet A#4');
+  });
+});
+
+describe('rowLabel / isEditable', () => {
+  const base = generateSong({ style: 'phonk', sliceCount: 3, seed: 2 });
+  const withVoices = (voices) => ({ ...base, voices: { ...base.voices, ...voices } });
+  const row = (id) => GRID_ROWS.find((r) => r.id === id);
+
+  it('names the song voices on the melody, perc and kick rows', () => {
+    const s = withVoices({ melody: 'accordion', bass: 'tuba', perc: 'guiro' });
+    expect(rowLabel(s, row('melody'))).toBe('Accordion');
+    expect(rowLabel(s, row('perc'))).toBe('Güiro');
+    expect(rowLabel(s, row('kick'))).toBe('Kick + Tuba oom-pah');
+    expect(rowLabel(s, row('snare'))).toBe('Snare / Clap');
+    expect(rowLabel(s, row('chop'))).toBe('Chops');
+  });
+
+  it('says when percussion is off', () => {
+    expect(rowLabel(withVoices({ perc: 'none' }), row('perc'))).toBe('Percussion (off)');
+  });
+
+  it('uses the plain labels in Original mode', () => {
+    const orig = generateSong({ style: 'original', sliceCount: 3, seed: 2 });
+    expect(GRID_ROWS.map((r) => rowLabel(orig, r))).toEqual(GRID_ROWS.map((r) => r.label));
+  });
+
+  it('allows editing drum lanes, and percussion only when a voice plays it', () => {
+    const s = withVoices({ perc: 'conga' });
+    expect(['kick', 'snare', 'hat', 'perc'].every((id) => isEditable(s, id))).toBe(true);
+    expect(isEditable(s, 'melody')).toBe(false);
+    expect(isEditable(s, 'chop')).toBe(false);
+    expect(isEditable(withVoices({ perc: 'none' }), 'perc')).toBe(false);
+    expect(isEditable({ ...s, original: true }, 'kick')).toBe(false);
   });
 });

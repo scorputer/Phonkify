@@ -30,20 +30,38 @@ src/ui     DOM and canvas                        -> unit-tested with jsdom; app.
 
 A song is 4 bars × 16 sixteenth-note steps. Each lane is an array of 64 entries:
 
-| Lane      | Entry                                                |
-| --------- | ---------------------------------------------------- |
-| `kick`    | `0` / `1`                                            |
-| `snare`   | `0` / `1` (rendered as a clap in Funk)               |
-| `hat`     | `0` / `1`                                            |
-| `bass`    | `{ note, glide }` on every kick, or `null`           |
-| `cowbell` | semitone offset (Phonk) or `null`                    |
-| `stab`    | MIDI note (Funk) or `null`                           |
-| `chop`    | `{ slice, pitch, reverse, stutter, gain }` or `null` |
+| Lane     | Entry                                                |
+| -------- | ---------------------------------------------------- |
+| `kick`   | `0` / `1`                                            |
+| `snare`  | `0` / `1` (rendered as a clap in Funk)               |
+| `hat`    | `0` / `1`                                            |
+| `perc`   | velocity `0`..`1` for the percussion voice           |
+| `bass`   | `{ note, glide }` on every kick, or `null`           |
+| `melody` | MIDI note or `null`                                  |
+| `chop`   | `{ slice, pitch, reverse, stutter, gain }` or `null` |
+
+The song also records `voices` (`{ melody, bass, perc }` voice ids) and `melodyPattern`
+(`'motif'`, a busy repeated 16th-note line, or `'offbeat'`, climbing off-beat stabs).
 
 Generation is deterministic: `generateSong({ style, sliceCount, seed })` always returns the same
 song, which is why the seed is shown in the UI. Bars follow `SECTIONS`: **hook** (a one-bar motif
 from up to four slices), **groove** (a varied repeat), **break** (the beat drops to a single kick
 and the hook slices play in order on every eighth note) and **climb** (rising stutters).
+
+## Voices (`src/core/voices.js`, `src/audio/voices.js`)
+
+`VOICES` lists each lane's voices with a `{ phonk, funk }` weight; percussion voices also carry
+a one-bar velocity pattern. `pickVoices(style, rng, locked)` makes a weighted draw for every
+lane and then applies locks. It always draws all three lanes, so a lock never shifts the others.
+
+Voices use their own random streams, derived from the seed: one for the picks and one for the
+percussion pattern. Locking or changing a voice therefore leaves the drums, bass line, melody
+and chops of a seed unchanged; changing the percussion voice changes only the `perc` lane.
+
+`src/audio/voices.js` has a synth per voice and the `playMelody` / `playBass` / `playPerc`
+dispatchers the scheduler calls. A test checks every catalog id has a player. To add a voice,
+add it to the catalog with weights, write its synth, register it in the player table, and
+it shows up in the picker automatically.
 
 ## Intro (`src/core/intro.js`, `src/audio/intro.js`)
 
@@ -60,7 +78,7 @@ Style parameters (tempo range, scales, drum patterns, chop probabilities) live i
 ```
 bass  ─► hard clip (808 drive) ─┐
 drums ──────────────────────────┼─► preMaster ─► low shelf ─► hard clip (blowout) ─┐
-stabs ─► soft clip ─► duck ─────┘                                                  ├─► master gain
+melody ► soft clip ─► duck ─────┘                                                  ├─► master gain
 chops ─► soft clip ─► chop duck ───────────────────────────────────────────────────┘
 master gain ─► limiter ─► safety clip ─► analyser ─► out
 ```

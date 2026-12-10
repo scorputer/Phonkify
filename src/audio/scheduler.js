@@ -4,7 +4,8 @@
 import { sixteenthDuration, swingOffset } from '../core/music.js';
 import { stepsUntilNextBass } from '../core/pattern.js';
 import { duckAt } from './graph.js';
-import { play808, playKick, playSnare, playHat, playCowbell, playStab } from './instruments.js';
+import { playKick, playSnare, playHat } from './instruments.js';
+import { playMelody, playBass, playPerc } from './voices.js';
 import { playChop, playWhole } from './sampler.js';
 import { scheduleIntro } from './intro.js';
 
@@ -24,6 +25,23 @@ export function chopSpanSteps(chops, step) {
   return MAX_CHOP_STEPS;
 }
 
+/** Longest a melody note may sustain, in steps. */
+export const MAX_MELODY_STEPS = 2;
+
+/**
+ * Steps from `step` to the next melody note, capped at MAX_MELODY_STEPS, so
+ * sustained voices (accordion, trumpet) play legato without overlapping.
+ * @param {(number | null)[]} melody
+ * @param {number} step
+ * @returns {number}
+ */
+export function melodySpanSteps(melody, step) {
+  for (let i = 1; i <= MAX_MELODY_STEPS; i++) {
+    if (melody[(step + i) % melody.length] != null) return i;
+  }
+  return MAX_MELODY_STEPS;
+}
+
 /**
  * Schedule everything that happens on one step of a song.
  * @param {BaseAudioContext} ctx
@@ -37,7 +55,7 @@ export function chopSpanSteps(chops, step) {
 export function scheduleStep(ctx, g, song, step, time, res, mix) {
   const stepDur = sixteenthDuration(song.bpm);
   const t = time + swingOffset(step, stepDur, song.swing);
-  const { lanes } = song;
+  const { lanes, voices } = song;
   const isFunk = song.style === 'funk';
 
   if (lanes.kick[step]) {
@@ -48,7 +66,7 @@ export function scheduleStep(ctx, g, song, step, time, res, mix) {
   if (bass) {
     const span = stepsUntilNextBass(lanes.bass, step, lanes.kick);
     const next = lanes.bass[step + span];
-    play808(ctx, g.bassBus, t, {
+    playBass(ctx, g.bassBus, t, voices.bass, {
       note: bass.note,
       duration: span * stepDur,
       glideTo: bass.glide && next ? next.note : null,
@@ -57,13 +75,16 @@ export function scheduleStep(ctx, g, song, step, time, res, mix) {
   }
   if (lanes.snare[step]) playSnare(ctx, g.drumBus, g.noiseBuffer, t, { vol: 0.8, clap: isFunk });
   if (lanes.hat[step]) playHat(ctx, g.drumBus, g.noiseBuffer, t, step % 4 === 0 ? 0.5 : 0.32);
-  if (lanes.cowbell[step] != null) {
-    playCowbell(ctx, g.drumBus, t, { semitones: lanes.cowbell[step], vol: 0.55 });
+  if (lanes.perc[step]) {
+    playPerc(ctx, g.drumBus, g.noiseBuffer, t, voices.perc, {
+      vol: 0.45 * lanes.perc[step],
+      step,
+    });
   }
-  if (lanes.stab[step] != null) {
-    playStab(ctx, g.stabBus, t, {
-      note: lanes.stab[step],
-      duration: stepDur * 1.6,
+  if (lanes.melody[step] != null) {
+    playMelody(ctx, g.melodyBus, t, voices.melody, {
+      note: lanes.melody[step],
+      duration: melodySpanSteps(lanes.melody, step) * stepDur * 0.95,
       warp: mix.warp,
       vol: 0.45,
     });

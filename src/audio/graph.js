@@ -3,7 +3,7 @@
  *
  *   bass  -> hard clip ----------\
  *   drums -----------------------+-> preMaster -> low shelf -> blowout clip --\
- *   stabs -> soft clip -> duck --/                                            +-> master gain -> limiter -> safety -> out
+ *   melody-> soft clip -> duck --/                                            +-> master gain -> limiter -> safety -> out
  *   chops -> soft clip -> chop duck -----------------------------------------/
  *
  * Chops join after the blowout clipper so the beat can be smashed while the
@@ -34,7 +34,7 @@ export const DEFAULT_MIX = Object.freeze({
 /** Chop bus gain at a chopLevel of 1. Above 1 so the clip can sit over the beat. */
 export const CHOP_BOOST = 1.6;
 
-/** Fraction of the kick ducking applied to the chops (the brass gets it all). */
+/** Fraction of the kick ducking applied to the chops (the melody gets it all). */
 export const CHOP_DUCK_RATIO = 0.4;
 
 /**
@@ -92,8 +92,8 @@ export function createGraph(ctx, mix = DEFAULT_MIX) {
     chopBus: ctx.createGain(),
     chopShaper: ctx.createWaveShaper(),
     chopDuck: ctx.createGain(),
-    stabBus: ctx.createGain(),
-    stabShaper: ctx.createWaveShaper(),
+    melodyBus: ctx.createGain(),
+    melodyShaper: ctx.createWaveShaper(),
     duck: ctx.createGain(),
     preMaster: ctx.createGain(),
     lowShelf: ctx.createBiquadFilter(),
@@ -107,7 +107,7 @@ export function createGraph(ctx, mix = DEFAULT_MIX) {
 
   g.bassShaper.oversample = '4x';
   g.blowoutShaper.oversample = '4x';
-  g.stabShaper.curve = makeSoftClipCurve(3);
+  g.melodyShaper.curve = makeSoftClipCurve(3);
   g.chopShaper.curve = makeSoftClipCurve(1);
   g.lowShelf.type = 'lowshelf';
   g.lowShelf.frequency.value = 90;
@@ -127,8 +127,8 @@ export function createGraph(ctx, mix = DEFAULT_MIX) {
   g.chopBus.connect(g.chopShaper);
   g.chopShaper.connect(g.chopDuck);
   g.chopDuck.connect(g.masterGain);
-  g.stabBus.connect(g.stabShaper);
-  g.stabShaper.connect(g.duck);
+  g.melodyBus.connect(g.melodyShaper);
+  g.melodyShaper.connect(g.duck);
   g.duck.connect(g.preMaster);
   g.preMaster.connect(g.lowShelf);
   g.lowShelf.connect(g.blowoutShaper);
@@ -161,13 +161,13 @@ export function applyMix(ctx, g, mix, immediate = false) {
   set(g.bassGain.gain, 0.9 - mix.bassDrive * 0.35);
   set(g.drumBus.gain, mix.beatLevel);
   set(g.chopBus.gain, mix.chopLevel * CHOP_BOOST);
-  set(g.stabBus.gain, mix.beatLevel * 0.7);
+  set(g.melodyBus.gain, mix.beatLevel * 0.7);
   set(g.preMaster.gain, 0.7);
   set(g.masterGain.gain, mix.masterVolume);
 }
 
 /**
- * Pump the brass (fully) and the chops (partly) down on a kick, sidechain style.
+ * Pump the melody (fully) and the chops (partly) down on a kick, sidechain style.
  * @param {ReturnType<typeof createGraph>} g
  * @param {number} time
  * @param {number} depth - 0..1

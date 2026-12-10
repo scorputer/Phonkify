@@ -4,20 +4,28 @@
  */
 import { createRng, randInt, pick, chance, shuffle } from './random.js';
 import { scaleDegree } from './music.js';
-import { getStyle, STEPS_PER_BAR, BARS, SONG_STEPS, BASS_ROOT_MIDI } from './styles.js';
+import {
+  getStyle,
+  STEPS_PER_BAR,
+  BARS,
+  SONG_STEPS,
+  BASS_ROOT_MIDI,
+  MELODY_ROOT_MIDI,
+} from './styles.js';
+import { getVoice, pickVoices, DEFAULT_VOICES } from './voices.js';
 
 /**
  * @typedef {{ slice: number, pitch: number, reverse: boolean, stutter: 1 | 2 | 4, gain: number }} ChopEvent
  * @typedef {{ note: number, glide: boolean }} BassEvent
  * @typedef {{
- *   kick: number[], snare: number[], hat: number[],
- *   cowbell: (number | null)[], bass: (BassEvent | null)[],
- *   stab: (number | null)[], chop: (ChopEvent | null)[]
+ *   kick: number[], snare: number[], hat: number[], perc: number[],
+ *   bass: (BassEvent | null)[], melody: (number | null)[], chop: (ChopEvent | null)[]
  * }} Lanes
+ * @typedef {{ melody: string, bass: string, perc: string }} Voices
  * @typedef {{
  *   style: string, seed: number, bpm: number, swing: number,
  *   steps: number, original: boolean, sliceCount: number,
- *   sections: string[], lanes: Lanes
+ *   sections: string[], voices: Voices, melodyPattern: string | null, lanes: Lanes
  * }} Song
  */
 
@@ -30,8 +38,11 @@ export const SECTIONS = Object.freeze(['hook', 'groove', 'break', 'climb']);
 /** Index of the vocal-break bar in {@link SECTIONS}. */
 export const BREAK_BAR = SECTIONS.indexOf('break');
 
-/** Lane names the UI may toggle as simple on/off drum hits. */
-export const DRUM_LANES = Object.freeze(['kick', 'snare', 'hat']);
+/** Lane names the UI may toggle as simple on/off hits. */
+export const DRUM_LANES = Object.freeze(['kick', 'snare', 'hat', 'perc']);
+
+/** Salt mixed into the seed for voice picks, so locking a voice never changes the patterns. */
+const VOICE_SEED_SALT = 0x5bd1e995;
 
 /**
  * Create an array of `SONG_STEPS` copies of a value.
@@ -52,9 +63,9 @@ export function emptyLanes() {
     kick: emptyLane(0),
     snare: emptyLane(0),
     hat: emptyLane(0),
-    cowbell: emptyLane(null),
+    perc: emptyLane(0),
     bass: emptyLane(null),
-    stab: emptyLane(null),
+    melody: emptyLane(null),
     chop: emptyLane(null),
   };
 }
@@ -121,17 +132,20 @@ export function generateBass(style, kick, rng) {
 }
 
 /**
- * Phonk cowbell: a one-bar melodic motif repeated, varied on bars 2 and 4.
+ * Busy melody (the classic phonk cowbell line): a one-bar 16th-note motif
+ * repeated, with notes jumping an octave on bars 2 and 4. MIDI notes.
  * @param {ReturnType<typeof getStyle>} style
  * @param {() => number} rng
  * @returns {(number | null)[]}
  */
-export function generateCowbell(style, rng) {
+export function generateMotif(style, rng) {
   const motif = [];
   for (let i = 0; i < STEPS_PER_BAR; i++) {
     const onBeat = i % 4 === 0;
     motif.push(
-      chance(rng, onBeat ? 0.85 : 0.45) ? scaleDegree(style.scale, randInt(rng, -1, 4)) : null,
+      chance(rng, onBeat ? 0.85 : 0.45)
+        ? MELODY_ROOT_MIDI + scaleDegree(style.scale, randInt(rng, -1, 4))
+        : null,
     );
   }
   const variant = motif.map((v) => (v === null || chance(rng, 0.7) ? v : v + 12));
@@ -139,13 +153,13 @@ export function generateCowbell(style, rng) {
 }
 
 /**
- * Funk "warp brass" stabs: off-beat notes climbing through the scale.
+ * Off-beat stabs (the classic funk brass line): notes climbing through the scale.
  * @param {ReturnType<typeof getStyle>} style
  * @param {() => number} rng
  * @returns {(number | null)[]}
  */
-export function generateStabs(style, rng) {
-  const base = 65; // F4
+export function generateOffbeat(style, rng) {
+  const base = MELODY_ROOT_MIDI;
   const out = emptyLane(null);
   let degree = randInt(rng, 0, 2);
   for (let step = 0; step < SONG_STEPS; step++) {
@@ -156,6 +170,32 @@ export function generateStabs(style, rng) {
       degree += pick(rng, [-1, 1, 1, 2]);
       if (degree > 7 || degree < -2) degree = randInt(rng, 0, 2);
     }
+  }
+  return out;
+}
+
+/**
+ * Pick the melody rhythm for a style.
+ * @param {ReturnType<typeof getStyle>} style
+ * @param {() => number} rng
+ * @returns {'motif' | 'offbeat'}
+ */
+export function pickMelodyPattern(style, rng) {
+  return rng() < style.melodyPatterns.motif ? 'motif' : 'offbeat';
+}
+
+/**
+ * Percussion lane from a voice's one-bar pattern. Weak hits are sometimes
+ * dropped so the four bars are not identical.
+ * @param {string} voiceId - A perc voice id.
+ * @param {() => number} rng
+ * @returns {number[]} Velocities 0..1.
+ */
+export function generatePerc(voiceId, rng) {
+  const { pattern } = getVoice('perc', voiceId);
+  const out = [];
+  for (let b = 0; b < BARS; b++) {
+    for (const v of pattern) out.push(v > 0 && v < 1 && chance(rng, 0.15) ? 0 : v);
   }
   return out;
 }
@@ -267,10 +307,16 @@ export function applyVocalBreak(lanes, bar) {
 
 /**
  * Generate a complete song.
- * @param {{ style: string, sliceCount: number, seed: number, bpm?: number }} params
+ *
+ * Voices are drawn from their own seeded stream, so `lockedVoices` (or
+ * picking a sound in the UI) changes only the sound, never the patterns.
+ * @param {{
+ *   style: string, sliceCount: number, seed: number, bpm?: number,
+ *   lockedVoices?: Partial<Voices>
+ * }} params
  * @returns {Song}
  */
-export function generateSong({ style: styleId, sliceCount, seed, bpm }) {
+export function generateSong({ style: styleId, sliceCount, seed, bpm, lockedVoices = {} }) {
   const style = getStyle(styleId);
   const rng = createRng(seed);
   const [lo, hi] = style.bpmRange;
@@ -286,18 +332,23 @@ export function generateSong({ style: styleId, sliceCount, seed, bpm }) {
       original: true,
       sliceCount,
       sections: [],
+      voices: { ...DEFAULT_VOICES },
+      melodyPattern: null,
       lanes: emptyLanes(),
     };
   }
 
+  const voices = pickVoices(style.id, createRng((seed ^ VOICE_SEED_SALT) >>> 0), lockedVoices);
   const drums = generateDrums(style, rng);
+  const melodyPattern = pickMelodyPattern(style, rng);
   const built = {
     ...emptyLanes(),
     ...drums,
     bass: generateBass(style, drums.kick, rng),
-    cowbell: style.cowbell ? generateCowbell(style, rng) : emptyLane(null),
-    stab: style.stab ? generateStabs(style, rng) : emptyLane(null),
+    melody: melodyPattern === 'motif' ? generateMotif(style, rng) : generateOffbeat(style, rng),
     chop: generateChops(style, sliceCount, rng),
+    // Its own stream, so swapping the perc voice leaves every other lane alone.
+    perc: generatePerc(voices.perc, createRng((seed + VOICE_SEED_SALT) >>> 0)),
   };
   // Only drop the beat when there is a clip to fill the gap.
   const lanes = sliceCount > 0 ? applyVocalBreak(built, BREAK_BAR) : built;
@@ -311,6 +362,8 @@ export function generateSong({ style: styleId, sliceCount, seed, bpm }) {
     original: false,
     sliceCount,
     sections: [...SECTIONS],
+    voices,
+    melodyPattern,
     lanes,
   };
 }

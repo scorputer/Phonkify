@@ -3,19 +3,39 @@
  * which slice plays on each step, coloured to match the waveform.
  */
 import { DRUM_LANES } from '../core/pattern.js';
+import { getVoice } from '../core/voices.js';
 import { sliceColor } from './waveform.js';
 
 /**
- * Rows shown in the grid.
+ * Rows shown in the grid. Melody, perc and kick labels name the song's voices.
  * @type {ReadonlyArray<{ id: string, label: string }>}
  */
 export const GRID_ROWS = Object.freeze([
   { id: 'chop', label: 'Chops' },
-  { id: 'melody', label: 'Bell / Brass' },
-  { id: 'kick', label: 'Kick + 808' },
+  { id: 'melody', label: 'Melody' },
+  { id: 'perc', label: 'Percussion' },
+  { id: 'kick', label: 'Kick + bass' },
   { id: 'snare', label: 'Snare / Clap' },
   { id: 'hat', label: 'Hat' },
 ]);
+
+/**
+ * Label for a grid row, naming the instrument the song uses.
+ * @param {import('../core/pattern.js').Song} song
+ * @param {{ id: string, label: string }} row
+ * @returns {string}
+ */
+export function rowLabel(song, row) {
+  if (song.original) return row.label;
+  if (row.id === 'melody') return getVoice('melody', song.voices.melody).label;
+  if (row.id === 'perc') {
+    return song.voices.perc === 'none'
+      ? 'Percussion (off)'
+      : getVoice('perc', song.voices.perc).label;
+  }
+  if (row.id === 'kick') return `Kick + ${getVoice('bass', song.voices.bass).label}`;
+  return row.label;
+}
 
 const NOTE_NAMES = Object.freeze(['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']);
 
@@ -30,15 +50,13 @@ export function noteName(midi) {
 }
 
 /**
- * Tooltip for a melody cell: cowbell pitch offset or brass note name.
+ * Tooltip for a melody cell: the voice and note name.
  * @param {import('../core/pattern.js').Song} song
  * @param {number} step
  * @returns {string}
  */
 export function describeMelodyNote(song, step) {
-  const bell = song.lanes.cowbell[step];
-  if (bell != null) return `Cowbell ${bell > 0 ? '+' : ''}${bell} st`;
-  return `Brass ${noteName(song.lanes.stab[step])}`;
+  return `${getVoice('melody', song.voices.melody).label} ${noteName(song.lanes.melody[step])}`;
 }
 
 /**
@@ -66,7 +84,7 @@ export function cellInfo(song, row, step) {
     };
   }
   if (row === 'melody') {
-    const note = lanes.cowbell[step] ?? lanes.stab[step];
+    const note = lanes.melody[step];
     return note == null
       ? { on: false, text: '', color: null, title: '' }
       : { on: true, text: '', color: null, title: describeMelodyNote(song, step) };
@@ -103,6 +121,18 @@ export function renderSections(container, song) {
 }
 
 /**
+ * Whether a row's cells can be toggled: drum lanes outside Original, except
+ * the percussion lane when no percussion voice is chosen (hits would be silent).
+ * @param {import('../core/pattern.js').Song} song
+ * @param {string} row
+ * @returns {boolean}
+ */
+export function isEditable(song, row) {
+  if (song.original || !DRUM_LANES.includes(row)) return false;
+  return !(row === 'perc' && song.voices.perc === 'none');
+}
+
+/**
  * Render the grid into a container.
  * @param {HTMLElement} container
  * @param {import('../core/pattern.js').Song} song
@@ -115,10 +145,10 @@ export function renderGrid(container, song, onToggle) {
   for (const row of GRID_ROWS) {
     const label = document.createElement('div');
     label.className = 'grid-label';
-    label.textContent = row.label;
+    label.textContent = rowLabel(song, row);
     container.append(label);
 
-    const editable = DRUM_LANES.includes(row.id) && !song.original;
+    const editable = isEditable(song, row.id);
     for (let step = 0; step < song.steps; step++) {
       const info = cellInfo(song, row.id, step);
       const cell = document.createElement(editable ? 'button' : 'div');
@@ -132,7 +162,7 @@ export function renderGrid(container, song, onToggle) {
       if (info.title) cell.title = info.title;
       if (editable) {
         cell.type = 'button';
-        cell.setAttribute('aria-label', `${row.label} step ${step + 1}`);
+        cell.setAttribute('aria-label', `${rowLabel(song, row)} step ${step + 1}`);
         cell.setAttribute('aria-pressed', String(info.on));
         cell.addEventListener('click', () => onToggle(row.id, step));
       }

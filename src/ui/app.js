@@ -9,6 +9,7 @@ import { clamp } from '../core/music.js';
 import { generateDemoClip } from '../core/demo.js';
 import { peakOf, normalizeGain } from '../core/level.js';
 import { planIntro } from '../core/intro.js';
+import { VOICES, VOICE_LANES, getVoice } from '../core/voices.js';
 import { createGraph, applyMix, DEFAULT_MIX } from '../audio/graph.js';
 import { buildSliceBuffers } from '../audio/sampler.js';
 import { Transport } from '../audio/scheduler.js';
@@ -34,6 +35,8 @@ const app = {
   /** Gain that normalises the loaded clip (see core/level.js). */
   gain: 1,
   intro: true,
+  /** Voices the user has locked, by lane; Remix keeps these. */
+  lockedVoices: {},
   style: 'phonk',
   seed: randomSeed(),
   bpmOverride: /** @type {number | null} */ (null),
@@ -135,7 +138,9 @@ function regenerate() {
     sliceCount: app.slices.length,
     seed: app.seed,
     bpm: app.bpmOverride ?? undefined,
+    lockedVoices: app.lockedVoices,
   });
+  syncVoiceUI();
   renderGrid($('grid'), app.song, onToggleCell);
   $('bpm-value').textContent = String(app.song.bpm);
   $('seed-value').textContent = `seed ${app.seed.toString(16).padStart(8, '0')}`;
@@ -207,7 +212,7 @@ function remix() {
   app.seed = randomSeed();
   app.bpmOverride = null;
   regenerate();
-  toast('New remix');
+  toast(`New remix: ${describeVoices(app.song)}`);
 }
 
 function nudgeBpm(delta) {
@@ -293,6 +298,53 @@ async function exportWav() {
   }
 }
 
+/**
+ * Short summary of a song's instruments, e.g. "Accordion · Tuba oom-pah · Clave".
+ * @param {import('../core/pattern.js').Song} song
+ * @returns {string}
+ */
+function describeVoices(song) {
+  return VOICE_LANES.map((lane) => getVoice(lane, song.voices[lane]))
+    .filter((v) => v.id !== 'none')
+    .map((v) => v.label)
+    .join(' · ');
+}
+
+/** Fill the instrument selects once. */
+function buildVoiceUI() {
+  for (const lane of VOICE_LANES) {
+    const select = $(`voice-${lane}`);
+    for (const voice of VOICES[lane]) select.append(new Option(voice.label, voice.id));
+  }
+}
+
+/** Show the current song's voices and lock state. */
+function syncVoiceUI() {
+  const original = app.song.original;
+  for (const lane of VOICE_LANES) {
+    const select = $(`voice-${lane}`);
+    const lock = $(`lock-${lane}`);
+    select.value = app.song.voices[lane];
+    select.disabled = original;
+    lock.checked = app.lockedVoices[lane] != null;
+    lock.disabled = original;
+  }
+}
+
+/** Choosing a sound locks it, so Remix keeps it. */
+function chooseVoice(lane, id) {
+  app.lockedVoices = { ...app.lockedVoices, [lane]: id };
+  regenerate();
+}
+
+function setVoiceLock(lane, locked) {
+  const next = { ...app.lockedVoices };
+  if (locked) next[lane] = app.song.voices[lane];
+  else delete next[lane];
+  app.lockedVoices = next;
+  syncVoiceUI();
+}
+
 function syncMixUI() {
   document.querySelectorAll('[data-mix]').forEach((input) => {
     const key = input.dataset.mix;
@@ -309,6 +361,12 @@ function bindEvents() {
   $('btn-bpm-up').addEventListener('click', () => nudgeBpm(2));
   $('btn-record').addEventListener('click', toggleRecording);
   $('btn-demo').addEventListener('click', useDemo);
+  document.querySelectorAll('[data-voice]').forEach((select) => {
+    select.addEventListener('change', () => chooseVoice(select.dataset.voice, select.value));
+  });
+  document.querySelectorAll('[data-lock]').forEach((box) => {
+    box.addEventListener('change', () => setVoiceLock(box.dataset.lock, box.checked));
+  });
   $('intro-toggle').addEventListener('change', (e) => {
     app.intro = e.target.checked;
     toast(app.intro ? 'Intro on: plays the original, then warps into the beat' : 'Intro off');
@@ -360,6 +418,7 @@ function bindEvents() {
 
 function init() {
   syncMixUI();
+  buildVoiceUI();
   bindEvents();
   useDemo();
 }
