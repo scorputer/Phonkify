@@ -38,10 +38,14 @@ A song is 4 bars × 16 sixteenth-note steps. Each lane is an array of 64 entries
 | `perc`   | velocity `0`..`1` for the percussion voice           |
 | `bass`   | `{ note, glide }` on every kick, or `null`           |
 | `melody` | MIDI note or `null`                                  |
+| `layer`  | MIDI note or `null`: the melody moved by an interval |
 | `chop`   | `{ slice, pitch, reverse, stutter, gain }` or `null` |
 
-The song also records `voices` (`{ melody, bass, perc }` voice ids) and `melodyPattern`
-(`'motif'`, a busy repeated 16th-note line, or `'offbeat'`, climbing off-beat stabs).
+The song also records `voices` (`{ melody, bass, perc, layer }` voice ids), `melodyPattern`
+(`'motif'`, a busy repeated 16th-note line, or `'offbeat'`, climbing off-beat stabs) and
+`layerInterval` (a `LAYER_INTERVALS` id). Fixed intervals (octaves) shift by semitones; thirds
+and fifths move along the style's scale (`transposeInScale` in `src/core/music.js`), so the
+harmony stays in key.
 
 Generation is deterministic: `generateSong({ style, sliceCount, seed })` always returns the same
 song, which is why the seed is shown in the UI. Bars follow `SECTIONS`: **hook** (a one-bar motif
@@ -52,10 +56,11 @@ and the hook slices play in order on every eighth note) and **climb** (rising st
 
 `VOICES` lists each lane's voices with a `{ phonk, funk }` weight; percussion voices also carry
 a one-bar velocity pattern. `pickVoices(style, rng, locked)` makes a weighted draw for every
-lane and then applies locks. It always draws all three lanes, so a lock never shifts the others.
+lane and then applies locks. It always draws every lane, so a lock never shifts the others, and
+new lanes are appended to `VOICE_LANES` so existing seeds keep their earlier picks.
 
-Voices use their own random streams, derived from the seed: one for the picks and one for the
-percussion pattern. Locking or changing a voice therefore leaves the drums, bass line, melody
+Voices use their own random streams, derived from the seed: one for the picks, one for the
+percussion pattern and one for the layer interval. Locking or changing a voice therefore leaves the drums, bass line, melody
 and chops of a seed unchanged; changing the percussion voice changes only the `perc` lane.
 
 `src/audio/voices.js` has a synth per voice and the `playMelody` / `playBass` / `playPerc`

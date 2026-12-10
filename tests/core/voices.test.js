@@ -6,13 +6,16 @@ import {
   getVoice,
   pickVoice,
   pickVoices,
+  LAYER_INTERVALS,
+  getLayerInterval,
+  pickLayerInterval,
 } from '../../src/core/voices.js';
 import { createRng } from '../../src/core/random.js';
 import { STEPS_PER_BAR } from '../../src/core/styles.js';
 
 describe('voice catalog', () => {
-  it('covers the three voice lanes', () => {
-    expect(VOICE_LANES).toEqual(['melody', 'bass', 'perc']);
+  it('covers the voice lanes, appending new lanes so old seeds keep their picks', () => {
+    expect(VOICE_LANES).toEqual(['melody', 'bass', 'perc', 'layer']);
     expect(Object.keys(VOICES).sort()).toEqual([...VOICE_LANES].sort());
   });
 
@@ -37,9 +40,56 @@ describe('voice catalog', () => {
   });
 
   it('defaults to the classic cowbell + 808 sound with no extra percussion', () => {
-    expect(DEFAULT_VOICES).toEqual({ melody: 'cowbell', bass: '808', perc: 'none' });
+    expect(DEFAULT_VOICES).toEqual({ melody: 'cowbell', bass: '808', perc: 'none', layer: 'none' });
     for (const lane of VOICE_LANES)
       expect(() => getVoice(lane, DEFAULT_VOICES[lane])).not.toThrow();
+  });
+});
+
+describe('layer catalog', () => {
+  it('offers every melody voice plus none', () => {
+    expect(VOICES.layer.map((v) => v.id)).toEqual(['none', ...VOICES.melody.map((v) => v.id)]);
+    expect(VOICES.layer.find((v) => v.id === 'none').pattern).toBeUndefined();
+  });
+
+  it('has more choices than before on every lane', () => {
+    expect(VOICES.melody.length).toBeGreaterThanOrEqual(11);
+    expect(VOICES.bass.length).toBeGreaterThanOrEqual(7);
+    expect(VOICES.perc.length).toBeGreaterThanOrEqual(9);
+  });
+});
+
+describe('layer intervals', () => {
+  it('each has a fixed shift or a scale step, and a positive weight', () => {
+    const ids = LAYER_INTERVALS.map((i) => i.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const i of LAYER_INTERVALS) {
+      expect((i.semitones != null) !== (i.steps != null)).toBe(true);
+      expect(i.weight).toBeGreaterThan(0);
+    }
+  });
+
+  it('looks intervals up and rejects unknown ids', () => {
+    expect(getLayerInterval('octave').semitones).toBe(12);
+    expect(() => getLayerInterval('ninth')).toThrow(RangeError);
+  });
+
+  it('picks every interval, deterministically, favouring octaves and thirds', () => {
+    const rng = createRng(4);
+    const counts = {};
+    for (let i = 0; i < 3000; i++) {
+      const id = pickLayerInterval(rng);
+      counts[id] = (counts[id] ?? 0) + 1;
+    }
+    expect(Object.keys(counts).sort()).toEqual(LAYER_INTERVALS.map((i) => i.id).sort());
+    expect(counts.octave).toBeGreaterThan(counts.unison);
+    expect(counts.third).toBeGreaterThan(counts.octdown);
+    expect(pickLayerInterval(createRng(8))).toBe(pickLayerInterval(createRng(8)));
+  });
+
+  it('handles the extremes of the rng', () => {
+    expect(pickLayerInterval(() => 0)).toBe(LAYER_INTERVALS[0].id);
+    expect(pickLayerInterval(() => 0.9999999999)).toBe(LAYER_INTERVALS.at(-1).id);
   });
 });
 

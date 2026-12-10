@@ -9,17 +9,16 @@ import { clamp } from '../core/music.js';
 import { generateDemoClip } from '../core/demo.js';
 import { peakOf, normalizeGain } from '../core/level.js';
 import { planIntro } from '../core/intro.js';
-import { VOICES, VOICE_LANES, getVoice } from '../core/voices.js';
+import { VOICES, VOICE_LANES, LAYER_INTERVALS } from '../core/voices.js';
+import { BPM_MIN, BPM_MAX, BPM_PRESETS, presetForBpm } from '../core/tempo.js';
 import { createGraph, applyMix, DEFAULT_MIX } from '../audio/graph.js';
 import { buildSliceBuffers } from '../audio/sampler.js';
 import { Transport } from '../audio/scheduler.js';
 import { renderSongToWav } from '../audio/render.js';
 import { startRecording, decodeBlob } from '../audio/recorder.js';
 import { drawWaveform } from './waveform.js';
-import { renderGrid, setPlayhead } from './grid.js';
+import { renderGrid, setPlayhead, describeVoices } from './grid.js';
 
-export const BPM_MIN = 60;
-export const BPM_MAX = 200;
 export const DEMO_SAMPLE_RATE = 44100;
 
 const $ = (id) => document.getElementById(id);
@@ -37,6 +36,8 @@ const app = {
   intro: true,
   /** Voices the user has locked, by lane; Remix keeps these. */
   lockedVoices: {},
+  /** Layer interval the user chose; locked together with the layer voice. */
+  layerInterval: /** @type {string | null} */ (null),
   style: 'phonk',
   seed: randomSeed(),
   bpmOverride: /** @type {number | null} */ (null),
@@ -139,10 +140,11 @@ function regenerate() {
     seed: app.seed,
     bpm: app.bpmOverride ?? undefined,
     lockedVoices: app.lockedVoices,
+    layerInterval: app.layerInterval,
   });
   syncVoiceUI();
   renderGrid($('grid'), app.song, onToggleCell);
-  $('bpm-value').textContent = String(app.song.bpm);
+  syncBpmUI();
   $('seed-value').textContent = `seed ${app.seed.toString(16).padStart(8, '0')}`;
   $('style-desc').textContent = getStyle(app.style).description;
   document.querySelectorAll('[data-style]').forEach((b) => {
@@ -152,6 +154,7 @@ function regenerate() {
   $('btn-remix').disabled = original;
   $('btn-bpm-down').disabled = original;
   $('btn-bpm-up').disabled = original;
+  $('bpm-preset').disabled = original;
   $('intro-toggle').disabled = original;
 }
 
@@ -215,12 +218,30 @@ function remix() {
   toast(`New remix: ${describeVoices(app.song)}`);
 }
 
-function nudgeBpm(delta) {
+/** Change the tempo, keeping the pattern. */
+function setBpm(bpm) {
   if (app.style === 'original') return;
-  app.bpmOverride = clamp(app.song.bpm + delta, BPM_MIN, BPM_MAX);
-  // Keep the pattern; only the tempo changes.
+  app.bpmOverride = clamp(bpm, BPM_MIN, BPM_MAX);
   app.song = { ...app.song, bpm: app.bpmOverride };
+  syncBpmUI();
+}
+
+function nudgeBpm(delta) {
+  setBpm(app.song.bpm + delta);
+}
+
+/** Fill the tempo preset dropdown once. "Custom" shows when no preset matches. */
+function buildBpmUI() {
+  const select = $('bpm-preset');
+  const custom = new Option('Custom', '');
+  custom.disabled = true;
+  select.append(custom);
+  for (const p of BPM_PRESETS) select.append(new Option(`${p.bpm} · ${p.label}`, String(p.bpm)));
+}
+
+function syncBpmUI() {
   $('bpm-value').textContent = String(app.song.bpm);
+  $('bpm-preset').value = String(presetForBpm(app.song.bpm)?.bpm ?? '');
 }
 
 async function loadFile(file) {
@@ -298,23 +319,14 @@ async function exportWav() {
   }
 }
 
-/**
- * Short summary of a song's instruments, e.g. "Accordion · Tuba oom-pah · Clave".
- * @param {import('../core/pattern.js').Song} song
- * @returns {string}
- */
-function describeVoices(song) {
-  return VOICE_LANES.map((lane) => getVoice(lane, song.voices[lane]))
-    .filter((v) => v.id !== 'none')
-    .map((v) => v.label)
-    .join(' · ');
-}
-
 /** Fill the instrument selects once. */
 function buildVoiceUI() {
   for (const lane of VOICE_LANES) {
     const select = $(`voice-${lane}`);
     for (const voice of VOICES[lane]) select.append(new Option(voice.label, voice.id));
+  }
+  for (const interval of LAYER_INTERVALS) {
+    $('layer-interval').append(new Option(interval.label, interval.id));
   }
 }
 
@@ -329,6 +341,16 @@ function syncVoiceUI() {
     lock.checked = app.lockedVoices[lane] != null;
     lock.disabled = original;
   }
+  const interval = $('layer-interval');
+  interval.value = app.song.layerInterval ?? 'octave';
+  interval.disabled = original || app.song.voices.layer === 'none';
+}
+
+/** Choosing an interval locks the layer, so Remix keeps it. */
+function chooseLayerInterval(id) {
+  app.layerInterval = id;
+  app.lockedVoices = { ...app.lockedVoices, layer: app.song.voices.layer };
+  regenerate();
 }
 
 /** Choosing a sound locks it, so Remix keeps it. */
@@ -342,6 +364,8 @@ function setVoiceLock(lane, locked) {
   if (locked) next[lane] = app.song.voices[lane];
   else delete next[lane];
   app.lockedVoices = next;
+  // The layer's interval is locked and unlocked with its voice.
+  if (lane === 'layer') app.layerInterval = locked ? app.song.layerInterval : null;
   syncVoiceUI();
 }
 
@@ -363,6 +387,10 @@ function bindEvents() {
   $('btn-demo').addEventListener('click', useDemo);
   document.querySelectorAll('[data-voice]').forEach((select) => {
     select.addEventListener('change', () => chooseVoice(select.dataset.voice, select.value));
+  });
+  $('layer-interval').addEventListener('change', (e) => chooseLayerInterval(e.target.value));
+  $('bpm-preset').addEventListener('change', (e) => {
+    if (e.target.value) setBpm(Number(e.target.value));
   });
   document.querySelectorAll('[data-lock]').forEach((box) => {
     box.addEventListener('change', () => setVoiceLock(box.dataset.lock, box.checked));
@@ -419,6 +447,7 @@ function bindEvents() {
 function init() {
   syncMixUI();
   buildVoiceUI();
+  buildBpmUI();
   bindEvents();
   useDemo();
 }

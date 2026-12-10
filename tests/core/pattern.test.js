@@ -9,6 +9,7 @@ import {
   generateOffbeat,
   pickMelodyPattern,
   generatePerc,
+  generateLayer,
   generateChops,
   generateSong,
   toggleDrumStep,
@@ -139,6 +140,23 @@ describe('pickMelodyPattern', () => {
   });
 });
 
+describe('generateLayer', () => {
+  const melody = [65, null, 68, null];
+  const style = getStyle('phonk');
+
+  it('shifts by semitones or scale steps, keeping rests', () => {
+    expect(generateLayer(melody, style, 'unison')).toEqual(melody);
+    expect(generateLayer(melody, style, 'octave')).toEqual([77, null, 80, null]);
+    expect(generateLayer(melody, style, 'octdown')).toEqual([53, null, 56, null]);
+    expect(generateLayer(melody, style, 'third')).toEqual([68, null, 72, null]);
+    expect(generateLayer(melody, style, 'fifth')).toEqual([72, null, 75, null]);
+  });
+
+  it('rejects unknown intervals', () => {
+    expect(() => generateLayer(melody, style, 'ninth')).toThrow(RangeError);
+  });
+});
+
 describe('generatePerc', () => {
   it('repeats the voice pattern over four bars', () => {
     const out = generatePerc('openhat', createRng(1));
@@ -245,8 +263,19 @@ describe('generateSong', () => {
 
   it('honours locked voices without changing any pattern', () => {
     const free = generateSong({ style: 'funk', sliceCount: 4, seed: 21 });
-    const lockedVoices = { melody: 'musicbox', bass: 'tuba', perc: free.voices.perc };
-    const locked = generateSong({ style: 'funk', sliceCount: 4, seed: 21, lockedVoices });
+    const lockedVoices = {
+      melody: 'musicbox',
+      bass: 'tuba',
+      perc: free.voices.perc,
+      layer: free.voices.layer,
+    };
+    const locked = generateSong({
+      style: 'funk',
+      sliceCount: 4,
+      seed: 21,
+      lockedVoices,
+      layerInterval: free.layerInterval,
+    });
     expect(locked.voices).toEqual(lockedVoices);
     expect(locked.lanes).toEqual(free.lanes);
     expect(locked.bpm).toBe(free.bpm);
@@ -268,6 +297,58 @@ describe('generateSong', () => {
       expect(s.lanes[lane]).toEqual(free.lanes[lane]);
     }
     expect(s.lanes.perc).not.toEqual(free.lanes.perc);
+  });
+
+  it('adds a layer that follows the melody rhythm', () => {
+    let layered = 0;
+    for (let seed = 0; seed < 30; seed++) {
+      const s = generateSong({ style: 'phonk', sliceCount: 4, seed });
+      if (s.voices.layer === 'none') {
+        expect(s.lanes.layer.every((n) => n === null)).toBe(true);
+        continue;
+      }
+      layered++;
+      s.lanes.melody.forEach((n, i) => expect(s.lanes.layer[i] == null).toBe(n == null));
+    }
+    expect(layered).toBeGreaterThan(20);
+  });
+
+  it('uses the fixed layer interval and validates it', () => {
+    const lockedVoices = { melody: 'kalimba', layer: 'choir' };
+    const s = generateSong({
+      style: 'phonk',
+      sliceCount: 4,
+      seed: 2,
+      lockedVoices,
+      layerInterval: 'octave',
+    });
+    expect(s.layerInterval).toBe('octave');
+    s.lanes.melody.forEach((n, i) => {
+      if (n != null) expect(s.lanes.layer[i]).toBe(n + 12);
+    });
+    expect(() =>
+      generateSong({ style: 'phonk', sliceCount: 4, seed: 2, layerInterval: 'ninth' }),
+    ).toThrow(RangeError);
+  });
+
+  it('never draws a unison when the layer repeats the melody voice', () => {
+    for (let seed = 0; seed < 60; seed++) {
+      const s = generateSong({
+        style: 'funk',
+        sliceCount: 4,
+        seed,
+        lockedVoices: { melody: 'pluck', layer: 'pluck' },
+      });
+      expect(s.layerInterval).not.toBe('unison');
+    }
+    const chosen = generateSong({
+      style: 'funk',
+      sliceCount: 4,
+      seed: 1,
+      lockedVoices: { melody: 'pluck', layer: 'pluck' },
+      layerInterval: 'unison',
+    });
+    expect(chosen.layerInterval).toBe('unison');
   });
 
   it('rejects an unknown locked voice', () => {

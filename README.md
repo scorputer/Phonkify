@@ -15,11 +15,12 @@ slices over a generated beat:
 
 Every remix also draws its **instruments** from a pool, so the combinations keep changing:
 
-| Lane       | Voices                                                                           |
-| ---------- | -------------------------------------------------------------------------------- |
-| Melody     | Cowbell, Warp brass, Accordion, Mariachi trumpet, Marimba, Siren lead, Music box |
-| Bass       | 808, Tuba oom-pah, Reese, Distorted saw                                          |
-| Percussion | None, Clave, Shaker, Conga, Open hat, Güiro                                      |
+| Lane       | Voices                                                                                                                   |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Melody     | Cowbell, Warp brass, Accordion, Mariachi trumpet, Marimba, Siren lead, Music box, Pan flute, Synth pluck, Kalimba, Choir |
+| Bass       | 808, Tuba oom-pah, Reese, Distorted saw, Sub sine, Wobble, Slap bass                                                     |
+| Percussion | None, Clave, Shaker, Conga, Open hat, Güiro, Tambourine, Timbales, Finger snap                                           |
+| Layer      | None, or any melody voice, doubling the melody at an interval                                                            |
 
 The style only _weights_ the draw (Phonk leans to cowbell and 808, Funk to brass, trumpet and
 tuba), and every voice stays possible in both, because the edits that go viral mix genres freely.
@@ -56,7 +57,9 @@ Then open <http://localhost:5173>.
 | Intro toggle      | Plays the original clip, warps it (tape stop + falling stutter) and drops the beat.  |
 | Blowout           | Bass boost and hard clipping on the beat (the clip stays clear on top).              |
 | 808 drive         | Hard clipping on the 808 only.                                                       |
-| Instruments       | Pick the melody, bass and percussion voice. Picking one locks it.                    |
+| Tempo             | − / + nudge by 2 BPM; the preset list jumps to popular phonk and funk tempos.        |
+| Instruments       | Pick the melody, layer, bass and percussion voice. Picking one locks it.             |
+| Layer interval    | Unison, octave up/down, third or fifth above the melody. Locks with the layer.       |
 | Lock              | A locked voice survives **Remix**; unlocked lanes are re-drawn each time.            |
 | Warp              | Pitch scoop, vibrato and detune on the brass, trumpet, accordion and siren.          |
 | Pump              | How much the melody (fully) and chops (partly) duck under each kick.                 |
@@ -76,6 +79,17 @@ npm run check      # lint + format check + tests
 
 CI runs lint, the format check and the tests with coverage on Node 22 and 24 for every push and
 pull request (`.github/workflows/ci.yml`).
+
+### Versioning
+
+Releases follow [Semantic Versioning](https://semver.org/) and are recorded in
+[CHANGELOG.md](CHANGELOG.md). To cut a release:
+
+1. Move the `[Unreleased]` notes under a new `## [x.y.z] - YYYY-MM-DD` heading and add its
+   compare link at the bottom.
+2. `npm version x.y.z --no-git-tag-version`, and set the header badge in `index.html` to `vx.y`.
+   A test fails if these three disagree.
+3. Commit, then tag: `git tag -a vx.y.z -m "Phonkify x.y.z"`.
 
 ### Deployment
 

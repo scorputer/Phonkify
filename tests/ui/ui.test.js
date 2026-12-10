@@ -7,6 +7,7 @@ import {
   describeMelodyNote,
   rowLabel,
   isEditable,
+  describeVoices,
 } from '../../src/ui/grid.js';
 import { generateSong } from '../../src/core/pattern.js';
 
@@ -33,7 +34,15 @@ describe('grid cellInfo', () => {
   const song = generateSong({ style: 'phonk', sliceCount: 4, seed: 8 });
 
   it('lists the rows in display order', () => {
-    expect(GRID_ROWS.map((r) => r.id)).toEqual(['chop', 'melody', 'perc', 'kick', 'snare', 'hat']);
+    expect(GRID_ROWS.map((r) => r.id)).toEqual([
+      'chop',
+      'melody',
+      'layer',
+      'perc',
+      'kick',
+      'snare',
+      'hat',
+    ]);
   });
 
   it('labels chop cells with 1-based slice numbers and flags', () => {
@@ -57,6 +66,16 @@ describe('grid cellInfo', () => {
     expect(info.title).toBe(describeMelodyNote(song, step));
     const rest = song.lanes.melody.findIndex((n) => n == null);
     expect(cellInfo(song, 'melody', rest)).toMatchObject({ on: false, title: '' });
+  });
+
+  it('reports layer cells with the layer voice', () => {
+    const s = {
+      ...song,
+      voices: { ...song.voices, layer: 'kalimba' },
+      lanes: { ...song.lanes, layer: [77, null] },
+    };
+    expect(cellInfo(s, 'layer', 0)).toMatchObject({ on: true, title: 'Kalimba F5' });
+    expect(cellInfo(s, 'layer', 1).on).toBe(false);
   });
 
   it('reports percussion cells like drums', () => {
@@ -103,6 +122,23 @@ describe('rowLabel / isEditable', () => {
     expect(rowLabel(s, row('kick'))).toBe('Kick + Tuba oom-pah');
     expect(rowLabel(s, row('snare'))).toBe('Snare / Clap');
     expect(rowLabel(s, row('chop'))).toBe('Chops');
+  });
+
+  it('names the layer voice and interval, or says it is off', () => {
+    const s = { ...withVoices({ layer: 'choir' }), layerInterval: 'third' };
+    expect(rowLabel(s, row('layer'))).toBe('Choir (third above)');
+    expect(rowLabel(withVoices({ layer: 'none' }), row('layer'))).toBe('Layer (off)');
+  });
+
+  it('summarises the voices, joining melody and layer', () => {
+    expect(
+      describeVoices(
+        withVoices({ melody: 'accordion', layer: 'kalimba', bass: 'tuba', perc: 'clave' }),
+      ),
+    ).toBe('Accordion + Kalimba · Tuba oom-pah · Clave');
+    expect(
+      describeVoices(withVoices({ melody: 'choir', layer: 'none', bass: '808', perc: 'none' })),
+    ).toBe('Choir · 808');
   });
 
   it('says when percussion is off', () => {

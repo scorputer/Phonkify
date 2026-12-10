@@ -93,3 +93,24 @@ describe('site references', () => {
     expect(html).not.toMatch(/(?:src|href)="https?:/);
   });
 });
+
+describe('version', () => {
+  const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
+  const changelog = readFileSync(join(ROOT, 'CHANGELOG.md'), 'utf8');
+  const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
+
+  it('is a semantic version', () => {
+    expect(pkg.version).toMatch(/^\d+\.\d+\.\d+$/);
+  });
+
+  it('matches the latest changelog release, which has a compare link', () => {
+    const latest = changelog.match(/^## \[(\d+\.\d+\.\d+)\]/m)?.[1];
+    expect(latest).toBe(pkg.version);
+    expect(changelog).toContain(`[${pkg.version}]: https://github.com/`);
+  });
+
+  it('matches the header badge', () => {
+    const [major, minor] = pkg.version.split('.');
+    expect(html).toContain(`<span class="version">v${major}.${minor}</span>`);
+  });
+});

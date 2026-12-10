@@ -51,6 +51,25 @@ export function scaleDegree(scale, degree) {
 }
 
 /**
+ * Move a note a number of steps along a scale, e.g. 2 steps for a diatonic
+ * third. Notes that are not in the scale are returned unchanged.
+ * @param {number} note - MIDI note.
+ * @param {number} root - MIDI note of the scale root.
+ * @param {readonly number[]} scale - Semitone offsets within one octave.
+ * @param {number} steps
+ * @returns {number}
+ */
+export function transposeInScale(note, root, scale, steps) {
+  const rel = note - root;
+  const n = scale.length;
+  const lowest = (Math.floor(rel / 12) - 1) * n;
+  for (let d = lowest; d < lowest + 3 * n; d++) {
+    if (scaleDegree(scale, d) === rel) return root + scaleDegree(scale, d + steps);
+  }
+  return note;
+}
+
+/**
  * Duration of one sixteenth note in seconds.
  * @param {number} bpm
  * @returns {number}

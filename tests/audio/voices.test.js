@@ -21,6 +21,16 @@ import {
   playOpenHat,
   playGuiro,
   playConga,
+  playPanFlute,
+  playPluck,
+  playKalimba,
+  playChoir,
+  playSubBass,
+  playWobble,
+  playSlapBass,
+  playTambourine,
+  playTimbales,
+  playSnap,
 } from '../../src/audio/voices.js';
 import { createNoiseBuffer } from '../../src/audio/graph.js';
 import { MELODY_ROOT_MIDI } from '../../src/core/styles.js';
@@ -159,7 +169,51 @@ describe('melody voices', () => {
   });
 });
 
+describe('new melody voices', () => {
+  it('pan flute and choir sustain for the note; pluck and kalimba ring a fixed time', () => {
+    const stopOf = (play, duration) => {
+      const ctx = new FakeAudioContext();
+      play(ctx, ctx.createGain(), 0, { note: 65, duration });
+      return Math.max(...ctx.ofKind('oscillator').map((o) => o.stopped[0]));
+    };
+    expect(stopOf(playPanFlute, 1)).toBeGreaterThan(stopOf(playPanFlute, 0.2));
+    expect(stopOf(playChoir, 1)).toBeGreaterThan(stopOf(playChoir, 0.2));
+    expect(stopOf(playPluck, 1)).toBe(stopOf(playPluck, 0.2));
+    expect(stopOf(playKalimba, 1)).toBe(stopOf(playKalimba, 0.2));
+  });
+
+  it('choir sings through two vowel formants', () => {
+    const ctx = new FakeAudioContext();
+    playChoir(ctx, ctx.createGain(), 0, { note: 60, duration: 0.3, warp: 1 });
+    const formants = ctx.ofKind('biquad').filter((b) => b.type === 'bandpass');
+    expect(formants.map((f) => f.frequency.value)).toEqual([750, 1150]);
+  });
+});
+
 describe('bass voices', () => {
+  it('sub sine glides only when asked', () => {
+    const ctx = new FakeAudioContext();
+    playSubBass(ctx, ctx.createGain(), 0, { note: 29, duration: 0.5 });
+    expect(ctx.ofKind('oscillator')[0].frequency.events).toHaveLength(0);
+    const glide = new FakeAudioContext();
+    playSubBass(glide, glide.createGain(), 0, { note: 29, duration: 0.5, glideTo: 32 });
+    expect(glide.ofKind('oscillator')[0].frequency.events.at(-1)[1]).toBeCloseTo(midiToFreq(44));
+  });
+
+  it('wobble sweeps its filter with an LFO', () => {
+    const ctx = new FakeAudioContext();
+    playWobble(ctx, ctx.createGain(), 0, { note: 29, duration: 0.5 });
+    const filter = ctx.ofKind('biquad')[0];
+    const lfoDepth = ctx.ofKind('gain').find((g) => g.outputs.includes(filter.frequency));
+    expect(lfoDepth).toBeDefined();
+  });
+
+  it('slap bass caps its length', () => {
+    const ctx = new FakeAudioContext();
+    playSlapBass(ctx, ctx.createGain(), 0, { note: 29, duration: 3 });
+    expect(ctx.ofKind('oscillator')[0].stopped[0]).toBeCloseTo(0.42);
+  });
+
   it('tuba keeps notes short, like an oom-pah', () => {
     const ctx = new FakeAudioContext();
     playTuba(ctx, ctx.createGain(), 0, { note: 29, duration: 2 });
@@ -212,6 +266,27 @@ describe('percussion voices', () => {
     playGuiro(ctx, ctx.createGain(), noise, 0, { vol: 0.3 });
     const amp = ctx.ofKind('gain').find((g) => g.gain.events.length > 10);
     expect(amp).toBeDefined();
+  });
+
+  it('tambourine jingles and snap cracks, both from the noise buffer', () => {
+    for (const play of [playTambourine, playSnap]) {
+      const { ctx, noise } = noiseCtx();
+      play(ctx, ctx.createGain(), noise, 0, { vol: 0.3 });
+      expect(ctx.ofKind('bufferSource')[0].buffer).toBe(noise);
+    }
+    const { ctx, noise } = noiseCtx();
+    playTambourine(ctx, ctx.createGain(), noise, 0, { vol: 0.3 });
+    expect(ctx.ofKind('gain').at(-1).gain.events.length).toBeGreaterThanOrEqual(7);
+  });
+
+  it('timbales alternate two drums by step', () => {
+    const pitch = (step) => {
+      const ctx = new FakeAudioContext();
+      playTimbales(ctx, ctx.createGain(), 0, { vol: 0.5, step });
+      return ctx.ofKind('oscillator')[0].frequency.value;
+    };
+    expect(pitch(0)).toBe(520);
+    expect(pitch(1)).toBe(700);
   });
 
   it('conga alternates high and low drums by step', () => {

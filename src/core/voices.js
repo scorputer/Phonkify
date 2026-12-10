@@ -6,8 +6,11 @@
  * flavour of the phonk/funk edits popular on YouTube and TikTok.
  */
 
-/** Lanes whose sound is chosen per remix. */
-export const VOICE_LANES = Object.freeze(['melody', 'bass', 'perc']);
+/**
+ * Lanes whose sound is chosen per remix, in draw order. New lanes go at the
+ * end so existing seeds keep their earlier picks.
+ */
+export const VOICE_LANES = Object.freeze(['melody', 'bass', 'perc', 'layer']);
 
 /**
  * @typedef {{ id: string, label: string, weights: { phonk: number, funk: number }, pattern?: readonly number[] }} Voice
@@ -18,21 +21,36 @@ export const VOICE_LANES = Object.freeze(['melody', 'bass', 'perc']);
  * a clave or a conga only sounds right in its own rhythm.
  * @type {Readonly<Record<string, readonly Voice[]>>}
  */
+const MELODY_VOICES = Object.freeze([
+  { id: 'cowbell', label: 'Cowbell', weights: { phonk: 3, funk: 1 } },
+  { id: 'brass', label: 'Warp brass', weights: { phonk: 1, funk: 3 } },
+  { id: 'accordion', label: 'Accordion', weights: { phonk: 2, funk: 2.5 } },
+  { id: 'trumpet', label: 'Mariachi trumpet', weights: { phonk: 1.5, funk: 2.5 } },
+  { id: 'marimba', label: 'Marimba', weights: { phonk: 2, funk: 1.5 } },
+  { id: 'siren', label: 'Siren lead', weights: { phonk: 1.5, funk: 2 } },
+  { id: 'musicbox', label: 'Music box', weights: { phonk: 2, funk: 1 } },
+  { id: 'panflute', label: 'Pan flute', weights: { phonk: 1.5, funk: 2 } },
+  { id: 'pluck', label: 'Synth pluck', weights: { phonk: 2, funk: 1.5 } },
+  { id: 'kalimba', label: 'Kalimba', weights: { phonk: 1.5, funk: 1.5 } },
+  { id: 'choir', label: 'Choir', weights: { phonk: 2, funk: 1.5 } },
+]);
+
 export const VOICES = Object.freeze({
-  melody: Object.freeze([
-    { id: 'cowbell', label: 'Cowbell', weights: { phonk: 3, funk: 1 } },
-    { id: 'brass', label: 'Warp brass', weights: { phonk: 1, funk: 3 } },
-    { id: 'accordion', label: 'Accordion', weights: { phonk: 2, funk: 2.5 } },
-    { id: 'trumpet', label: 'Mariachi trumpet', weights: { phonk: 1.5, funk: 2.5 } },
-    { id: 'marimba', label: 'Marimba', weights: { phonk: 2, funk: 1.5 } },
-    { id: 'siren', label: 'Siren lead', weights: { phonk: 1.5, funk: 2 } },
-    { id: 'musicbox', label: 'Music box', weights: { phonk: 2, funk: 1 } },
-  ]),
+  melody: MELODY_VOICES,
   bass: Object.freeze([
     { id: '808', label: '808', weights: { phonk: 3, funk: 2.5 } },
     { id: 'tuba', label: 'Tuba oom-pah', weights: { phonk: 1.5, funk: 2.5 } },
     { id: 'reese', label: 'Reese', weights: { phonk: 2, funk: 1.5 } },
     { id: 'saw', label: 'Distorted saw', weights: { phonk: 1.5, funk: 2 } },
+    { id: 'sub', label: 'Sub sine', weights: { phonk: 2.5, funk: 1.5 } },
+    { id: 'wobble', label: 'Wobble', weights: { phonk: 1.5, funk: 1.5 } },
+    { id: 'slap', label: 'Slap bass', weights: { phonk: 1, funk: 2.5 } },
+  ]),
+  // A second melody voice playing the same notes (at an interval); any melody
+  // voice, or none.
+  layer: Object.freeze([
+    { id: 'none', label: 'None', weights: { phonk: 3, funk: 3 } },
+    ...MELODY_VOICES,
   ]),
   perc: Object.freeze([
     {
@@ -74,11 +92,74 @@ export const VOICES = Object.freeze({
       // Long-short-short scrapes.
       pattern: [1, 0, 0.6, 0.6, 1, 0, 0.6, 0.6, 1, 0, 0.6, 0.6, 1, 0, 0.6, 0.6],
     },
+    {
+      id: 'tambourine',
+      label: 'Tambourine',
+      weights: { phonk: 1.5, funk: 2.5 },
+      pattern: [0, 0, 1, 0.4, 0, 0, 1, 0, 0, 0, 1, 0.4, 0, 0, 1, 0.6],
+    },
+    {
+      id: 'timbales',
+      label: 'Timbales',
+      weights: { phonk: 1, funk: 2.5 },
+      // A hit on the one and a fill into the next bar.
+      pattern: [1, 0, 0, 0, 0, 0, 0.6, 0, 0, 0, 0, 0, 1, 0.6, 0.8, 0.6],
+    },
+    {
+      id: 'snap',
+      label: 'Finger snap',
+      weights: { phonk: 2, funk: 1.5 },
+      pattern: [0, 0, 0, 0, 1, 0, 0, 0.6, 0, 0, 0, 0, 1, 0, 0, 0],
+    },
   ]),
 });
 
 /** Default voice per lane (used for Original and as a fallback). */
-export const DEFAULT_VOICES = Object.freeze({ melody: 'cowbell', bass: '808', perc: 'none' });
+export const DEFAULT_VOICES = Object.freeze({
+  melody: 'cowbell',
+  bass: '808',
+  perc: 'none',
+  layer: 'none',
+});
+
+/**
+ * Intervals the layer can play at, relative to the melody. `semitones` is a
+ * fixed shift; `steps` moves along the style's scale (a diatonic interval).
+ * @type {ReadonlyArray<{ id: string, label: string, weight: number, semitones?: number, steps?: number }>}
+ */
+export const LAYER_INTERVALS = Object.freeze([
+  Object.freeze({ id: 'unison', label: 'Unison', weight: 1.5, semitones: 0 }),
+  Object.freeze({ id: 'octave', label: 'Octave up', weight: 3, semitones: 12 }),
+  Object.freeze({ id: 'octdown', label: 'Octave down', weight: 1.5, semitones: -12 }),
+  Object.freeze({ id: 'third', label: 'Third above', weight: 3, steps: 2 }),
+  Object.freeze({ id: 'fifth', label: 'Fifth above', weight: 2, steps: 4 }),
+]);
+
+/**
+ * Look up a layer interval.
+ * @param {string} id
+ * @returns {(typeof LAYER_INTERVALS)[number]}
+ */
+export function getLayerInterval(id) {
+  const interval = LAYER_INTERVALS.find((i) => i.id === id);
+  if (!interval) throw new RangeError(`Unknown layer interval "${id}"`);
+  return interval;
+}
+
+/**
+ * Weighted pick of a layer interval.
+ * @param {() => number} rng
+ * @returns {string}
+ */
+export function pickLayerInterval(rng) {
+  const total = LAYER_INTERVALS.reduce((s, i) => s + i.weight, 0);
+  let r = rng() * total;
+  for (const interval of LAYER_INTERVALS) {
+    r -= interval.weight;
+    if (r < 0) return interval.id;
+  }
+  return LAYER_INTERVALS.at(-1).id;
+}
 
 /**
  * Look up a voice, throwing on unknown lanes or ids.
@@ -118,8 +199,8 @@ export function pickVoice(lane, style, rng) {
  * Pick voices for every lane, keeping any `locked` choices.
  * @param {string} style
  * @param {() => number} rng
- * @param {Partial<Record<'melody' | 'bass' | 'perc', string>>} [locked]
- * @returns {{ melody: string, bass: string, perc: string }}
+ * @param {Partial<Record<'melody' | 'bass' | 'perc' | 'layer', string>>} [locked]
+ * @returns {{ melody: string, bass: string, perc: string, layer: string }}
  */
 export function pickVoices(style, rng, locked = {}) {
   const out = {};

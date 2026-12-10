@@ -3,7 +3,7 @@
  * four-bar arrangement. Pure and deterministic for a given seed.
  */
 import { createRng, randInt, pick, chance, shuffle } from './random.js';
-import { scaleDegree } from './music.js';
+import { scaleDegree, transposeInScale } from './music.js';
 import {
   getStyle,
   STEPS_PER_BAR,
@@ -12,20 +12,28 @@ import {
   BASS_ROOT_MIDI,
   MELODY_ROOT_MIDI,
 } from './styles.js';
-import { getVoice, pickVoices, DEFAULT_VOICES } from './voices.js';
+import {
+  getVoice,
+  pickVoices,
+  DEFAULT_VOICES,
+  getLayerInterval,
+  pickLayerInterval,
+} from './voices.js';
 
 /**
  * @typedef {{ slice: number, pitch: number, reverse: boolean, stutter: 1 | 2 | 4, gain: number }} ChopEvent
  * @typedef {{ note: number, glide: boolean }} BassEvent
  * @typedef {{
  *   kick: number[], snare: number[], hat: number[], perc: number[],
- *   bass: (BassEvent | null)[], melody: (number | null)[], chop: (ChopEvent | null)[]
+ *   bass: (BassEvent | null)[], melody: (number | null)[], layer: (number | null)[],
+ *   chop: (ChopEvent | null)[]
  * }} Lanes
- * @typedef {{ melody: string, bass: string, perc: string }} Voices
+ * @typedef {{ melody: string, bass: string, perc: string, layer: string }} Voices
  * @typedef {{
  *   style: string, seed: number, bpm: number, swing: number,
  *   steps: number, original: boolean, sliceCount: number,
- *   sections: string[], voices: Voices, melodyPattern: string | null, lanes: Lanes
+ *   sections: string[], voices: Voices, melodyPattern: string | null,
+ *   layerInterval: string | null, lanes: Lanes
  * }} Song
  */
 
@@ -43,6 +51,9 @@ export const DRUM_LANES = Object.freeze(['kick', 'snare', 'hat', 'perc']);
 
 /** Salt mixed into the seed for voice picks, so locking a voice never changes the patterns. */
 const VOICE_SEED_SALT = 0x5bd1e995;
+
+/** Salt for the layer interval pick, kept apart from every other stream. */
+const LAYER_SEED_SALT = 0x27d4eb2f;
 
 /**
  * Create an array of `SONG_STEPS` copies of a value.
@@ -66,6 +77,7 @@ export function emptyLanes() {
     perc: emptyLane(0),
     bass: emptyLane(null),
     melody: emptyLane(null),
+    layer: emptyLane(null),
     chop: emptyLane(null),
   };
 }
@@ -201,6 +213,23 @@ export function generatePerc(voiceId, rng) {
 }
 
 /**
+ * Layer lane: the melody moved by an interval, for a second voice to double it.
+ * @param {(number | null)[]} melody
+ * @param {ReturnType<typeof getStyle>} style
+ * @param {string} intervalId - A LAYER_INTERVALS id.
+ * @returns {(number | null)[]}
+ */
+export function generateLayer(melody, style, intervalId) {
+  const { semitones = 0, steps } = getLayerInterval(intervalId);
+  return melody.map((note) => {
+    if (note == null) return null;
+    return steps == null
+      ? note + semitones
+      : transposeInScale(note, MELODY_ROOT_MIDI, style.scale, steps);
+  });
+}
+
+/**
  * Build a single chop event.
  * @param {ReturnType<typeof getStyle>} style
  * @param {() => number} rng
@@ -312,11 +341,18 @@ export function applyVocalBreak(lanes, bar) {
  * picking a sound in the UI) changes only the sound, never the patterns.
  * @param {{
  *   style: string, sliceCount: number, seed: number, bpm?: number,
- *   lockedVoices?: Partial<Voices>
- * }} params
+ *   lockedVoices?: Partial<Voices>, layerInterval?: string | null
+ * }} params - `layerInterval` fixes the layer's interval instead of drawing it.
  * @returns {Song}
  */
-export function generateSong({ style: styleId, sliceCount, seed, bpm, lockedVoices = {} }) {
+export function generateSong({
+  style: styleId,
+  sliceCount,
+  seed,
+  bpm,
+  lockedVoices = {},
+  layerInterval: fixedInterval = null,
+}) {
   const style = getStyle(styleId);
   const rng = createRng(seed);
   const [lo, hi] = style.bpmRange;
@@ -334,6 +370,7 @@ export function generateSong({ style: styleId, sliceCount, seed, bpm, lockedVoic
       sections: [],
       voices: { ...DEFAULT_VOICES },
       melodyPattern: null,
+      layerInterval: null,
       lanes: emptyLanes(),
     };
   }
@@ -341,11 +378,15 @@ export function generateSong({ style: styleId, sliceCount, seed, bpm, lockedVoic
   const voices = pickVoices(style.id, createRng((seed ^ VOICE_SEED_SALT) >>> 0), lockedVoices);
   const drums = generateDrums(style, rng);
   const melodyPattern = pickMelodyPattern(style, rng);
+  const melody =
+    melodyPattern === 'motif' ? generateMotif(style, rng) : generateOffbeat(style, rng);
+  const layerInterval = chooseLayerInterval(seed, voices, fixedInterval);
   const built = {
     ...emptyLanes(),
     ...drums,
     bass: generateBass(style, drums.kick, rng),
-    melody: melodyPattern === 'motif' ? generateMotif(style, rng) : generateOffbeat(style, rng),
+    melody,
+    layer: voices.layer === 'none' ? emptyLane(null) : generateLayer(melody, style, layerInterval),
     chop: generateChops(style, sliceCount, rng),
     // Its own stream, so swapping the perc voice leaves every other lane alone.
     perc: generatePerc(voices.perc, createRng((seed + VOICE_SEED_SALT) >>> 0)),
@@ -364,8 +405,24 @@ export function generateSong({ style: styleId, sliceCount, seed, bpm, lockedVoic
     sections: [...SECTIONS],
     voices,
     melodyPattern,
+    layerInterval,
     lanes,
   };
+}
+
+/**
+ * The layer's interval: the fixed one if given, otherwise drawn from its own
+ * stream. A drawn unison on the same voice as the melody would be inaudible,
+ * so it becomes an octave.
+ * @param {number} seed
+ * @param {Voices} voices
+ * @param {string | null} fixed
+ * @returns {string}
+ */
+function chooseLayerInterval(seed, voices, fixed) {
+  if (fixed != null) return getLayerInterval(fixed).id;
+  const drawn = pickLayerInterval(createRng((seed ^ LAYER_SEED_SALT) >>> 0));
+  return drawn === 'unison' && voices.layer === voices.melody ? 'octave' : drawn;
 }
 
 /**

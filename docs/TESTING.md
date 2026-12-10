@@ -37,7 +37,11 @@ Run `npm start` and open <http://localhost:5173>. Check before each release:
 8. Choosing a voice in **Instruments** changes the sound at once and ticks its **Lock**; locked
    voices survive Remix, unlocked ones change. Unlocking lets the lane be re-drawn. In Original
    the panel is disabled. With percussion set to None the row reads "Percussion (off)".
-9. BPM − / + changes tempo without changing the pattern.
+   The **Layer** voice and interval change the doubled line; choosing an interval locks the
+   layer, and with the layer set to None the interval is disabled and the row reads
+   "Layer (off)".
+9. BPM − / + changes tempo without changing the pattern. The preset list jumps to its tempo and
+   shows "Custom" after a nudge to a tempo that is not a preset. Disabled in Original.
 10. Clicking kick, snare, hat and percussion cells toggles them; a new kick gets a bass note.
 11. Loading a WAV/MP3 file (picker and drag and drop) updates the name, slices and pattern.
 12. **Record mic** asks for permission, records, and stops on the second click or at 15 s.

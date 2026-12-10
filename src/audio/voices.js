@@ -194,6 +194,107 @@ export function playMusicBox(ctx, dest, time, { note, vol = 0.45 }) {
   }
 }
 
+/**
+ * Pan flute: breathy sine an octave up with a soft attack and delayed vibrato.
+ */
+export function playPanFlute(ctx, dest, time, { note, duration, warp = 0.5, vol = 0.45 }) {
+  const f = midiToFreq(note + 12);
+  const length = Math.max(0.15, duration);
+  const filter = ctx.createBiquadFilter();
+  filter.type = 'lowpass';
+  filter.frequency.value = 3000;
+  const amp = ctx.createGain();
+  amp.gain.setValueAtTime(FLOOR, time);
+  amp.gain.linearRampToValueAtTime(vol, time + 0.05);
+  amp.gain.setValueAtTime(vol * 0.85, time + length * 0.7);
+  amp.gain.linearRampToValueAtTime(0, time + length);
+  const tone = osc(ctx, 'sine', f);
+  const air = osc(ctx, 'triangle', f, 6);
+  for (const o of [tone, air]) {
+    lfo(ctx, o.frequency, time, length, {
+      rate: 5,
+      depth: f * 0.006 * (0.5 + warp),
+      delay: 0.1,
+    });
+  }
+  wire(ctx, dest, time, length, { oscs: [tone, air], filter, amp });
+}
+
+/**
+ * Synth pluck: detuned saw and square through a snapping resonant low-pass.
+ */
+export function playPluck(ctx, dest, time, { note, vol = 0.5 }) {
+  const f = midiToFreq(note);
+  const length = 0.3;
+  const filter = ctx.createBiquadFilter();
+  filter.type = 'lowpass';
+  filter.Q.value = 4;
+  filter.frequency.setValueAtTime(5000, time);
+  filter.frequency.exponentialRampToValueAtTime(300, time + length);
+  const amp = ctx.createGain();
+  amp.gain.setValueAtTime(vol, time);
+  amp.gain.exponentialRampToValueAtTime(FLOOR, time + length);
+  const oscs = [osc(ctx, 'sawtooth', f, -8), osc(ctx, 'square', f, 8)];
+  wire(ctx, dest, time, length, { oscs, filter, amp });
+}
+
+/**
+ * Kalimba: sine tine with a short, bright inharmonic partial.
+ */
+export function playKalimba(ctx, dest, time, { note, vol = 0.55 }) {
+  const f = midiToFreq(note + 12);
+  const length = 0.7;
+  const amp = ctx.createGain();
+  amp.gain.setValueAtTime(FLOOR, time);
+  amp.gain.linearRampToValueAtTime(vol, time + 0.004);
+  amp.gain.exponentialRampToValueAtTime(FLOOR, time + length);
+  const ping = ctx.createGain();
+  ping.gain.setValueAtTime(vol * 0.4, time);
+  ping.gain.exponentialRampToValueAtTime(FLOOR, time + 0.05);
+  const tine = osc(ctx, 'sine', f);
+  const partial = osc(ctx, 'sine', f * 5.4);
+  tine.connect(amp);
+  partial.connect(ping);
+  amp.connect(dest);
+  ping.connect(dest);
+  for (const o of [tine, partial]) {
+    o.start(time);
+    o.stop(time + length + 0.02);
+  }
+}
+
+/**
+ * Choir "ahh": detuned saws through two vowel formants, with a slow swell.
+ * `warp` widens the detune for a haunted, chorused sound.
+ */
+export function playChoir(ctx, dest, time, { note, duration, warp = 0.5, vol = 0.45 }) {
+  const f = midiToFreq(note);
+  const length = Math.max(0.2, duration * 1.3);
+  const spread = 8 + warp * 14;
+  const amp = ctx.createGain();
+  amp.gain.setValueAtTime(FLOOR, time);
+  amp.gain.linearRampToValueAtTime(vol, time + 0.08);
+  amp.gain.setValueAtTime(vol, time + length * 0.7);
+  amp.gain.linearRampToValueAtTime(0, time + length);
+  amp.connect(dest);
+  const voices = [osc(ctx, 'sawtooth', f, -spread), osc(ctx, 'sawtooth', f, spread)];
+  for (const [freq, q] of [
+    [750, 6],
+    [1150, 7],
+  ]) {
+    const formant = ctx.createBiquadFilter();
+    formant.type = 'bandpass';
+    formant.frequency.value = freq;
+    formant.Q.value = q;
+    for (const v of voices) v.connect(formant);
+    formant.connect(amp);
+  }
+  for (const v of voices) {
+    v.start(time);
+    v.stop(time + length + 0.02);
+  }
+}
+
 /** @type {Record<string, (ctx: BaseAudioContext, dest: AudioNode, time: number, p: object) => void>} */
 export const MELODY_PLAYERS = Object.freeze({
   cowbell: (ctx, dest, time, { note, vol }) =>
@@ -204,6 +305,10 @@ export const MELODY_PLAYERS = Object.freeze({
   marimba: playMarimba,
   siren: playSiren,
   musicbox: playMusicBox,
+  panflute: playPanFlute,
+  pluck: playPluck,
+  kalimba: playKalimba,
+  choir: playChoir,
 });
 
 // ---------------------------------------------------------------------------
@@ -276,12 +381,73 @@ export function playSawBass(ctx, dest, time, { note, duration, vol = 0.8 }) {
   wire(ctx, dest, time, length, { oscs: [osc(ctx, 'sawtooth', f)], filter, amp });
 }
 
+/**
+ * Sub sine: clean, round sine an octave above the 808 so it carries on small
+ * speakers, with optional glide.
+ */
+export function playSubBass(ctx, dest, time, { note, duration, glideTo = null, vol = 0.9 }) {
+  const f = midiToFreq(note + 12);
+  const length = Math.max(0.12, duration);
+  const amp = ctx.createGain();
+  amp.gain.setValueAtTime(FLOOR, time);
+  amp.gain.linearRampToValueAtTime(vol, time + 0.008);
+  amp.gain.setValueAtTime(vol, time + length * 0.85);
+  amp.gain.linearRampToValueAtTime(0, time + length);
+  const o = osc(ctx, 'sine', f);
+  if (glideTo != null) {
+    o.frequency.setValueAtTime(f, time + length * 0.55);
+    o.frequency.exponentialRampToValueAtTime(midiToFreq(glideTo + 12), time + length * 0.95);
+  }
+  wire(ctx, dest, time, length, { oscs: [o], amp });
+}
+
+/**
+ * Wobble: saw through a resonant low-pass swept by an LFO.
+ */
+export function playWobble(ctx, dest, time, { note, duration, vol = 0.8 }) {
+  const f = midiToFreq(note + 12);
+  const length = Math.max(0.12, duration);
+  const filter = ctx.createBiquadFilter();
+  filter.type = 'lowpass';
+  filter.frequency.value = 450;
+  filter.Q.value = 8;
+  lfo(ctx, filter.frequency, time, length, { rate: 6, depth: 350 });
+  const amp = ctx.createGain();
+  amp.gain.setValueAtTime(FLOOR, time);
+  amp.gain.linearRampToValueAtTime(vol, time + 0.01);
+  amp.gain.setValueAtTime(vol, time + length * 0.85);
+  amp.gain.linearRampToValueAtTime(0, time + length);
+  wire(ctx, dest, time, length, { oscs: [osc(ctx, 'sawtooth', f)], filter, amp });
+}
+
+/**
+ * Slap bass: funky pluck with a bright attack that settles into a short hold.
+ */
+export function playSlapBass(ctx, dest, time, { note, duration, vol = 0.85 }) {
+  const f = midiToFreq(note + 12);
+  const length = Math.max(0.1, Math.min(duration, 0.4));
+  const filter = ctx.createBiquadFilter();
+  filter.type = 'lowpass';
+  filter.Q.value = 3;
+  filter.frequency.setValueAtTime(3000, time);
+  filter.frequency.exponentialRampToValueAtTime(500, time + 0.12);
+  const amp = ctx.createGain();
+  amp.gain.setValueAtTime(vol, time);
+  amp.gain.exponentialRampToValueAtTime(vol * 0.4, time + 0.1);
+  amp.gain.linearRampToValueAtTime(0, time + length);
+  const oscs = [osc(ctx, 'square', f), osc(ctx, 'sawtooth', f * 2, 4)];
+  wire(ctx, dest, time, length, { oscs, filter, amp });
+}
+
 /** @type {Record<string, (ctx: BaseAudioContext, dest: AudioNode, time: number, p: object) => void>} */
 export const BASS_PLAYERS = Object.freeze({
   808: play808,
   tuba: playTuba,
   reese: playReese,
   saw: playSawBass,
+  sub: playSubBass,
+  wobble: playWobble,
+  slap: playSlapBass,
 });
 
 // ---------------------------------------------------------------------------
@@ -366,6 +532,48 @@ export function playConga(ctx, dest, time, { vol = 0.6, step = 0 }) {
   wire(ctx, dest, time, 0.23, { oscs: [o], amp });
 }
 
+/** Tambourine: bright band-passed noise with a three-jingle shimmer. */
+export function playTambourine(ctx, dest, noise, time, { vol = 0.3 }) {
+  const length = 0.15;
+  const { amp } = noiseHit(ctx, dest, noise, time, {
+    type: 'bandpass',
+    freq: 9000,
+    q: 1.5,
+    length,
+  });
+  for (let i = 0; i < 3; i++) {
+    const t = time + i * 0.018;
+    amp.gain.setValueAtTime(vol * (1 - i * 0.25), t);
+    amp.gain.linearRampToValueAtTime(vol * 0.2, t + 0.016);
+  }
+  amp.gain.exponentialRampToValueAtTime(FLOOR, time + length);
+}
+
+/** Timbales: ringing high drum that drops in pitch; alternates two drums by step. */
+export function playTimbales(ctx, dest, time, { vol = 0.5, step = 0 }) {
+  const f = step % 2 === 0 ? 520 : 700;
+  const length = 0.3;
+  const amp = ctx.createGain();
+  amp.gain.setValueAtTime(vol, time);
+  amp.gain.exponentialRampToValueAtTime(FLOOR, time + length);
+  const o = osc(ctx, 'triangle', f);
+  o.frequency.setValueAtTime(f * 1.3, time);
+  o.frequency.exponentialRampToValueAtTime(f, time + 0.015);
+  wire(ctx, dest, time, length, { oscs: [o], amp });
+}
+
+/** Finger snap: a short band-passed noise crack. */
+export function playSnap(ctx, dest, noise, time, { vol = 0.45 }) {
+  const { amp } = noiseHit(ctx, dest, noise, time, {
+    type: 'bandpass',
+    freq: 2200,
+    q: 3,
+    length: 0.05,
+  });
+  amp.gain.setValueAtTime(vol, time);
+  amp.gain.exponentialRampToValueAtTime(FLOOR, time + 0.05);
+}
+
 /** @type {Record<string, (ctx: BaseAudioContext, dest: AudioNode, noise: AudioBuffer, time: number, p: object) => void>} */
 export const PERC_PLAYERS = Object.freeze({
   none: () => {},
@@ -374,6 +582,9 @@ export const PERC_PLAYERS = Object.freeze({
   conga: (ctx, dest, _noise, time, p) => playConga(ctx, dest, time, p),
   openhat: playOpenHat,
   guiro: playGuiro,
+  tambourine: playTambourine,
+  timbales: (ctx, dest, _noise, time, p) => playTimbales(ctx, dest, time, p),
+  snap: playSnap,
 });
 
 // ---------------------------------------------------------------------------

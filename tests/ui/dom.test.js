@@ -34,7 +34,9 @@ describe('renderGrid', () => {
     el.querySelector('button.row-perc[data-step="7"]').click();
     expect(onToggle).toHaveBeenCalledWith('perc', 7);
     const kick = el.querySelector('button.row-kick[data-step="0"]');
-    const kickLabel = el.querySelectorAll('.grid-label')[3].textContent;
+    const labelOf = (id) =>
+      el.querySelectorAll('.grid-label')[GRID_ROWS.findIndex((r) => r.id === id)].textContent;
+    const kickLabel = labelOf('kick');
     expect(kickLabel).toMatch(/^Kick \+ /);
     expect(kick.getAttribute('aria-label')).toBe(`${kickLabel} step 1`);
   });
@@ -43,7 +45,8 @@ describe('renderGrid', () => {
     const el = document.createElement('div');
     renderGrid(el, { ...song, voices: { ...song.voices, perc: 'none' } }, () => {});
     expect(el.querySelectorAll('button.row-perc')).toHaveLength(0);
-    expect(el.querySelectorAll('.grid-label')[2].textContent).toBe('Percussion (off)');
+    const percIndex = GRID_ROWS.findIndex((r) => r.id === 'perc');
+    expect(el.querySelectorAll('.grid-label')[percIndex].textContent).toBe('Percussion (off)');
   });
 
   it('labels and colours chop cells', () => {

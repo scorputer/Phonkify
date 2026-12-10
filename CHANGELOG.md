@@ -6,6 +6,28 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [7.2.0] - 2026-12-10
+
+### Added
+
+- **Layer**: a second melody voice that plays the same notes as the melody, at unison, an octave
+  up or down, or a diatonic third or fifth above. Drawn per remix (off about one time in nine)
+  and chosen in the Instruments panel with its own interval selector and lock. It has its own
+  grid row.
+- More voices. Melody: pan flute, synth pluck, kalimba, choir. Bass: sub sine, wobble, slap
+  bass. Percussion: tambourine, timbales, finger snap.
+- **Tempo presets** dropdown next to BPM: Slowed 80, Memphis phonk 120, Brazilian funk 130,
+  Drift phonk 140, Hard drift 150, Sped up 160, Nightcore 175. It shows "Custom" for any other
+  tempo.
+- A test that the version in `package.json`, the changelog and the page header agree.
+
+### Changed
+
+- The Remix toast names the layer too, e.g. "Accordion + Kalimba · Tuba oom-pah · Clave".
+- Tempo limits moved to `src/core/tempo.js`.
+
+## [7.1.0] - 2026-12-10
+
 ### Added
 
 - **Instrument pool**: every remix draws a melody voice (cowbell, warp brass, accordion,
@@ -81,3 +103,9 @@ main instrument.
 ## [6.0.0]
 
 - "Studio Smooth Jazz Warp" single-file prototype (see `legacy/`).
+
+[Unreleased]: https://github.com/scorputer/Phonkify/compare/v7.2.0...HEAD
+[7.2.0]: https://github.com/scorputer/Phonkify/compare/v7.1.0...v7.2.0
+[7.1.0]: https://github.com/scorputer/Phonkify/compare/v7.0.0...v7.1.0
+[7.0.0]: https://github.com/scorputer/Phonkify/compare/v6.0.0...v7.0.0
+[6.0.0]: https://github.com/scorputer/Phonkify/releases/tag/v6.0.0

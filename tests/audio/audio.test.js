@@ -30,6 +30,8 @@ import {
   chopSpanSteps,
   melodySpanSteps,
   MAX_MELODY_STEPS,
+  MELODY_VOL,
+  LAYER_VOL,
   songDuration,
   Transport,
   MAX_CHOP_STEPS,
@@ -251,6 +253,39 @@ describe('scheduler', () => {
     expect(melodySpanSteps(melody, 4)).toBe(MAX_MELODY_STEPS);
     expect(melodySpanSteps([65, null, 66, null], 2)).toBe(2);
     expect(melodySpanSteps([65, 66], 1)).toBe(1);
+  });
+
+  it('plays the layer on the melody bus, quieter than the melody', () => {
+    const ctx = new FakeAudioContext(1000);
+    const g = createGraph(ctx);
+    const quiet = (lanes, voices) => ({
+      ...song,
+      voices: { ...song.voices, ...voices },
+      lanes: {
+        ...song.lanes,
+        kick: [0],
+        snare: [0],
+        hat: [0],
+        perc: [0],
+        bass: [null],
+        chop: [null],
+        ...lanes,
+      },
+      steps: 1,
+    });
+    const run = (s) => {
+      const before = ctx.nodes.length;
+      scheduleStep(ctx, g, s, 0, 0, { sliceBuffers: [] }, DEFAULT_MIX);
+      return ctx.nodes.slice(before);
+    };
+    const melodyOnly = run(quiet({ melody: [72], layer: [null] }, { melody: 'pluck' }));
+    const layerOnly = run(
+      quiet({ melody: [null], layer: [72] }, { melody: 'pluck', layer: 'pluck' }),
+    );
+    const peak = (nodes) => nodes.find((n) => n.kind === 'gain').gain.events[0][1];
+    expect(peak(layerOnly) / peak(melodyOnly)).toBeCloseTo(LAYER_VOL / MELODY_VOL);
+    expect(layerOnly.some((n) => n.outputs.includes(g.melodyBus))).toBe(true);
+    expect(run(quiet({ melody: [null], layer: [72] }, { layer: 'none' }))).toHaveLength(0);
   });
 
   it('plays the song voices on their lanes', () => {

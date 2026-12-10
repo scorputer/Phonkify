@@ -12,7 +12,7 @@
   </head>
   <body>
     <header class="topbar">
-      <h1>PHONKIFY <span class="version">v7.0</span></h1>
+      <h1>PHONKIFY <span class="version">v7.2</span></h1>
       <div class="transport">
         <button id="btn-play" class="btn primary" type="button" aria-keyshortcuts="Space">
           Play
@@ -29,6 +29,7 @@
           <button id="btn-bpm-down" class="icon-btn" type="button" aria-label="Slower">−</button>
           <span><strong id="bpm-value">140</strong> BPM</span>
           <button id="btn-bpm-up" class="icon-btn" type="button" aria-label="Faster">+</button>
+          <select id="bpm-preset" class="bpm-preset" aria-label="Tempo preset"></select>
         </div>
         <button id="btn-export" class="btn" type="button">Export WAV</button>
       </div>
@@ -100,7 +101,9 @@
       <section class="panel" aria-labelledby="instruments-heading">
         <div class="panel-head">
           <h2 id="instruments-heading">3. Instruments</h2>
-          <span class="muted">Remix picks new sounds. Lock one to keep it.</span>
+          <span class="muted"
+            >Remix picks new sounds. Lock one to keep it. The layer doubles the melody.</span
+          >
         </div>
         <div class="instruments">
           <div class="instrument">
@@ -109,6 +112,14 @@
               ><input id="lock-melody" data-lock="melody" type="checkbox" /> Lock</label
             >
             <select id="voice-melody" data-voice="melody"></select>
+          </div>
+          <div class="instrument">
+            <label for="voice-layer">Layer</label>
+            <label class="toggle"
+              ><input id="lock-layer" data-lock="layer" type="checkbox" /> Lock</label
+            >
+            <select id="voice-layer" data-voice="layer"></select>
+            <select id="layer-interval" aria-label="Layer interval"></select>
           </div>
           <div class="instrument">
             <label for="voice-bass">Bass</label>

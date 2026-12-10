@@ -3,7 +3,7 @@
  * which slice plays on each step, coloured to match the waveform.
  */
 import { DRUM_LANES } from '../core/pattern.js';
-import { getVoice } from '../core/voices.js';
+import { getVoice, getLayerInterval } from '../core/voices.js';
 import { sliceColor } from './waveform.js';
 
 /**
@@ -13,6 +13,7 @@ import { sliceColor } from './waveform.js';
 export const GRID_ROWS = Object.freeze([
   { id: 'chop', label: 'Chops' },
   { id: 'melody', label: 'Melody' },
+  { id: 'layer', label: 'Layer' },
   { id: 'perc', label: 'Percussion' },
   { id: 'kick', label: 'Kick + bass' },
   { id: 'snare', label: 'Snare / Clap' },
@@ -28,6 +29,11 @@ export const GRID_ROWS = Object.freeze([
 export function rowLabel(song, row) {
   if (song.original) return row.label;
   if (row.id === 'melody') return getVoice('melody', song.voices.melody).label;
+  if (row.id === 'layer') {
+    if (song.voices.layer === 'none') return 'Layer (off)';
+    const interval = getLayerInterval(song.layerInterval).label.toLowerCase();
+    return `${getVoice('layer', song.voices.layer).label} (${interval})`;
+  }
   if (row.id === 'perc') {
     return song.voices.perc === 'none'
       ? 'Percussion (off)'
@@ -50,13 +56,29 @@ export function noteName(midi) {
 }
 
 /**
- * Tooltip for a melody cell: the voice and note name.
+ * Tooltip for a melody or layer cell: the voice and note name.
  * @param {import('../core/pattern.js').Song} song
  * @param {number} step
+ * @param {'melody' | 'layer'} [lane='melody']
  * @returns {string}
  */
-export function describeMelodyNote(song, step) {
-  return `${getVoice('melody', song.voices.melody).label} ${noteName(song.lanes.melody[step])}`;
+export function describeMelodyNote(song, step, lane = 'melody') {
+  return `${getVoice(lane, song.voices[lane]).label} ${noteName(song.lanes[lane][step])}`;
+}
+
+/**
+ * Short summary of a song's instruments, e.g. "Accordion + Kalimba · Tuba oom-pah · Clave".
+ * Lanes set to none are left out.
+ * @param {import('../core/pattern.js').Song} song
+ * @returns {string}
+ */
+export function describeVoices(song) {
+  const name = (lane) => {
+    const voice = getVoice(lane, song.voices[lane]);
+    return voice.id === 'none' ? '' : voice.label;
+  };
+  const lead = [name('melody'), name('layer')].filter(Boolean).join(' + ');
+  return [lead, name('bass'), name('perc')].filter(Boolean).join(' · ');
 }
 
 /**
@@ -83,11 +105,11 @@ export function cellInfo(song, row, step) {
       title: `Slice ${ev.slice + 1}${flags.length ? ` (${flags.join(', ')})` : ''}`,
     };
   }
-  if (row === 'melody') {
-    const note = lanes.melody[step];
+  if (row === 'melody' || row === 'layer') {
+    const note = lanes[row][step];
     return note == null
       ? { on: false, text: '', color: null, title: '' }
-      : { on: true, text: '', color: null, title: describeMelodyNote(song, step) };
+      : { on: true, text: '', color: null, title: describeMelodyNote(song, step, row) };
   }
   const on = Boolean(lanes[row][step]);
   return { on, text: '', color: null, title: on ? 'Click to remove' : 'Click to add' };

@@ -25,6 +25,12 @@ export function chopSpanSteps(chops, step) {
   return MAX_CHOP_STEPS;
 }
 
+/** Melody note level. */
+export const MELODY_VOL = 0.45;
+
+/** The layer sits under the melody so the two blend rather than compete. */
+export const LAYER_VOL = 0.3;
+
 /** Longest a melody note may sustain, in steps. */
 export const MAX_MELODY_STEPS = 2;
 
@@ -86,7 +92,16 @@ export function scheduleStep(ctx, g, song, step, time, res, mix) {
       note: lanes.melody[step],
       duration: melodySpanSteps(lanes.melody, step) * stepDur * 0.95,
       warp: mix.warp,
-      vol: 0.45,
+      vol: MELODY_VOL,
+    });
+  }
+  const layerVoice = voices.layer ?? 'none';
+  if (layerVoice !== 'none' && lanes.layer?.[step] != null) {
+    playMelody(ctx, g.melodyBus, t, layerVoice, {
+      note: lanes.layer[step],
+      duration: melodySpanSteps(lanes.layer, step) * stepDur * 0.95,
+      warp: mix.warp,
+      vol: LAYER_VOL,
     });
   }
   const chop = lanes.chop[step];
