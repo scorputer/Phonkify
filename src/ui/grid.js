@@ -1,0 +1,127 @@
+/**
+ * Read-mostly pattern grid. Drum lanes are clickable; the chop lane shows
+ * which slice plays on each step, coloured to match the waveform.
+ */
+import { DRUM_LANES } from '../core/pattern.js';
+import { sliceColor } from './waveform.js';
+
+/**
+ * Rows shown in the grid.
+ * @type {ReadonlyArray<{ id: string, label: string }>}
+ */
+export const GRID_ROWS = Object.freeze([
+  { id: 'chop', label: 'Chops' },
+  { id: 'melody', label: 'Bell / Brass' },
+  { id: 'kick', label: 'Kick + 808' },
+  { id: 'snare', label: 'Snare / Clap' },
+  { id: 'hat', label: 'Hat' },
+]);
+
+const NOTE_NAMES = Object.freeze(['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']);
+
+/**
+ * Name of a MIDI note, e.g. 65 -> "F4".
+ * @param {number} midi
+ * @returns {string}
+ */
+export function noteName(midi) {
+  const n = Math.round(midi);
+  return `${NOTE_NAMES[((n % 12) + 12) % 12]}${Math.floor(n / 12) - 1}`;
+}
+
+/**
+ * Tooltip for a melody cell: cowbell pitch offset or brass note name.
+ * @param {import('../core/pattern.js').Song} song
+ * @param {number} step
+ * @returns {string}
+ */
+export function describeMelodyNote(song, step) {
+  const bell = song.lanes.cowbell[step];
+  if (bell != null) return `Cowbell ${bell > 0 ? '+' : ''}${bell} st`;
+  return `Brass ${noteName(song.lanes.stab[step])}`;
+}
+
+/**
+ * Describe one grid cell for a song.
+ * @param {import('../core/pattern.js').Song} song
+ * @param {string} row - A {@link GRID_ROWS} id.
+ * @param {number} step
+ * @returns {{ on: boolean, text: string, color: string | null, title: string }}
+ */
+export function cellInfo(song, row, step) {
+  const { lanes } = song;
+  if (row === 'chop') {
+    const ev = lanes.chop[step];
+    if (!ev) return { on: false, text: '', color: null, title: '' };
+    const flags = [
+      ev.pitch ? `${ev.pitch > 0 ? '+' : ''}${ev.pitch}st` : '',
+      ev.reverse ? 'rev' : '',
+      ev.stutter > 1 ? `x${ev.stutter}` : '',
+    ].filter(Boolean);
+    return {
+      on: true,
+      text: String(ev.slice + 1),
+      color: sliceColor(ev.slice),
+      title: `Slice ${ev.slice + 1}${flags.length ? ` (${flags.join(', ')})` : ''}`,
+    };
+  }
+  if (row === 'melody') {
+    const note = lanes.cowbell[step] ?? lanes.stab[step];
+    return note == null
+      ? { on: false, text: '', color: null, title: '' }
+      : { on: true, text: '', color: null, title: describeMelodyNote(song, step) };
+  }
+  const on = Boolean(lanes[row][step]);
+  return { on, text: '', color: null, title: on ? 'Click to remove' : 'Click to add' };
+}
+
+/**
+ * Render the grid into a container.
+ * @param {HTMLElement} container
+ * @param {import('../core/pattern.js').Song} song
+ * @param {(lane: string, step: number) => void} onToggle
+ */
+export function renderGrid(container, song, onToggle) {
+  container.replaceChildren();
+  container.style.setProperty('--steps', String(song.steps));
+  for (const row of GRID_ROWS) {
+    const label = document.createElement('div');
+    label.className = 'grid-label';
+    label.textContent = row.label;
+    container.append(label);
+
+    const editable = DRUM_LANES.includes(row.id) && !song.original;
+    for (let step = 0; step < song.steps; step++) {
+      const info = cellInfo(song, row.id, step);
+      const cell = document.createElement(editable ? 'button' : 'div');
+      cell.className = `cell row-${row.id}`;
+      cell.dataset.step = String(step);
+      if (step % 16 === 0) cell.classList.add('bar-start');
+      else if (step % 4 === 0) cell.classList.add('beat');
+      if (info.on) cell.classList.add('on');
+      if (info.color) cell.style.background = info.color;
+      if (info.text) cell.textContent = info.text;
+      if (info.title) cell.title = info.title;
+      if (editable) {
+        cell.type = 'button';
+        cell.setAttribute('aria-label', `${row.label} step ${step + 1}`);
+        cell.setAttribute('aria-pressed', String(info.on));
+        cell.addEventListener('click', () => onToggle(row.id, step));
+      }
+      container.append(cell);
+    }
+  }
+}
+
+/**
+ * Highlight the playing step column.
+ * @param {HTMLElement} container
+ * @param {number | null} step - null clears the highlight.
+ */
+export function setPlayhead(container, step) {
+  container.querySelectorAll('.cell.playing').forEach((c) => c.classList.remove('playing'));
+  if (step == null) return;
+  container
+    .querySelectorAll(`.cell[data-step="${step}"]`)
+    .forEach((c) => c.classList.add('playing'));
+}

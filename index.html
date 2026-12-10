@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Phonkify</title>
+    <meta
+      name="description"
+      content="Chop any recording into Original / Phonk / Funk meme remixes."
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <h1>PHONKIFY <span class="version">v7.0</span></h1>
+      <div class="transport">
+        <button id="btn-play" class="btn primary" type="button" aria-keyshortcuts="Space">
+          Play
+        </button>
+        <div class="segmented" role="radiogroup" aria-label="Style">
+          <button type="button" role="radio" data-style="original" aria-checked="false">
+            Original
+          </button>
+          <button type="button" role="radio" data-style="phonk" aria-checked="true">Phonk</button>
+          <button type="button" role="radio" data-style="funk" aria-checked="false">Funk</button>
+        </div>
+        <button id="btn-remix" class="btn accent" type="button" aria-keyshortcuts="R">Remix</button>
+        <div class="bpm" aria-label="Tempo">
+          <button id="btn-bpm-down" class="icon-btn" type="button" aria-label="Slower">−</button>
+          <span><strong id="bpm-value">140</strong> BPM</span>
+          <button id="btn-bpm-up" class="icon-btn" type="button" aria-label="Faster">+</button>
+        </div>
+        <button id="btn-export" class="btn" type="button">Export WAV</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="panel" aria-labelledby="source-heading">
+        <div class="panel-head">
+          <h2 id="source-heading">1. Source clip</h2>
+          <span id="source-name" class="badge">Demo clip</span>
+          <span id="slice-count" class="badge">0 slices</span>
+        </div>
+        <div class="source-actions">
+          <label class="btn">
+            Load audio file
+            <input id="file-input" type="file" accept="audio/*,video/*" hidden />
+          </label>
+          <button id="btn-record" class="btn" type="button">Record mic</button>
+          <button id="btn-demo" class="btn" type="button">Use demo clip</button>
+          <label class="inline-slider">
+            Slice sensitivity
+            <input id="sensitivity" type="range" min="0" max="100" value="50" />
+          </label>
+        </div>
+        <canvas id="waveform" class="waveform" aria-label="Waveform with slices"></canvas>
+        <p class="hint">
+          Drop in a short clip (a few seconds of speech or a sound works best). It is cut into
+          slices at each new syllable or hit. Nothing is uploaded; it all stays in your browser.
+        </p>
+      </section>
+
+      <section class="panel" aria-labelledby="mix-heading">
+        <div class="panel-head">
+          <h2 id="mix-heading">2. Mix</h2>
+          <button id="btn-reset-mix" class="btn small" type="button">Reset</button>
+        </div>
+        <div class="sliders">
+          <label
+            >Blowout <output for="mix-blowout"></output
+            ><input id="mix-blowout" data-mix="blowout" type="range" min="0" max="100"
+          /></label>
+          <label
+            >808 drive <output for="mix-bassDrive"></output
+            ><input id="mix-bassDrive" data-mix="bassDrive" type="range" min="0" max="100"
+          /></label>
+          <label
+            >Chops <output for="mix-chopLevel"></output
+            ><input id="mix-chopLevel" data-mix="chopLevel" type="range" min="0" max="100"
+          /></label>
+          <label
+            >Beat <output for="mix-beatLevel"></output
+            ><input id="mix-beatLevel" data-mix="beatLevel" type="range" min="0" max="100"
+          /></label>
+          <label
+            >Warp <output for="mix-warp"></output
+            ><input id="mix-warp" data-mix="warp" type="range" min="0" max="100"
+          /></label>
+          <label
+            >Pump <output for="mix-duck"></output
+            ><input id="mix-duck" data-mix="duck" type="range" min="0" max="100"
+          /></label>
+          <label
+            >Volume <output for="mix-masterVolume"></output
+            ><input id="mix-masterVolume" data-mix="masterVolume" type="range" min="0" max="100"
+          /></label>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="pattern-heading">
+        <div class="panel-head">
+          <h2 id="pattern-heading">3. Pattern</h2>
+          <span id="seed-value" class="badge mono">seed —</span>
+          <span id="style-desc" class="muted"></span>
+        </div>
+        <div class="grid-scroll">
+          <div id="grid" class="grid"></div>
+        </div>
+        <p class="hint">
+          Click kick, snare or hat cells to edit. Shortcuts: <kbd>Space</kbd> play/stop,
+          <kbd>R</kbd> remix, <kbd>1</kbd>/<kbd>2</kbd>/<kbd>3</kbd> style.
+        </p>
+      </section>
+    </main>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <script type="module" src="src/ui/app.js"></script>
+  </body>
+</html>
