@@ -5,6 +5,7 @@ import { encodeWav } from '../core/wav.js';
 import { createGraph } from './graph.js';
 import { scheduleStep, songDuration } from './scheduler.js';
 import { playWhole } from './sampler.js';
+import { scheduleIntro } from './intro.js';
 
 /** Seconds of reverb/decay tail appended to renders. */
 export const RENDER_TAIL = 1.0;
@@ -12,25 +13,31 @@ export const RENDER_TAIL = 1.0;
 /**
  * Render a song offline.
  * @param {import('../core/pattern.js').Song} song
- * @param {{ source: AudioBuffer | null, sliceBuffers: any[] }} res
+ * @param {{ source: AudioBuffer | null, sliceBuffers: any[], gain?: number }} res
  * @param {import('./graph.js').Mix} mix
- * @param {{ sampleRate?: number, loops?: number, OfflineCtx?: typeof OfflineAudioContext }} [opts]
+ * @param {{
+ *   sampleRate?: number, loops?: number, OfflineCtx?: typeof OfflineAudioContext,
+ *   intro?: import('../core/intro.js').IntroPlan | null
+ * }} [opts]
  * @returns {Promise<AudioBuffer>}
  */
 export async function renderSong(song, res, mix, opts = {}) {
   const sampleRate = opts.sampleRate ?? 44100;
   const loops = song.original ? 1 : (opts.loops ?? 2);
   const OfflineCtx = opts.OfflineCtx ?? globalThis.OfflineAudioContext;
-  const duration = songDuration(song, res.source) * loops + RENDER_TAIL;
+  const intro = !song.original && res.source ? (opts.intro ?? null) : null;
+  const offset = intro ? intro.beatStart : 0;
+  const duration = offset + songDuration(song, res.source) * loops + RENDER_TAIL;
   const ctx = new OfflineCtx(2, Math.ceil(duration * sampleRate), sampleRate);
   const g = createGraph(ctx, mix);
 
   if (song.original) {
-    if (res.source) playWhole(ctx, g.masterGain, 0, res.source);
+    if (res.source) playWhole(ctx, g.masterGain, 0, res.source, res.gain ?? 1);
   } else {
+    if (intro) scheduleIntro(ctx, g, 0, intro, res);
     const stepDur = 60 / song.bpm / 4;
     for (let i = 0; i < song.steps * loops; i++) {
-      scheduleStep(ctx, g, song, i % song.steps, i * stepDur, res, mix);
+      scheduleStep(ctx, g, song, i % song.steps, offset + i * stepDur, res, mix);
     }
   }
   return ctx.startRendering();

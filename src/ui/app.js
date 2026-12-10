@@ -7,6 +7,8 @@ import { sliceAudio, toMono } from '../core/slicer.js';
 import { randomSeed } from '../core/random.js';
 import { clamp } from '../core/music.js';
 import { generateDemoClip } from '../core/demo.js';
+import { peakOf, normalizeGain } from '../core/level.js';
+import { planIntro } from '../core/intro.js';
 import { createGraph, applyMix, DEFAULT_MIX } from '../audio/graph.js';
 import { buildSliceBuffers } from '../audio/sampler.js';
 import { Transport } from '../audio/scheduler.js';
@@ -29,6 +31,9 @@ const app = {
   mono: new Float32Array(0),
   slices: [],
   sliceBuffers: [],
+  /** Gain that normalises the loaded clip (see core/level.js). */
+  gain: 1,
+  intro: true,
   style: 'phonk',
   seed: randomSeed(),
   bpmOverride: /** @type {number | null} */ (null),
@@ -48,20 +53,47 @@ function ensureAudio() {
     app.transport = new Transport(app.ctx, {
       getSong: () => app.song,
       getGraph: () => app.graph,
-      getResources: () => ({ source: app.source, sliceBuffers: app.sliceBuffers }),
+      getResources,
       getMix: () => app.mix,
+      getIntro: currentIntro,
+      onIntro: (ms) => {
+        setStatus('Original → warp…');
+        clearTimeout(setStatus.timer);
+        setStatus.timer = setTimeout(() => setStatus(''), ms);
+      },
       onStep: handleStep,
       onStop: () => {
+        clearTimeout(setStatus.timer);
+        setStatus('');
         setPlayhead($('grid'), null);
         app.activeSlice = null;
         redrawWaveform();
         updatePlayButton();
       },
     });
-    if (app.source) app.sliceBuffers = buildSliceBuffers(app.ctx, app.source, app.slices);
   }
   if (app.ctx.state === 'suspended') app.ctx.resume();
   return app.ctx;
+}
+
+/** Audio buffers work across contexts, so slices are built without one. */
+const bufferFactory = {
+  createBuffer: (numberOfChannels, length, sampleRate) =>
+    new AudioBuffer({ numberOfChannels, length, sampleRate }),
+};
+
+function getResources() {
+  return { source: app.source, sliceBuffers: app.sliceBuffers, gain: app.gain };
+}
+
+/** The intro plan for the current song, or null when the intro is off. */
+function currentIntro() {
+  if (!app.intro || !app.song || app.song.original || !app.source) return null;
+  return planIntro({ slices: app.slices, sampleRate: app.source.sampleRate, bpm: app.song.bpm });
+}
+
+function setStatus(text) {
+  $('play-status').textContent = text;
 }
 
 function toast(message) {
@@ -75,7 +107,7 @@ function toast(message) {
 /** Re-slice the current source and rebuild slice buffers. */
 function reslice() {
   app.slices = sliceAudio(app.mono, app.source.sampleRate, { sensitivity: app.sensitivity });
-  if (app.ctx) app.sliceBuffers = buildSliceBuffers(app.ctx, app.source, app.slices);
+  app.sliceBuffers = buildSliceBuffers(bufferFactory, app.source, app.slices, app.gain);
   $('slice-count').textContent = `${app.slices.length} slice${app.slices.length === 1 ? '' : 's'}`;
   redrawWaveform();
 }
@@ -90,6 +122,7 @@ function setSource(buffer, name) {
   const channels = [];
   for (let ch = 0; ch < buffer.numberOfChannels; ch++) channels.push(buffer.getChannelData(ch));
   app.mono = toMono(channels);
+  app.gain = normalizeGain(peakOf(channels));
   $('source-name').textContent = name;
   reslice();
   regenerate();
@@ -114,6 +147,7 @@ function regenerate() {
   $('btn-remix').disabled = original;
   $('btn-bpm-down').disabled = original;
   $('btn-bpm-up').disabled = original;
+  $('intro-toggle').disabled = original;
 }
 
 function onToggleCell(lane, step) {
@@ -240,14 +274,9 @@ async function exportWav() {
   btn.disabled = true;
   btn.textContent = 'Rendering…';
   try {
-    const blob = await renderSongToWav(
-      app.song,
-      {
-        source: app.source,
-        sliceBuffers: app.sliceBuffers.length ? app.sliceBuffers : sliceBuffersFor(),
-      },
-      app.mix,
-    );
+    const blob = await renderSongToWav(app.song, getResources(), app.mix, {
+      intro: currentIntro(),
+    });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -262,15 +291,6 @@ async function exportWav() {
     btn.disabled = false;
     btn.textContent = 'Export WAV';
   }
-}
-
-/** Slice buffers built without a live AudioContext (used by export before first play). */
-function sliceBuffersFor() {
-  const factory = {
-    createBuffer: (n, length, sampleRate) =>
-      new AudioBuffer({ numberOfChannels: n, length, sampleRate }),
-  };
-  return buildSliceBuffers(factory, app.source, app.slices);
 }
 
 function syncMixUI() {
@@ -289,6 +309,10 @@ function bindEvents() {
   $('btn-bpm-up').addEventListener('click', () => nudgeBpm(2));
   $('btn-record').addEventListener('click', toggleRecording);
   $('btn-demo').addEventListener('click', useDemo);
+  $('intro-toggle').addEventListener('change', (e) => {
+    app.intro = e.target.checked;
+    toast(app.intro ? 'Intro on: plays the original, then warps into the beat' : 'Intro off');
+  });
   $('file-input').addEventListener('change', (e) => loadFile(e.target.files[0]));
   document.querySelectorAll('[data-style]').forEach((b) => {
     b.addEventListener('click', () => setStyle(b.dataset.style));

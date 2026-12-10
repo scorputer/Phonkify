@@ -75,6 +75,33 @@ export function cellInfo(song, row, step) {
   return { on, text: '', color: null, title: on ? 'Click to remove' : 'Click to add' };
 }
 
+/** Display names for song sections. */
+export const SECTION_LABELS = Object.freeze({
+  hook: 'Hook',
+  groove: 'Groove',
+  break: 'Vocal break',
+  climb: 'Climb',
+});
+
+/**
+ * Add a header row naming each bar's section.
+ * @param {HTMLElement} container
+ * @param {import('../core/pattern.js').Song} song
+ */
+export function renderSections(container, song) {
+  const sections = song.sections ?? [];
+  if (!sections.length) return;
+  const perBar = song.steps / sections.length;
+  container.append(document.createElement('div'));
+  for (const name of sections) {
+    const el = document.createElement('div');
+    el.className = `section-label section-${name}`;
+    el.style.gridColumn = `span ${perBar}`;
+    el.textContent = SECTION_LABELS[name] ?? name;
+    container.append(el);
+  }
+}
+
 /**
  * Render the grid into a container.
  * @param {HTMLElement} container
@@ -84,6 +111,7 @@ export function cellInfo(song, row, step) {
 export function renderGrid(container, song, onToggle) {
   container.replaceChildren();
   container.style.setProperty('--steps', String(song.steps));
+  renderSections(container, song);
   for (const row of GRID_ROWS) {
     const label = document.createElement('div');
     label.className = 'grid-label';

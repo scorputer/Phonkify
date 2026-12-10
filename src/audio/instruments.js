@@ -217,3 +217,32 @@ export function playStab(ctx, dest, time, { note, duration, warp = 0.5, vol = 0.
   lfo.start(time);
   lfo.stop(time + length + 0.02);
 }
+
+/**
+ * Noise riser: high-passed noise that swells and opens up into the drop.
+ * @param {BaseAudioContext} ctx
+ * @param {AudioNode} dest
+ * @param {AudioBuffer} noise
+ * @param {number} time
+ * @param {{ duration: number, vol?: number }} p
+ */
+export function playRiser(ctx, dest, noise, time, { duration, vol = 0.25 }) {
+  const length = Math.max(0.05, duration);
+  const src = ctx.createBufferSource();
+  const filter = ctx.createBiquadFilter();
+  const amp = ctx.createGain();
+  src.buffer = noise;
+  src.loop = true;
+  filter.type = 'highpass';
+  filter.Q.value = 4;
+  filter.frequency.setValueAtTime(300, time);
+  filter.frequency.exponentialRampToValueAtTime(6000, time + length);
+  amp.gain.setValueAtTime(FLOOR, time);
+  amp.gain.exponentialRampToValueAtTime(vol, time + length);
+  amp.gain.linearRampToValueAtTime(0, time + length + 0.02);
+  src.connect(filter);
+  filter.connect(amp);
+  amp.connect(dest);
+  src.start(time);
+  src.stop(time + length + 0.03);
+}

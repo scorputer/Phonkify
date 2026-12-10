@@ -8,6 +8,14 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **Original → warp intro** (on by default): Phonk and Funk play the clip untouched, then just
+  before its last syllable ends the tape slows down, the syllable stutters down in pitch over a
+  noise riser, and the beat drops.
+- **Vocal break** bar in every loop: the beat drops out and the hook slices play back in order,
+  so the sample is unmistakable. The pattern grid now labels each bar's section.
+- Loaded and recorded clips are normalised, so quiet mic recordings sit as loud as the beat.
+- An output safety clipper after the limiter keeps peaks below 0 dBFS.
+
 - MIT `LICENSE`, and a README note that it covers the code, not audio users remix.
 - GitHub Pages deployment workflow and `npm run build:site`, publishing only the app files.
 - Tests that every page reference and module import resolves with exact case, as Pages requires.
@@ -16,6 +24,17 @@ All notable changes to this project are documented here. The format follows
 
 - CI now tests on Node 22 and 24. Vitest and jsdom require Node 22.12+, so the Node 20 job
   failed; `engines` in `package.json` now says so.
+
+### Changed
+
+- The clip is far more prominent. Chops are mixed after the blowout clipper (the beat is still
+  smashed, the clip stays intelligible), the chop bus is boosted, chops duck only partly under the
+  kick, and defaults are Chops 90 % / Beat 70 %. For a mic-level clip the gap to the beat dropped
+  from about 10 dB to about 3 dB.
+
+### Fixed
+
+- 808 notes now stop at the next kick instead of ringing on until the next 808 note.
 
 ## [7.0.0] - 2026-12-10
 

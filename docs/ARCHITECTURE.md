@@ -41,8 +41,16 @@ A song is 4 bars × 16 sixteenth-note steps. Each lane is an array of 64 entries
 | `chop`    | `{ slice, pitch, reverse, stutter, gain }` or `null` |
 
 Generation is deterministic: `generateSong({ style, sliceCount, seed })` always returns the same
-song, which is why the seed is shown in the UI. Chops follow an **A A′ A B** form: a one-bar hook
-built from up to four slices, a varied repeat, and a final stutter climb.
+song, which is why the seed is shown in the UI. Bars follow `SECTIONS`: **hook** (a one-bar motif
+from up to four slices), **groove** (a varied repeat), **break** (the beat drops to a single kick
+and the hook slices play in order on every eighth note) and **climb** (rising stutters).
+
+## Intro (`src/core/intro.js`, `src/audio/intro.js`)
+
+`planIntro` works out, from the slices and tempo, when the warp starts (55 % into the last
+slice), how long the tape stop lasts, when each falling-pitch stutter of the last syllable plays,
+and when the beat drops. `scheduleIntro` plays that plan; the transport and the offline render
+both start the loop at `beatStart`.
 
 Style parameters (tempo range, scales, drum patterns, chop probabilities) live in
 `src/core/styles.js`; adding a style means adding an entry there.
@@ -50,14 +58,16 @@ Style parameters (tempo range, scales, drum patterns, chop probabilities) live i
 ## Mixing graph (`src/audio/graph.js`)
 
 ```
-bass  ─► hard clip (808 drive) ───────────────┐
-drums ────────────────────────────────────────┤
-chops ─► duck ────────────────────────────────┼─► preMaster ─► low shelf ─► hard clip (blowout)
-stabs ─► soft clip ─► duck ───────────────────┘        ─► master gain ─► limiter ─► analyser ─► out
+bass  ─► hard clip (808 drive) ─┐
+drums ──────────────────────────┼─► preMaster ─► low shelf ─► hard clip (blowout) ─┐
+stabs ─► soft clip ─► duck ─────┘                                                  ├─► master gain
+chops ─► soft clip ─► chop duck ───────────────────────────────────────────────────┘
+master gain ─► limiter ─► safety clip ─► analyser ─► out
 ```
 
-"Original" playback bypasses the clipping and goes straight to the master gain, so the original
-clip is heard clean.
+Chops join after the blowout clipper, so the beat can be smashed while the clip stays
+intelligible on top. Loaded clips are normalised (`src/core/level.js`) before slicing.
+"Original" playback, and the clean first part of the intro, go straight to the master gain.
 
 ## Timing
 

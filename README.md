@@ -15,6 +15,11 @@ slices over a generated beat:
 
 **Try it:** <https://scorputer.github.io/Phonkify/>
 
+Each loop is four bars: **Hook**, **Groove**, a **Vocal break** where the beat drops out and
+the clip is played back slice by slice, and a stutter **Climb**. With the intro on, Phonk and
+Funk start by playing your clip untouched, then warp into the beat right before its last
+syllable ends.
+
 Hit **Remix** for a new arrangement, tweak the mix, and **Export WAV**. Nothing is uploaded;
 all audio processing happens locally with the Web Audio API.
 
@@ -37,10 +42,11 @@ Then open <http://localhost:5173>.
 | Load / drop file  | Any audio (or video) format your browser can decode. Short clips (2–10 s) work best. |
 | Record mic        | Up to 15 seconds from the microphone.                                                |
 | Slice sensitivity | Higher finds more slices. Steady sounds fall back to equal slices.                   |
-| Blowout           | Bass boost and hard clipping on the whole mix.                                       |
+| Intro toggle      | Plays the original clip, warps it (tape stop + falling stutter) and drops the beat.  |
+| Blowout           | Bass boost and hard clipping on the beat (the clip stays clear on top).              |
 | 808 drive         | Hard clipping on the 808 only.                                                       |
 | Warp              | Pitch scoop and vibrato on the Funk brass stabs.                                     |
-| Pump              | How much the chops duck under each kick.                                             |
+| Pump              | How much the brass (fully) and chops (partly) duck under each kick.                  |
 | Pattern grid      | Click kick, snare or hat cells to edit. Kick edits add/remove the matching 808.      |
 
 Keyboard: <kbd>Space</kbd> play/stop, <kbd>R</kbd> remix, <kbd>1</kbd>/<kbd>2</kbd>/<kbd>3</kbd> style.

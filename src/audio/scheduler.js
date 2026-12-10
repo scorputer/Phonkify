@@ -6,6 +6,7 @@ import { stepsUntilNextBass } from '../core/pattern.js';
 import { duckAt } from './graph.js';
 import { play808, playKick, playSnare, playHat, playCowbell, playStab } from './instruments.js';
 import { playChop, playWhole } from './sampler.js';
+import { scheduleIntro } from './intro.js';
 
 /** Longest a chop may ring, in steps. */
 export const MAX_CHOP_STEPS = 4;
@@ -45,7 +46,7 @@ export function scheduleStep(ctx, g, song, step, time, res, mix) {
   }
   const bass = lanes.bass[step];
   if (bass) {
-    const span = stepsUntilNextBass(lanes.bass, step);
+    const span = stepsUntilNextBass(lanes.bass, step, lanes.kick);
     const next = lanes.bass[step + span];
     play808(ctx, g.bassBus, t, {
       note: bass.note,
@@ -85,7 +86,8 @@ export function songDuration(song, source) {
 }
 
 /**
- * Real-time look-ahead transport. Loops Phonk/Funk songs; plays Original once.
+ * Real-time look-ahead transport. Loops Phonk/Funk songs (optionally after the
+ * Original → warp intro); plays Original once.
  */
 export class Transport {
   /**
@@ -93,8 +95,10 @@ export class Transport {
    * @param {{
    *   getSong: () => import('../core/pattern.js').Song,
    *   getGraph: () => ReturnType<import('./graph.js').createGraph>,
-   *   getResources: () => { source: AudioBuffer | null, sliceBuffers: any[] },
+   *   getResources: () => { source: AudioBuffer | null, sliceBuffers: any[], gain?: number },
    *   getMix: () => import('./graph.js').Mix,
+   *   getIntro?: () => import('../core/intro.js').IntroPlan | null,
+   *   onIntro?: (beatStartsInMs: number) => void,
    *   onStep?: (step: number) => void,
    *   onStop?: () => void,
    *   lookahead?: number, intervalMs?: number,
@@ -111,6 +115,7 @@ export class Transport {
     this.interval = null;
     this.endTimer = null;
     this.wholeSource = null;
+    this.intro = null;
   }
 
   /** Start playback from step 0. */
@@ -124,19 +129,26 @@ export class Transport {
       this.startOriginal();
       return;
     }
+    const plan = this.opts.getIntro?.() ?? null;
+    const res = this.opts.getResources();
+    if (plan && res.source) {
+      this.intro = scheduleIntro(this.ctx, this.opts.getGraph(), this.nextTime, plan, res);
+      this.opts.onIntro?.(plan.beatStart * 1000);
+      this.nextTime += plan.beatStart;
+    }
     this.interval = this.timers.setInterval(() => this.tick(), this.opts.intervalMs);
     this.tick();
   }
 
   /** @private */
   startOriginal() {
-    const { source } = this.opts.getResources();
+    const { source, gain = 1 } = this.opts.getResources();
     if (!source) {
       this.stop();
       return;
     }
     const g = this.opts.getGraph();
-    this.wholeSource = playWhole(this.ctx, g.masterGain, this.nextTime, source);
+    this.wholeSource = playWhole(this.ctx, g.masterGain, this.nextTime, source, gain).src;
     this.endTimer = this.timers.setTimeout(() => this.stop(), (source.duration + 0.1) * 1000);
   }
 
@@ -174,6 +186,10 @@ export class Transport {
         // Already stopped.
       }
       this.wholeSource = null;
+    }
+    if (this.intro) {
+      this.intro.stop();
+      this.intro = null;
     }
     if (wasPlaying && this.opts.onStop) this.opts.onStop();
   }

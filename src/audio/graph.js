@@ -1,14 +1,17 @@
 /**
  * Web Audio mixing graph.
  *
- *   bass  -> hard clip ---------------------------\
- *   drums -------------------------------------------> preMaster -> low shelf -> blowout clip
- *   chops -> duck -------------------------------/                     -> master gain -> limiter -> analyser -> out
- *   stabs -> soft clip -> duck ------------------/
+ *   bass  -> hard clip ----------\
+ *   drums -----------------------+-> preMaster -> low shelf -> blowout clip --\
+ *   stabs -> soft clip -> duck --/                                            +-> master gain -> limiter -> safety -> out
+ *   chops -> soft clip -> chop duck -----------------------------------------/
+ *
+ * Chops join after the blowout clipper so the beat can be smashed while the
+ * clip stays intelligible on top of it.
  *
  * Works with both AudioContext and OfflineAudioContext.
  */
-import { makeHardClipCurve, makeSoftClipCurve } from '../core/distortion.js';
+import { makeHardClipCurve, makeSoftClipCurve, makeSafetyCurve } from '../core/distortion.js';
 
 /**
  * @typedef {{
@@ -22,11 +25,17 @@ export const DEFAULT_MIX = Object.freeze({
   masterVolume: 0.8,
   blowout: 0.45,
   bassDrive: 0.6,
-  chopLevel: 0.85,
-  beatLevel: 0.8,
+  chopLevel: 0.9,
+  beatLevel: 0.7,
   warp: 0.5,
   duck: 0.5,
 });
+
+/** Chop bus gain at a chopLevel of 1. Above 1 so the clip can sit over the beat. */
+export const CHOP_BOOST = 1.6;
+
+/** Fraction of the kick ducking applied to the chops (the brass gets it all). */
+export const CHOP_DUCK_RATIO = 0.4;
 
 /**
  * Master clip drive for a blowout amount.
@@ -81,6 +90,8 @@ export function createGraph(ctx, mix = DEFAULT_MIX) {
     bassGain: ctx.createGain(),
     drumBus: ctx.createGain(),
     chopBus: ctx.createGain(),
+    chopShaper: ctx.createWaveShaper(),
+    chopDuck: ctx.createGain(),
     stabBus: ctx.createGain(),
     stabShaper: ctx.createWaveShaper(),
     duck: ctx.createGain(),
@@ -89,6 +100,7 @@ export function createGraph(ctx, mix = DEFAULT_MIX) {
     blowoutShaper: ctx.createWaveShaper(),
     masterGain: ctx.createGain(),
     limiter: ctx.createDynamicsCompressor(),
+    safety: ctx.createWaveShaper(),
     analyser: ctx.createAnalyser(),
     noiseBuffer: createNoiseBuffer(ctx),
   };
@@ -96,20 +108,25 @@ export function createGraph(ctx, mix = DEFAULT_MIX) {
   g.bassShaper.oversample = '4x';
   g.blowoutShaper.oversample = '4x';
   g.stabShaper.curve = makeSoftClipCurve(3);
+  g.chopShaper.curve = makeSoftClipCurve(1);
   g.lowShelf.type = 'lowshelf';
   g.lowShelf.frequency.value = 90;
-  g.limiter.threshold.value = -1;
+  // -2 dB leaves room for the compressor's overshoot on fast transients.
+  g.limiter.threshold.value = -2;
   g.limiter.knee.value = 0;
   g.limiter.ratio.value = 20;
   g.limiter.attack.value = 0.001;
   g.limiter.release.value = 0.08;
   g.analyser.fftSize = 2048;
+  g.safety.curve = makeSafetyCurve();
 
   g.bassBus.connect(g.bassShaper);
   g.bassShaper.connect(g.bassGain);
   g.bassGain.connect(g.preMaster);
   g.drumBus.connect(g.preMaster);
-  g.chopBus.connect(g.duck);
+  g.chopBus.connect(g.chopShaper);
+  g.chopShaper.connect(g.chopDuck);
+  g.chopDuck.connect(g.masterGain);
   g.stabBus.connect(g.stabShaper);
   g.stabShaper.connect(g.duck);
   g.duck.connect(g.preMaster);
@@ -117,7 +134,8 @@ export function createGraph(ctx, mix = DEFAULT_MIX) {
   g.lowShelf.connect(g.blowoutShaper);
   g.blowoutShaper.connect(g.masterGain);
   g.masterGain.connect(g.limiter);
-  g.limiter.connect(g.analyser);
+  g.limiter.connect(g.safety);
+  g.safety.connect(g.analyser);
   g.analyser.connect(ctx.destination);
 
   applyMix(ctx, g, mix, true);
@@ -142,14 +160,14 @@ export function applyMix(ctx, g, mix, immediate = false) {
   // Clipping raises loudness; pull the bass back a little as drive increases.
   set(g.bassGain.gain, 0.9 - mix.bassDrive * 0.35);
   set(g.drumBus.gain, mix.beatLevel);
-  set(g.chopBus.gain, mix.chopLevel);
+  set(g.chopBus.gain, mix.chopLevel * CHOP_BOOST);
   set(g.stabBus.gain, mix.beatLevel * 0.7);
   set(g.preMaster.gain, 0.7);
   set(g.masterGain.gain, mix.masterVolume);
 }
 
 /**
- * Pump the chop/stab bus down on a kick (sidechain-style ducking).
+ * Pump the brass (fully) and the chops (partly) down on a kick, sidechain style.
  * @param {ReturnType<typeof createGraph>} g
  * @param {number} time
  * @param {number} depth - 0..1
@@ -157,10 +175,14 @@ export function applyMix(ctx, g, mix, immediate = false) {
  */
 export function duckAt(g, time, depth, release = 0.18) {
   if (depth <= 0.01) return;
-  const floor = Math.max(0.05, 1 - depth * 0.9);
-  const p = g.duck.gain;
-  p.cancelScheduledValues(time);
-  p.setValueAtTime(1, time);
-  p.linearRampToValueAtTime(floor, time + 0.01);
-  p.linearRampToValueAtTime(1, time + 0.01 + release);
+  for (const [param, amount] of [
+    [g.duck.gain, depth],
+    [g.chopDuck.gain, depth * CHOP_DUCK_RATIO],
+  ]) {
+    const floor = Math.max(0.05, 1 - amount * 0.9);
+    param.cancelScheduledValues(time);
+    param.setValueAtTime(1, time);
+    param.linearRampToValueAtTime(floor, time + 0.01);
+    param.linearRampToValueAtTime(1, time + 0.01 + release);
+  }
 }

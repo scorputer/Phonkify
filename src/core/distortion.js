@@ -57,3 +57,24 @@ export function makeBitcrushCurve(bits, samples = 1024) {
   for (let i = 0; i < samples; i++) curve[i] = Math.round(inputAt(i, samples) * levels) / levels;
   return curve;
 }
+
+/**
+ * Output safety curve: unity gain below `knee`, then a smooth tanh knee that
+ * never exceeds `ceiling`. WaveShaper clamps inputs beyond +/-1 to the curve
+ * ends, so overshoot from the limiter is caught too.
+ * @param {number} [ceiling=0.98]
+ * @param {number} [knee=0.85]
+ * @param {number} [samples=2048]
+ * @returns {Float32Array}
+ */
+export function makeSafetyCurve(ceiling = 0.98, knee = 0.85, samples = 2048) {
+  const range = ceiling - knee;
+  const curve = new Float32Array(samples);
+  for (let i = 0; i < samples; i++) {
+    const x = inputAt(i, samples);
+    const a = Math.abs(x);
+    const y = a <= knee ? a : knee + range * Math.tanh((a - knee) / range);
+    curve[i] = Math.sign(x) * y;
+  }
+  return curve;
+}

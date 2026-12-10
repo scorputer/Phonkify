@@ -20,9 +20,10 @@ export function reverseSamples(samples) {
  * @param {BaseAudioContext} ctx
  * @param {AudioBuffer} source
  * @param {{ start: number, end: number }[]} slices
+ * @param {number} [gain=1] - Level applied to every slice (see core/level.js).
  * @returns {{ forward: AudioBuffer, reverse: AudioBuffer }[]}
  */
-export function buildSliceBuffers(ctx, source, slices) {
+export function buildSliceBuffers(ctx, source, slices, gain = 1) {
   const fade = Math.round(source.sampleRate * 0.004);
   return slices.map(({ start, end }) => {
     const length = Math.max(1, end - start);
@@ -31,6 +32,7 @@ export function buildSliceBuffers(ctx, source, slices) {
     for (let ch = 0; ch < source.numberOfChannels; ch++) {
       const data = source.getChannelData(ch).slice(start, start + length);
       const f = Math.min(fade, Math.floor(length / 2));
+      if (gain !== 1) for (let i = 0; i < length; i++) data[i] *= gain;
       for (let i = 0; i < f; i++) {
         const g = i / f;
         data[i] *= g;
@@ -94,17 +96,21 @@ export function playChop(ctx, dest, time, sliceBuffers, event, span) {
 }
 
 /**
- * Play the whole, unprocessed recording ("Original" mode).
+ * Play the whole, unprocessed recording ("Original" mode and the intro).
  * @param {BaseAudioContext} ctx
  * @param {AudioNode} dest
  * @param {number} time
  * @param {AudioBuffer} source
- * @returns {AudioBufferSourceNode}
+ * @param {number} [gain=1]
+ * @returns {{ src: AudioBufferSourceNode, amp: GainNode }}
  */
-export function playWhole(ctx, dest, time, source) {
+export function playWhole(ctx, dest, time, source, gain = 1) {
   const src = ctx.createBufferSource();
+  const amp = ctx.createGain();
   src.buffer = source;
-  src.connect(dest);
+  amp.gain.value = gain;
+  src.connect(amp);
+  amp.connect(dest);
   src.start(time);
-  return src;
+  return { src, amp };
 }

@@ -16,9 +16,19 @@ import { getStyle, STEPS_PER_BAR, BARS, SONG_STEPS, BASS_ROOT_MIDI } from './sty
  * }} Lanes
  * @typedef {{
  *   style: string, seed: number, bpm: number, swing: number,
- *   steps: number, original: boolean, sliceCount: number, lanes: Lanes
+ *   steps: number, original: boolean, sliceCount: number,
+ *   sections: string[], lanes: Lanes
  * }} Song
  */
+
+/**
+ * Song form, one entry per bar. In the `break` bar the beat drops out except
+ * for a single kick, so the chopped clip carries the bar.
+ */
+export const SECTIONS = Object.freeze(['hook', 'groove', 'break', 'climb']);
+
+/** Index of the vocal-break bar in {@link SECTIONS}. */
+export const BREAK_BAR = SECTIONS.indexOf('break');
 
 /** Lane names the UI may toggle as simple on/off drum hits. */
 export const DRUM_LANES = Object.freeze(['kick', 'snare', 'hat']);
@@ -169,8 +179,10 @@ function makeChop(style, rng, slice) {
 }
 
 /**
- * Chopped-sample lane. Picks a small "hook" set of slices, builds a one-bar
- * motif, and arranges it A A' A B, where B is a stutter-heavy pitch climb.
+ * Chopped-sample lane. Picks a small "hook" set of slices and follows
+ * {@link SECTIONS}: a one-bar hook motif, a varied repeat, a vocal break that
+ * plays the hook slices back in order on every eighth note (so the clip is
+ * unmistakable), and a stutter-heavy pitch climb.
  * @param {ReturnType<typeof getStyle>} style
  * @param {number} sliceCount
  * @param {() => number} rng
@@ -211,11 +223,45 @@ export function generateChops(style, sliceCount, rng) {
     };
   }
 
-  [motif, varied, motif, climb].forEach((bar, b) => {
+  // Vocal break: the hook read back in order, ending in stutters.
+  const vocal = new Array(STEPS_PER_BAR).fill(null);
+  const ordered = hook.slice().sort((a, b) => a - b);
+  for (let i = 0; i < STEPS_PER_BAR; i += 2) {
+    vocal[i] = {
+      slice: ordered[(i / 2) % ordered.length],
+      pitch: 0,
+      reverse: false,
+      stutter: i >= 12 ? 2 : 1,
+      gain: 1,
+    };
+  }
+
+  [motif, varied, vocal, climb].forEach((bar, b) => {
     bar.forEach((ev, i) => {
       out[b * STEPS_PER_BAR + i] = ev ? { ...ev } : null;
     });
   });
+  return out;
+}
+
+/**
+ * Strip the beat out of one bar, leaving only a downbeat kick, so the chops
+ * are heard on their own. The 808 is removed too: a held, clipped 808 is as
+ * loud as the full beat. Returns new lanes; the input is not mutated.
+ * @param {Lanes} lanes
+ * @param {number} bar
+ * @returns {Lanes}
+ */
+export function applyVocalBreak(lanes, bar) {
+  const from = bar * STEPS_PER_BAR;
+  const to = from + STEPS_PER_BAR;
+  const out = {};
+  for (const [name, lane] of Object.entries(lanes)) {
+    out[name] = lane.slice();
+    if (name === 'chop') continue;
+    out[name].fill(DRUM_LANES.includes(name) ? 0 : null, from, to);
+  }
+  out.kick[from] = 1;
   return out;
 }
 
@@ -239,12 +285,13 @@ export function generateSong({ style: styleId, sliceCount, seed, bpm }) {
       steps: SONG_STEPS,
       original: true,
       sliceCount,
+      sections: [],
       lanes: emptyLanes(),
     };
   }
 
   const drums = generateDrums(style, rng);
-  const lanes = {
+  const built = {
     ...emptyLanes(),
     ...drums,
     bass: generateBass(style, drums.kick, rng),
@@ -252,6 +299,8 @@ export function generateSong({ style: styleId, sliceCount, seed, bpm }) {
     stab: style.stab ? generateStabs(style, rng) : emptyLane(null),
     chop: generateChops(style, sliceCount, rng),
   };
+  // Only drop the beat when there is a clip to fill the gap.
+  const lanes = sliceCount > 0 ? applyVocalBreak(built, BREAK_BAR) : built;
 
   return {
     style: style.id,
@@ -261,6 +310,7 @@ export function generateSong({ style: styleId, sliceCount, seed, bpm }) {
     steps: SONG_STEPS,
     original: false,
     sliceCount,
+    sections: [...SECTIONS],
     lanes,
   };
 }
@@ -292,14 +342,17 @@ export function toggleDrumStep(song, lane, step) {
 }
 
 /**
- * Number of steps until the next bass note (or song end), used for 808 length.
+ * Number of steps until the next bass note, next kick (if `kick` is given)
+ * or song end; used for 808 length. Stopping at any kick keeps an 808 from
+ * ringing through the vocal break, where the kick has no 808.
  * @param {(BassEvent | null)[]} bass
  * @param {number} step
+ * @param {number[] | null} [kick=null]
  * @returns {number}
  */
-export function stepsUntilNextBass(bass, step) {
+export function stepsUntilNextBass(bass, step, kick = null) {
   for (let i = step + 1; i < bass.length; i++) {
-    if (bass[i]) return i - step;
+    if (bass[i] || (kick && kick[i])) return i - step;
   }
   return bass.length - step;
 }

@@ -27,14 +27,18 @@ Run `npm start` and open <http://localhost:5173>. Check before each release:
 1. The page loads with the demo clip, its waveform, slice markers and a pattern; no console errors.
 2. **Play** starts audio; the playhead moves and the playing slice highlights on the waveform.
 3. **Phonk ↔ Funk** switches while playing; Funk shows brass notes in the Bell / Brass row.
-4. **Original** plays the clip once, then the button returns to **Play**. Remix and BPM are disabled.
-5. **Remix** (button and <kbd>R</kbd>) changes the seed and pattern.
-6. BPM − / + changes tempo without changing the pattern.
-7. Clicking kick, snare and hat cells toggles them; a new kick gets an 808 note.
-8. Loading a WAV/MP3 file (picker and drag and drop) updates the name, slices and pattern.
-9. **Record mic** asks for permission, records, and stops on the second click or at 15 s.
-10. Slice sensitivity changes the slice count.
-11. Mix sliders change the sound live; **Reset** restores defaults.
-12. **Export WAV** downloads a file that plays back the same arrangement.
-13. After a deploy, repeat 1–4 on <https://scorputer.github.io/Phonkify/>.
-14. At a narrow window (≈ 400 px) the page does not scroll sideways; the grid scrolls on its own.
+4. With **Start with the original, then warp** ticked, Phonk/Funk play the clip, warp just before
+   the last syllable ends, and the beat drops; the badge shows the intro while it runs. Stop
+   during the intro silences it at once. Unticked, the beat starts immediately.
+5. In the **Vocal break** bar the beat drops out and the clip is clearly audible.
+6. **Original** plays the clip once, then the button returns to **Play**. Remix and BPM are disabled.
+7. **Remix** (button and <kbd>R</kbd>) changes the seed and pattern.
+8. BPM − / + changes tempo without changing the pattern.
+9. Clicking kick, snare and hat cells toggles them; a new kick gets an 808 note.
+10. Loading a WAV/MP3 file (picker and drag and drop) updates the name, slices and pattern.
+11. **Record mic** asks for permission, records, and stops on the second click or at 15 s.
+12. Slice sensitivity changes the slice count.
+13. Mix sliders change the sound live; **Reset** restores defaults.
+14. **Export WAV** downloads a file that plays back the same arrangement.
+15. After a deploy, repeat 1–5 on <https://scorputer.github.io/Phonkify/>.
+16. At a narrow window (≈ 400 px) the page does not scroll sideways; the grid scrolls on its own.

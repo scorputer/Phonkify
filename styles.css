@@ -206,6 +206,43 @@ h2 {
   color: var(--muted);
 }
 
+.accent-badge {
+  border-color: var(--accent-2);
+  color: #fbcfe8;
+}
+
+.accent-badge:empty {
+  display: none;
+}
+
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.toggle input {
+  accent-color: var(--accent-2);
+}
+
+.section-label {
+  padding: 2px 4px;
+  border-left: 2px solid var(--border);
+  font:
+    600 10px ui-monospace,
+    monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.section-label.section-break {
+  border-left-color: var(--accent-2);
+  color: #fbcfe8;
+}
+
 .mono {
   font-family: ui-monospace, monospace;
 }

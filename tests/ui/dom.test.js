@@ -1,6 +1,12 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from 'vitest';
-import { renderGrid, setPlayhead, GRID_ROWS } from '../../src/ui/grid.js';
+import {
+  renderGrid,
+  renderSections,
+  setPlayhead,
+  GRID_ROWS,
+  SECTION_LABELS,
+} from '../../src/ui/grid.js';
 import { drawWaveform } from '../../src/ui/waveform.js';
 import { generateSong } from '../../src/core/pattern.js';
 
@@ -88,5 +94,31 @@ describe('drawWaveform', () => {
     // 2 slices x (region + marker) + 50 waveform columns
     expect(g.fillRect).toHaveBeenCalledTimes(4 + 50);
     expect(canvas.width).toBe(50);
+  });
+});
+
+describe('section header', () => {
+  it('labels each bar, highlighting the vocal break', () => {
+    const el = document.createElement('div');
+    renderSections(el, generateSong({ style: 'phonk', sliceCount: 3, seed: 2 }));
+    const labels = [...el.querySelectorAll('.section-label')];
+    expect(labels.map((l) => l.textContent)).toEqual(['Hook', 'Groove', 'Vocal break', 'Climb']);
+    expect(labels[2].classList.contains('section-break')).toBe(true);
+    expect(labels[0].style.gridColumn).toBe('span 16');
+    expect(SECTION_LABELS.break).toBe('Vocal break');
+  });
+
+  it('renders nothing for Original, and falls back to the id for unknown sections', () => {
+    const el = document.createElement('div');
+    renderSections(el, generateSong({ style: 'original', sliceCount: 3, seed: 2 }));
+    expect(el.children).toHaveLength(0);
+    renderSections(el, { steps: 16, sections: ['outro'] });
+    expect(el.querySelector('.section-label').textContent).toBe('outro');
+  });
+
+  it('is part of the rendered grid', () => {
+    const el = document.createElement('div');
+    renderGrid(el, generateSong({ style: 'funk', sliceCount: 3, seed: 2 }), () => {});
+    expect(el.querySelectorAll('.section-label')).toHaveLength(4);
   });
 });

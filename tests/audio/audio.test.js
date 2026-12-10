@@ -206,9 +206,25 @@ describe('sampler', () => {
   it('plays the whole source', () => {
     const ctx = new FakeAudioContext();
     const buf = bufferFrom([new Float32Array(10)]);
-    const node = playWhole(ctx, ctx.createGain(), 0.5, buf);
-    expect(node.buffer).toBe(buf);
-    expect(node.started).toEqual([0.5]);
+    const dest = ctx.createGain();
+    const { src, amp } = playWhole(ctx, dest, 0.5, buf, 3);
+    expect(src.buffer).toBe(buf);
+    expect(src.started).toEqual([0.5]);
+    expect(amp.gain.value).toBe(3);
+    expect(amp.outputs).toContain(dest);
+  });
+
+  it('plays the whole source at unity gain by default', () => {
+    const ctx = new FakeAudioContext();
+    const { amp } = playWhole(ctx, ctx.createGain(), 0, bufferFrom([new Float32Array(4)]));
+    expect(amp.gain.value).toBe(1);
+  });
+
+  it('applies a level gain to slice buffers', () => {
+    const ctx = new FakeAudioContext(1000);
+    const src = bufferFrom([new Float32Array(100).fill(0.25)], 1000);
+    const [bufs] = buildSliceBuffers(ctx, src, [{ start: 0, end: 100 }], 4);
+    expect(bufs.forward.getChannelData(0)[50]).toBeCloseTo(1);
   });
 });
 
