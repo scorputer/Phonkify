@@ -1,0 +1,29 @@
+{
+  "name": "phonkify",
+  "version": "7.0.0",
+  "description": "Chop any recording into Original / Phonk / Funk meme remixes in the browser.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "npx --yes http-server . -p 5173 -c-1",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "coverage": "vitest run --coverage",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "npm run lint && npm run format:check && npm test"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@vitest/coverage-v8": "^5.1.2",
+    "eslint": "^10.16.0",
+    "globals": "^17.15.0",
+    "jsdom": "^31.1.0",
+    "prettier": "^3.10.2",
+    "vitest": "^5.1.2"
+  }
+}
