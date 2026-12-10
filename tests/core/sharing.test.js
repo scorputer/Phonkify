@@ -70,7 +70,13 @@ describe('auto-remix setting', () => {
     expect(parseAutoRemix('42')).toEqual(DEFAULT_AUTO_REMIX);
     expect(parseAutoRemix('{"on":"yes","every":3}')).toEqual(DEFAULT_AUTO_REMIX);
     expect(parseAutoRemix('{"on":true,"every":4}')).toEqual({ on: true, every: 4 });
-    expect(DEFAULT_AUTO_REMIX.on).toBe(false);
+    expect(parseAutoRemix('{"every":4}')).toEqual({ on: true, every: 4 });
+  });
+
+  it('is on by default, every 2 loops, but a saved choice wins', () => {
+    expect(DEFAULT_AUTO_REMIX).toEqual({ on: true, every: 2 });
+    expect(parseAutoRemix('{"on":false,"every":2}')).toEqual({ on: false, every: 2 });
+    expect(parseAutoRemix('{"on":false,"every":1}')).toEqual({ on: false, every: 1 });
   });
 
   it('serialises only the known fields', () => {

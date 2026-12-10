@@ -7,7 +7,9 @@
  *   chops -> soft clip -> chop duck -----------------------------------------/
  *
  * Chops join after the blowout clipper so the beat can be smashed while the
- * clip stays intelligible on top of it.
+ * clip stays intelligible on top of it. Between the blowout clip and the
+ * master gain, the beat passes a low-pass filter and a fade, which stay open
+ * except while the intro's beat creeps in (see muffleBeat).
  *
  * Works with both AudioContext and OfflineAudioContext.
  */
@@ -104,6 +106,8 @@ export function createGraph(ctx, mix = DEFAULT_MIX) {
     preMaster: ctx.createGain(),
     lowShelf: ctx.createBiquadFilter(),
     blowoutShaper: ctx.createWaveShaper(),
+    beatFilter: ctx.createBiquadFilter(),
+    beatFade: ctx.createGain(),
     masterGain: ctx.createGain(),
     limiter: ctx.createDynamicsCompressor(),
     safety: ctx.createWaveShaper(),
@@ -117,6 +121,9 @@ export function createGraph(ctx, mix = DEFAULT_MIX) {
   g.chopShaper.curve = makeSoftClipCurve(1);
   g.lowShelf.type = 'lowshelf';
   g.lowShelf.frequency.value = 90;
+  // Open (transparent) except while the intro's beat creeps in; see muffleBeat.
+  g.beatFilter.type = 'lowpass';
+  g.beatFilter.frequency.value = BEAT_OPEN_CUTOFF;
   // -2 dB leaves room for the compressor's overshoot on fast transients.
   g.limiter.threshold.value = -2;
   g.limiter.knee.value = 0;
@@ -138,7 +145,9 @@ export function createGraph(ctx, mix = DEFAULT_MIX) {
   g.duck.connect(g.preMaster);
   g.preMaster.connect(g.lowShelf);
   g.lowShelf.connect(g.blowoutShaper);
-  g.blowoutShaper.connect(g.masterGain);
+  g.blowoutShaper.connect(g.beatFilter);
+  g.beatFilter.connect(g.beatFade);
+  g.beatFade.connect(g.masterGain);
   g.masterGain.connect(g.limiter);
   g.limiter.connect(g.safety);
   g.safety.connect(g.analyser);
@@ -180,6 +189,35 @@ export function applyMix(ctx, g, mix, immediate = false) {
   set(g.melodyBus.gain, mix.beatLevel * 0.7 * level(mix.melodyLevel));
   set(g.preMaster.gain, 0.7);
   set(g.masterGain.gain, mix.masterVolume);
+}
+
+/** Cutoff (Hz) of the beat filter when it is open: above hearing, so transparent. */
+export const BEAT_OPEN_CUTOFF = 20000;
+
+/**
+ * Muffle the beat (drums, bass and melody; not the chops or the clip) from
+ * `time`: low-passed and quieter, for the intro's creep-in.
+ * @param {ReturnType<typeof createGraph>} g
+ * @param {number} time
+ * @param {{ creepCutoff: number, creepLevel: number }} settings
+ */
+export function muffleBeat(g, time, { creepCutoff, creepLevel }) {
+  g.beatFilter.frequency.cancelScheduledValues(time);
+  g.beatFilter.frequency.setValueAtTime(creepCutoff, time);
+  g.beatFade.gain.cancelScheduledValues(time);
+  g.beatFade.gain.setValueAtTime(creepLevel, time);
+}
+
+/**
+ * Open the beat back up at `time`: the drop.
+ * @param {ReturnType<typeof createGraph>} g
+ * @param {number} time
+ */
+export function openBeat(g, time) {
+  g.beatFilter.frequency.cancelScheduledValues(time);
+  g.beatFilter.frequency.setValueAtTime(BEAT_OPEN_CUTOFF, time);
+  g.beatFade.gain.cancelScheduledValues(time);
+  g.beatFade.gain.setValueAtTime(1, time);
 }
 
 /**

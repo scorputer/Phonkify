@@ -27,9 +27,12 @@ Run `npm start` and open <http://localhost:5173>. Check before each release:
 1. The page loads with the demo clip, its waveform, slice markers and a pattern; no console errors.
 2. **Play** starts audio; the playhead moves and the playing slice highlights on the waveform.
 3. **Phonk ↔ Funk** switches while playing; the grid row labels name the current voices.
-4. With **Start with the original, then warp** ticked, Phonk/Funk play the clip, warp just before
-   the last syllable ends, and the beat drops; the badge shows the intro while it runs. Stop
-   during the intro silences it at once. Unticked, the beat starts immediately.
+4. With the **intro** ticked, Play gives: the clip, one loud hit, the clip again, the beat
+   creeping in muffled halfway through it, then the full drop two bars later. The status shows
+   the intro while it runs. Stop during the intro silences it at once, and the next Play is not
+   muffled. Remix during the intro lets it finish and drops the new beat; changing the clip
+   during it restarts the intro. The intro never replays on loop wraps or auto-remixes.
+   Unticked, the beat starts immediately.
 5. In the **Vocal break** bar the beat drops out and the clip is clearly audible. Its first hit
    is clean; later hits drift in pitch and distort, differently on each remix (hover a chop cell
    to see its effects). **Break FX** at 0 makes the break clean; at 100 it is heavily warped.
@@ -45,14 +48,19 @@ Run `npm start` and open <http://localhost:5173>. Check before each release:
 9. BPM − / + changes tempo without changing the pattern. The preset list jumps to its tempo and
    shows "Custom" after a nudge to a tempo that is not a preset. Disabled in Original.
 10. Clicking kick, snare, hat and percussion cells toggles them; a new kick gets a bass note.
-11. Loading a WAV/MP3 file (picker and drag and drop) updates the name, slices and pattern.
-12. **Record mic** asks for permission, records, and stops on the second click or at 15 s.
+11. Loading a WAV/MP3 file (picker and drag and drop) updates the name, slices and pattern,
+    and adds it to the **Clip** dropdown under the demo clip, newest first, keeping the last
+    five. Choosing an entry switches to it; the same file can be loaded again.
+12. **Record mic** asks for permission, records, and stops on the second click or at 15 s. The
+    take is added to the dropdown as "Recording N"; **Save recording** is enabled only for a
+    recording and downloads it as a WAV that plays back.
 13. Slice sensitivity changes the slice count. **Input gain** changes the clip level live; the
     readout shows the peak and turns red above 0 dBFS.
 14. Mix sliders change the sound live, including **Melody**, **Bass** and **Drums**; **Reset**
     restores defaults.
-    **Auto** remixes on the chosen loop count while playing, keeping tempo, locks and mix; its
-    on/off state and interval survive a reload. The **beat code** changes on every remix;
+    **Auto** is on, every 2 loops, on a first visit (clear site data to check). It remixes on
+    the chosen loop count while playing, counting from the drop, keeping tempo, locks and mix;
+    its on/off state and interval survive a reload. The **beat code** changes on every remix;
     **Copy** puts it on the clipboard, and pasting a code (also in another browser) and pressing
     **Load** or Enter gives the same beat, instruments and tempo. A bad code shows a message.
 15. **Export WAV** downloads a file that plays back the same arrangement.

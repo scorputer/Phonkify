@@ -6,7 +6,27 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
-## [7.4.0] - 2026-12-10
+## [7.5.0] - 2026-12-10
+
+### Added
+
+- **Clip** dropdown in the source panel, replacing the "Use demo clip" button. It starts on
+  the demo clip; files you load and mic recordings are added for this visit (the last five),
+  so you can switch back and forth between them. Nothing is stored between visits.
+- **Save recording** downloads the selected mic recording as a WAV file.
+
+### Changed
+
+- **New intro.** Play now runs: the clip clean, one loud hit from one of the coming beat's own
+  instruments (picked from the seed, so a beat code reproduces it), the clip again, then the
+  beat creeps in muffled and quiet halfway through the second play for two bars before the
+  full drop on a bar line. The clip tape-stops into the drop if it is still playing, or warps
+  on its last syllable if it ends sooner. The intro plays only when you press Play: loop wraps,
+  remixes and auto-remixes never replay it, and Auto counts loops from the drop. Changing the
+  clip during the intro restarts it with the new clip. Export WAV includes it once.
+- **Auto-remix is on by default**, every 2 loops. A setting you saved before is kept.
+
+- 2026-12-10
 
 ### Added
 
@@ -133,7 +153,8 @@ main instrument.
 
 - "Studio Smooth Jazz Warp" single-file prototype (see `legacy/`).
 
-[Unreleased]: https://github.com/scorputer/Phonkify/compare/v7.4.0...HEAD
+[Unreleased]: https://github.com/scorputer/Phonkify/compare/v7.5.0...HEAD
+[7.5.0]: https://github.com/scorputer/Phonkify/compare/v7.4.0...v7.5.0
 [7.4.0]: https://github.com/scorputer/Phonkify/compare/v7.3.0...v7.4.0
 [7.3.0]: https://github.com/scorputer/Phonkify/compare/v7.2.0...v7.3.0
 [7.2.0]: https://github.com/scorputer/Phonkify/compare/v7.1.0...v7.2.0

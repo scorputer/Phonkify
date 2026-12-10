@@ -77,10 +77,28 @@ it shows up in the picker automatically.
 
 ## Intro (`src/core/intro.js`, `src/audio/intro.js`)
 
-`planIntro` works out, from the slices and tempo, when the warp starts (55 % into the last
-slice), how long the tape stop lasts, when each falling-pitch stutter of the last syllable plays,
-and when the beat drops. `scheduleIntro` plays that plan; the transport and the offline render
-both start the loop at `beatStart`.
+`planIntro` takes the clip (length, slices) and the song current at Play and returns the
+timeline, in seconds from the start of the intro:
+
+| Time         | What plays                                                                     |
+| ------------ | ------------------------------------------------------------------------------ |
+| 0            | The clip, clean.                                                               |
+| `hit.time`   | One loud hit (`pickIntroHit`): the song's melody, layer or bass voice, seeded. |
+| `secondPlay` | The clip again, one beat later, so the hit can ring.                           |
+| `creepStart` | Halfway through the second play: the beat, muffled, no chops, over a riser.    |
+| `beatStart`  | Two bars (`creepSteps` = 32) later, on the creep-in's bar line: the drop.      |
+
+The second play tape-stops (`warpTime`) into the drop if it is still playing then, or on its
+last syllable if it ends sooner. The hit uses its own salted random stream, so a beat code
+reproduces it.
+
+`scheduleIntro` plays the clip, the hit and the riser through gain "gates" that Stop closes.
+The creep-in beat is scheduled step by step by the transport (and the offline render) using
+`creepSong`, which drops the vocal chops, while `muffleBeat` low-passes and quietens the beat
+bus; `openBeat` opens it at the drop, where the song starts again from step 0. The creep-in is
+not a loop, so `onLoop` (and Auto) count from the drop. The intro only runs from
+`Transport.start()`, never on a loop wrap; `Transport.inIntro` is true until the drop, and the
+app restarts playback when the clip changes during it.
 
 Style parameters (tempo range, scales, drum patterns, chop probabilities) live in
 `src/core/styles.js`; adding a style means adding an entry there.
@@ -89,15 +107,16 @@ Style parameters (tempo range, scales, drum patterns, chop probabilities) live i
 
 ```
 bass  ─► hard clip (808 drive) ─┐
-drums ──────────────────────────┼─► preMaster ─► low shelf ─► hard clip (blowout) ─┐
-melody ► soft clip ─► duck ─────┘                                                  ├─► master gain
-chops ─► soft clip ─► chop duck ───────────────────────────────────────────────────┘
+drums ──────────────────────────┼─► preMaster ─► low shelf ─► hard clip (blowout) ─► beat filter ─► beat fade ─┐
+melody ► soft clip ─► duck ─────┘                                                                                ├─► master gain
+chops ─► soft clip ─► chop duck ─────────────────────────────────────────────────────────────────────────────────┘
 master gain ─► limiter ─► safety clip ─► analyser ─► out
 ```
 
 Chops join after the blowout clipper, so the beat can be smashed while the clip stays
 intelligible on top. Loaded clips are normalised (`src/core/level.js`) before slicing.
-"Original" playback, and the clean first part of the intro, go straight to the master gain.
+"Original" playback, and the intro's clip plays, go straight to the master gain. The beat
+filter (low-pass) and fade are open (20 kHz, 1) except during the intro's creep-in.
 
 The clip's level is its normalisation gain times the user's **input gain** (`clipLevel`), baked
 into the slice buffers, so it acts before every shaper. The **Melody**, **Bass** and **Drums**
@@ -108,7 +127,15 @@ levels scale the melody bus, the gain after the 808 clipper and the drum bus, on
 The transport calls `onLoop(loopsDone)` each time the song wraps, before scheduling the next
 loop, and then re-reads the song. The app remixes when `isRemixLoop(loopsDone, every)` is true,
 pinning the current tempo and keeping style, locks and mix, so the new song starts exactly on
-the loop boundary. The on/off state and interval are saved in `localStorage`.
+the loop boundary. The on/off state and interval are saved in `localStorage`. With nothing
+saved, Auto is on every 2 loops (`DEFAULT_AUTO_REMIX`); a saved choice always wins.
+
+## Source clips (`src/core/clips.js`)
+
+The **Clip** dropdown lists the demo clip, then the files and recordings of this visit, newest
+first, capped at `MAX_SESSION_CLIPS` (5). The list is pure data in memory, with the decoded
+`AudioBuffer` as each entry's payload; nothing is persisted. **Save recording** encodes the
+selected recording with `encodeWav`.
 
 ## Beat codes (`src/core/beatcode.js`)
 

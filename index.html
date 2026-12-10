@@ -12,7 +12,7 @@
   </head>
   <body>
     <header class="topbar">
-      <h1>PHONKIFY <span class="version">v7.4</span></h1>
+      <h1>PHONKIFY <span class="version">v7.5</span></h1>
       <div class="transport">
         <button id="btn-play" class="btn primary" type="button" aria-keyshortcuts="Space">
           Play
@@ -55,12 +55,16 @@
           <span id="slice-count" class="badge">0 slices</span>
         </div>
         <div class="source-actions">
+          <label class="clip-picker">
+            Clip
+            <select id="clip-select" aria-label="Source clip"></select>
+          </label>
           <label class="btn">
             Load audio file
             <input id="file-input" type="file" accept="audio/*,video/*" hidden />
           </label>
           <button id="btn-record" class="btn" type="button">Record mic</button>
-          <button id="btn-demo" class="btn" type="button">Use demo clip</button>
+          <button id="btn-save-recording" class="btn" type="button" disabled>Save recording</button>
           <label class="inline-slider">
             Slice sensitivity
             <input id="sensitivity" type="range" min="0" max="100" value="50" />
@@ -176,7 +180,7 @@
           <h2 id="pattern-heading">4. Pattern</h2>
           <label class="toggle">
             <input id="intro-toggle" type="checkbox" checked />
-            Start with the original, then warp
+            Start with an intro (clip, hit, clip, then the drop)
           </label>
           <span id="play-status" class="badge accent-badge" role="status" aria-live="polite"></span>
           <div class="beat-code" role="group" aria-label="Beat code">

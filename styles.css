@@ -369,6 +369,31 @@ kbd {
   margin-bottom: 12px;
 }
 
+.clip-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.clip-picker select {
+  max-width: 16em;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--text);
+  font:
+    13px system-ui,
+    sans-serif;
+}
+
+.clip-picker select:focus-visible {
+  outline: 2px solid var(--accent-2);
+  outline-offset: 2px;
+}
+
 .inline-slider {
   display: inline-flex;
   align-items: center;

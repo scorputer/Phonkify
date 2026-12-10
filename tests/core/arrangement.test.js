@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import { peakOf, normalizeGain } from '../../src/core/level.js';
-import { planIntro, INTRO_DEFAULTS } from '../../src/core/intro.js';
 import { makeSafetyCurve } from '../../src/core/distortion.js';
 import {
   applyVocalBreak,
@@ -31,51 +30,6 @@ describe('level', () => {
     expect(normalizeGain(0.001, { maxGain: 4 })).toBe(4);
     expect(normalizeGain(0)).toBe(1);
     expect(normalizeGain(NaN)).toBe(1);
-  });
-});
-
-describe('planIntro', () => {
-  const sr = 1000;
-  const slices = [
-    { start: 0, end: 500 },
-    { start: 500, end: 1500 },
-  ];
-
-  it('warps part-way through the last slice', () => {
-    const plan = planIntro({ slices, sampleRate: sr, bpm: 120 });
-    expect(plan.lastSlice).toBe(1);
-    expect(plan.warpTime).toBeCloseTo((500 + 1000 * INTRO_DEFAULTS.warpFraction) / sr);
-    expect(plan.riserStart).toBe(plan.warpTime);
-  });
-
-  it('times the tape stop, stutters and drop on the sixteenth grid', () => {
-    const plan = planIntro({ slices, sampleRate: sr, bpm: 120 });
-    const step = 0.125;
-    expect(plan.tapeStopDuration).toBeCloseTo(INTRO_DEFAULTS.tapeStopSteps * step);
-    expect(plan.stutters).toHaveLength(INTRO_DEFAULTS.stutterSteps);
-    expect(plan.stutters[0].time).toBeCloseTo(plan.warpTime + plan.tapeStopDuration);
-    expect(plan.stutters[1].time - plan.stutters[0].time).toBeCloseTo(step);
-    expect(plan.beatStart).toBeCloseTo(plan.stutters.at(-1).time + step);
-  });
-
-  it('stutters fall in pitch into the drop', () => {
-    const pitches = planIntro({ slices, sampleRate: sr, bpm: 140 }).stutters.map((s) => s.pitch);
-    expect(pitches).toEqual([...pitches].sort((a, b) => b - a));
-    expect(pitches.at(-1)).toBe(-12);
-  });
-
-  it('honours options, clamping the warp fraction and cycling pitches', () => {
-    const plan = planIntro(
-      { slices, sampleRate: sr, bpm: 120 },
-      { warpFraction: 2, stutterSteps: 3, stutterPitches: [5, 7] },
-    );
-    expect(plan.warpTime).toBeCloseTo(1.5);
-    expect(plan.stutters.map((s) => s.pitch)).toEqual([5, 7, 5]);
-  });
-
-  it('returns null without slices or a valid sample rate', () => {
-    expect(planIntro({ slices: [], sampleRate: sr, bpm: 120 })).toBeNull();
-    expect(planIntro({ slices, sampleRate: 0, bpm: 120 })).toBeNull();
   });
 });
 

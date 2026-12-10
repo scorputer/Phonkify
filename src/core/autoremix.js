@@ -9,7 +9,7 @@ export const AUTO_REMIX_EVERY = Object.freeze([1, 2, 4]);
 /** @typedef {{ on: boolean, every: number }} AutoRemixSetting */
 
 /** @type {Readonly<AutoRemixSetting>} */
-export const DEFAULT_AUTO_REMIX = Object.freeze({ on: false, every: 2 });
+export const DEFAULT_AUTO_REMIX = Object.freeze({ on: true, every: 2 });
 
 /** localStorage key for the saved setting. */
 export const AUTO_REMIX_STORAGE_KEY = 'phonkify.autoRemix';
@@ -33,7 +33,7 @@ export function parseAutoRemix(json) {
   const saved = safeParse(json);
   if (!saved || typeof saved !== 'object') return { ...DEFAULT_AUTO_REMIX };
   return {
-    on: saved.on === true,
+    on: typeof saved.on === 'boolean' ? saved.on : DEFAULT_AUTO_REMIX.on,
     every: AUTO_REMIX_EVERY.includes(saved.every) ? saved.every : DEFAULT_AUTO_REMIX.every,
   };
 }

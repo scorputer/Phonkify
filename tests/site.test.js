@@ -92,6 +92,22 @@ describe('site references', () => {
   it('loads no third-party scripts or styles', () => {
     expect(html).not.toMatch(/(?:src|href)="https?:/);
   });
+
+  it('has every element the app looks up by id, once', () => {
+    const app = readFileSync(join(ROOT, 'src/ui/app.js'), 'utf8');
+    const ids = new Set([...app.matchAll(/\$\('([\w-]+)'\)/g)].map((m) => m[1]));
+    expect(ids.size).toBeGreaterThan(20);
+    for (const id of ids) {
+      const count = html.split(`id="${id}"`).length - 1;
+      expect(count, `#${id} in index.html`).toBe(1);
+    }
+  });
+
+  it('offers the clip dropdown and Save recording instead of a demo button', () => {
+    expect(html).toContain('id="clip-select"');
+    expect(html).toMatch(/id="btn-save-recording"[^>]*disabled/);
+    expect(html).not.toContain('btn-demo');
+  });
 });
 
 describe('version', () => {

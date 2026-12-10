@@ -20,6 +20,16 @@ import {
   serializeAutoRemix,
 } from '../core/autoremix.js';
 import { encodeBeatCode, decodeBeatCode, settingsForCode } from '../core/beatcode.js';
+import {
+  addClip,
+  clipLabel,
+  createClipList,
+  DEMO_CLIP_ID,
+  findClip,
+  recordingFileName,
+  recordingName,
+} from '../core/clips.js';
+import { encodeWav } from '../core/wav.js';
 import { createGraph, applyMix, DEFAULT_MIX } from '../audio/graph.js';
 import { buildSliceBuffers } from '../audio/sampler.js';
 import { Transport } from '../audio/scheduler.js';
@@ -61,6 +71,12 @@ const app = {
   song: null,
   recording: null,
   activeSlice: null,
+  /** Source clips for this visit (see core/clips.js); `data` is the AudioBuffer. */
+  clips: [],
+  clipId: DEMO_CLIP_ID,
+  /** Ids handed out to loaded clips, and recordings made, this visit. */
+  clipSeq: 0,
+  recordings: 0,
 };
 
 /** Lazily create the AudioContext and mixing graph. */
@@ -76,7 +92,7 @@ function ensureAudio() {
       getMix: () => app.mix,
       getIntro: currentIntro,
       onIntro: (ms) => {
-        setStatus('Original → warp…');
+        setStatus('Intro… the beat drops soon');
         clearTimeout(setStatus.timer);
         setStatus.timer = setTimeout(() => setStatus(''), ms);
       },
@@ -146,10 +162,15 @@ function writeStorage(key, value) {
   }
 }
 
-/** The intro plan for the current song, or null when the intro is off. */
+/** The intro plan for the current clip and song, or null when the intro is off. */
 function currentIntro() {
   if (!app.intro || !app.song || app.song.original || !app.source) return null;
-  return planIntro({ slices: app.slices, sampleRate: app.source.sampleRate, bpm: app.song.bpm });
+  return planIntro({
+    duration: app.source.duration,
+    slices: app.slices,
+    sampleRate: app.source.sampleRate,
+    song: app.song,
+  });
 }
 
 function setStatus(text) {
@@ -188,6 +209,62 @@ function setSource(buffer, name) {
   $('source-name').textContent = name;
   reslice();
   regenerate();
+  // A new clip mid-intro starts the intro again with it; after the drop the
+  // loop just carries on with the new slices.
+  if (app.transport?.inIntro) restartIfPlaying();
+}
+
+/** Refill the clip dropdown from the session list. */
+function syncClipUI() {
+  const select = $('clip-select');
+  select.replaceChildren(...app.clips.map((c) => new Option(clipLabel(c, c.data.duration), c.id)));
+  select.value = app.clipId;
+  const current = findClip(app.clips, app.clipId);
+  $('btn-save-recording').disabled = current?.kind !== 'recording';
+}
+
+/** Switch to a clip from the dropdown. */
+function selectClip(id) {
+  const clip = findClip(app.clips, id);
+  if (!clip) return;
+  app.clipId = id;
+  setSource(clip.data, clip.name);
+  syncClipUI();
+}
+
+/**
+ * Add a loaded file or recording to this visit's clips and switch to it.
+ * @param {'file' | 'recording'} kind
+ * @param {string} name
+ * @param {AudioBuffer} buffer
+ */
+function addSessionClip(kind, name, buffer) {
+  app.clipSeq += 1;
+  const id = `clip-${app.clipSeq}`;
+  app.clips = addClip(app.clips, { id, name, kind, data: buffer });
+  selectClip(id);
+}
+
+/** Download the selected mic recording as a WAV file. */
+function saveRecording() {
+  const clip = findClip(app.clips, app.clipId);
+  if (clip?.kind !== 'recording') return;
+  const buffer = clip.data;
+  const channels = [];
+  for (let ch = 0; ch < buffer.numberOfChannels; ch++) channels.push(buffer.getChannelData(ch));
+  const blob = new Blob([encodeWav(channels, buffer.sampleRate)], { type: 'audio/wav' });
+  downloadBlob(blob, recordingFileName(clip.name));
+  toast(`Saved ${clip.name} as a WAV file`);
+}
+
+/** Offer a Blob as a download. */
+function downloadBlob(blob, fileName) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fileName;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
 
 /** Rebuild the song from the current style, seed and slices. */
@@ -389,7 +466,7 @@ async function loadFile(file) {
   if (!file) return;
   try {
     const buffer = await decodeBlob(ensureAudio(), file);
-    setSource(buffer, file.name);
+    addSessionClip('file', file.name, buffer);
     toast(`Loaded "${file.name}" (${buffer.duration.toFixed(1)} s)`);
   } catch (err) {
     console.error(err);
@@ -414,8 +491,10 @@ async function toggleRecording() {
     btn.textContent = 'Record mic';
     btn.classList.remove('recording');
     const buffer = await decodeBlob(app.ctx, blob);
-    setSource(buffer, 'Mic recording');
-    toast(`Recorded ${buffer.duration.toFixed(1)} s`);
+    const name = recordingName(app.recordings);
+    app.recordings += 1;
+    addSessionClip('recording', name, buffer);
+    toast(`Recorded ${buffer.duration.toFixed(1)} s as "${name}". Save recording keeps a copy.`);
   } catch (err) {
     console.error(err);
     app.recording = null;
@@ -425,7 +504,8 @@ async function toggleRecording() {
   }
 }
 
-function useDemo() {
+/** Build the demo clip, start the clip list with it and select it. */
+function initClips() {
   const samples = generateDemoClip(DEMO_SAMPLE_RATE);
   const buffer = new AudioBuffer({
     numberOfChannels: 1,
@@ -433,7 +513,8 @@ function useDemo() {
     sampleRate: DEMO_SAMPLE_RATE,
   });
   buffer.copyToChannel(samples, 0);
-  setSource(buffer, 'Demo clip');
+  app.clips = createClipList(buffer);
+  selectClip(DEMO_CLIP_ID);
 }
 
 async function exportWav() {
@@ -444,12 +525,7 @@ async function exportWav() {
     const blob = await renderSongToWav(app.song, getResources(), app.mix, {
       intro: currentIntro(),
     });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `phonkify-${app.style}-${app.seed.toString(16)}.wav`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    downloadBlob(blob, `phonkify-${app.style}-${app.seed.toString(16)}.wav`);
     toast('WAV exported');
   } catch (err) {
     console.error(err);
@@ -535,7 +611,8 @@ function bindEvents() {
   $('btn-bpm-down').addEventListener('click', () => nudgeBpm(-2));
   $('btn-bpm-up').addEventListener('click', () => nudgeBpm(2));
   $('btn-record').addEventListener('click', toggleRecording);
-  $('btn-demo').addEventListener('click', useDemo);
+  $('clip-select').addEventListener('change', (e) => selectClip(e.target.value));
+  $('btn-save-recording').addEventListener('click', saveRecording);
   document.querySelectorAll('[data-voice]').forEach((select) => {
     select.addEventListener('change', () => chooseVoice(select.dataset.voice, select.value));
   });
@@ -548,9 +625,17 @@ function bindEvents() {
   });
   $('intro-toggle').addEventListener('change', (e) => {
     app.intro = e.target.checked;
-    toast(app.intro ? 'Intro on: plays the original, then warps into the beat' : 'Intro off');
+    toast(
+      app.intro
+        ? 'Intro on: the clip, a hit, the clip again, then the beat creeps in and drops'
+        : 'Intro off',
+    );
   });
-  $('file-input').addEventListener('change', (e) => loadFile(e.target.files[0]));
+  $('file-input').addEventListener('change', (e) => {
+    loadFile(e.target.files[0]);
+    // Let the same file be chosen again later.
+    e.target.value = '';
+  });
   document.querySelectorAll('[data-style]').forEach((b) => {
     b.addEventListener('click', () => setStyle(b.dataset.style));
   });
@@ -602,7 +687,7 @@ function init() {
   buildAutoUI();
   syncInputUI();
   bindEvents();
-  useDemo();
+  initClips();
 }
 
 init();

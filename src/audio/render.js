@@ -2,7 +2,8 @@
  * Offline rendering of a song to a WAV file.
  */
 import { encodeWav } from '../core/wav.js';
-import { createGraph } from './graph.js';
+import { createGraph, muffleBeat, openBeat } from './graph.js';
+import { creepSong } from '../core/intro.js';
 import { scheduleStep, songDuration } from './scheduler.js';
 import { playWhole } from './sampler.js';
 import { scheduleIntro } from './intro.js';
@@ -34,8 +35,17 @@ export async function renderSong(song, res, mix, opts = {}) {
   if (song.original) {
     if (res.source) playWhole(ctx, g.masterGain, 0, res.source, res.gain ?? 1);
   } else {
-    if (intro) scheduleIntro(ctx, g, 0, intro, res);
     const stepDur = 60 / song.bpm / 4;
+    if (intro) {
+      scheduleIntro(ctx, g, 0, intro, res);
+      // The muffled creep-in, then the drop on its bar line.
+      const creep = creepSong(song);
+      muffleBeat(g, intro.creepStart, intro);
+      for (let i = 0; i < intro.creepSteps; i++) {
+        scheduleStep(ctx, g, creep, i % song.steps, intro.creepStart + i * stepDur, res, mix);
+      }
+      openBeat(g, offset);
+    }
     for (let i = 0; i < song.steps * loops; i++) {
       scheduleStep(ctx, g, song, i % song.steps, offset + i * stepDur, res, mix);
     }

@@ -3,7 +3,8 @@
  */
 import { sixteenthDuration, swingOffset } from '../core/music.js';
 import { stepsUntilNextBass } from '../core/pattern.js';
-import { duckAt, DEFAULT_MIX } from './graph.js';
+import { duckAt, muffleBeat, openBeat, DEFAULT_MIX } from './graph.js';
+import { creepSong } from '../core/intro.js';
 import { playKick, playSnare, playHat } from './instruments.js';
 import { playMelody, playBass, playPerc } from './voices.js';
 import { playChop, playWhole } from './sampler.js';
@@ -123,8 +124,12 @@ export function songDuration(song, source) {
 }
 
 /**
- * Real-time look-ahead transport. Loops Phonk/Funk songs (optionally after the
- * Original → warp intro); plays Original once.
+ * Real-time look-ahead transport. Loops Phonk/Funk songs, optionally after the
+ * intro (see core/intro.js); plays Original once.
+ *
+ * The intro only ever plays from start(): loop wraps, auto-remixes and manual
+ * remixes never replay it. Its creep-in steps do not count as loops, so
+ * `onLoop` counts from the drop.
  */
 export class Transport {
   /**
@@ -155,6 +160,15 @@ export class Transport {
     this.wholeSource = null;
     this.intro = null;
     this.loops = 0;
+    /** Creep-in steps still to schedule before the drop. */
+    this.creepLeft = 0;
+    /** When the beat drops (audio clock), while an intro is running. */
+    this.dropTime = 0;
+  }
+
+  /** True from Play until the full beat drops, while an intro is running. */
+  get inIntro() {
+    return this.playing && this.intro != null && this.ctx.currentTime < this.dropTime;
   }
 
   /** Start playback from step 0. */
@@ -163,6 +177,7 @@ export class Transport {
     this.playing = true;
     this.step = 0;
     this.loops = 0;
+    this.creepLeft = 0;
     this.nextTime = this.ctx.currentTime + 0.06;
     const song = this.opts.getSong();
     if (song.original) {
@@ -172,9 +187,13 @@ export class Transport {
     const plan = this.opts.getIntro?.() ?? null;
     const res = this.opts.getResources();
     if (plan && res.source) {
-      this.intro = scheduleIntro(this.ctx, this.opts.getGraph(), this.nextTime, plan, res);
+      const g = this.opts.getGraph();
+      this.intro = scheduleIntro(this.ctx, g, this.nextTime, plan, res);
+      this.dropTime = this.nextTime + plan.beatStart;
       this.opts.onIntro?.(plan.beatStart * 1000);
-      this.nextTime += plan.beatStart;
+      this.nextTime += plan.creepStart;
+      this.creepLeft = plan.creepSteps;
+      if (this.creepLeft > 0) muffleBeat(g, this.nextTime, plan);
     }
     this.interval = this.timers.setInterval(() => this.tick(), this.opts.intervalMs);
     this.tick();
@@ -196,6 +215,9 @@ export class Transport {
    * Schedule any steps that fall inside the look-ahead window. When the song
    * wraps, `onLoop` runs before the next loop is scheduled, so it can swap in
    * a new song (auto-remix) that starts exactly on the loop boundary.
+   *
+   * During the intro's creep-in, steps play muffled and without chops; when it
+   * ends the beat opens up and starts again from step 0: the drop.
    */
   tick() {
     if (!this.playing) return;
@@ -205,12 +227,24 @@ export class Transport {
     const mix = this.opts.getMix();
     while (this.nextTime < this.ctx.currentTime + this.opts.lookahead) {
       const step = this.step;
-      scheduleStep(this.ctx, g, song, step, this.nextTime, res, mix);
+      const creeping = this.creepLeft > 0;
+      scheduleStep(this.ctx, g, creeping ? creepSong(song) : song, step, this.nextTime, res, mix);
       if (this.opts.onStep) {
         const delay = Math.max(0, (this.nextTime - this.ctx.currentTime) * 1000);
         this.timers.setTimeout(() => this.playing && this.opts.onStep(step), delay);
       }
       this.nextTime += sixteenthDuration(song.bpm);
+      if (creeping) {
+        this.creepLeft--;
+        this.step = (this.step + 1) % song.steps;
+        if (this.creepLeft === 0) {
+          // The drop: on a bar line of the creep-in, from the top of the song.
+          this.step = 0;
+          this.dropTime = this.nextTime;
+          openBeat(g, this.nextTime);
+        }
+        continue;
+      }
       this.step = (this.step + 1) % song.steps;
       if (this.step === 0) {
         this.loops++;
@@ -239,7 +273,10 @@ export class Transport {
     if (this.intro) {
       this.intro.stop();
       this.intro = null;
+      // Stopped mid creep-in: leave the beat open for next time.
+      openBeat(this.opts.getGraph(), this.ctx.currentTime);
     }
+    this.creepLeft = 0;
     if (wasPlaying && this.opts.onStop) this.opts.onStop();
   }
 }

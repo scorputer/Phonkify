@@ -29,9 +29,10 @@ tuba), and every voice stays possible in both, because the edits that go viral m
 
 Each loop is four bars: **Hook**, **Groove**, a **Vocal break** where the beat drops out and
 the clip is played back slice by slice, each hit after the first randomly drifting in pitch and
-distorted (hard clip, fuzz or bitcrush), and a stutter **Climb**. With the intro on, Phonk and
-Funk start by playing your clip untouched, then warp into the beat right before its last
-syllable ends.
+distorted (hard clip, fuzz or bitcrush), and a stutter **Climb**. With the intro on, Play
+starts with your clip untouched, one loud hit, the clip again, and the beat creeping in muffled
+before it drops in full on a bar line. Auto-remix is on by default, bringing a new beat every
+two loops; turn it off, or lock instruments, to stay on one you like.
 
 Hit **Remix** for a new arrangement, tweak the mix, and **Export WAV**. Nothing is uploaded;
 all audio processing happens locally with the Web Audio API.
@@ -52,15 +53,17 @@ Then open <http://localhost:5173>.
 
 | Control           | What it does                                                                         |
 | ----------------- | ------------------------------------------------------------------------------------ |
+| Clip              | Switch between the demo clip and the files and recordings from this visit (last 5).  |
 | Load / drop file  | Any audio (or video) format your browser can decode. Short clips (2–10 s) work best. |
 | Record mic        | Up to 15 seconds from the microphone.                                                |
+| Save recording    | Downloads the selected mic recording as a WAV file.                                  |
 | Slice sensitivity | Higher finds more slices. Steady sounds fall back to equal slices.                   |
 | Input gain        | −12 to +12 dB on the clip, before chopping and distortion. Shows the resulting peak. |
-| Intro toggle      | Plays the original clip, warps it (tape stop + falling stutter) and drops the beat.  |
+| Intro toggle      | On Play: clip, loud hit, clip again, muffled creep-in, then the drop on a bar line.  |
 | Blowout           | Bass boost and hard clipping on the beat (the clip stays clear on top).              |
 | 808 drive         | Hard clipping on the 808 only.                                                       |
 | Tempo             | − / + nudge by 2 BPM; the preset list jumps to popular phonk and funk tempos.        |
-| Auto              | While playing, remix every 1, 2 or 4 loops, keeping style, tempo, locks and mix.     |
+| Auto              | On by default: remix every 1, 2 or 4 loops, keeping style, tempo, locks and mix.     |
 | Instruments       | Pick the melody, layer, bass and percussion voice. Picking one locks it.             |
 | Layer interval    | Unison, octave up/down, third or fifth above the melody. Locks with the layer.       |
 | Lock              | A locked voice survives **Remix**; unlocked lanes are re-drawn each time.            |
