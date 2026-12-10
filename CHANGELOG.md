@@ -9,6 +9,8 @@ All notable changes to this project are documented here. The format follows
 ### Added
 
 - MIT `LICENSE`, and a README note that it covers the code, not audio users remix.
+- GitHub Pages deployment workflow and `npm run build:site`, publishing only the app files.
+- Tests that every page reference and module import resolves with exact case, as Pages requires.
 
 ### Fixed
 

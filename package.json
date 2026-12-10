@@ -6,6 +6,7 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
+    "build:site": "node scripts/build-site.js",
     "start": "npx --yes http-server . -p 5173 -c-1",
     "test": "vitest run",
     "test:watch": "vitest",

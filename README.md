@@ -13,6 +13,8 @@ slices over a generated beat:
 | **Phonk**    | Drift phonk: cowbell melody, hard-clipped 808 with slides, the hook chopped and pitched, a stutter climb in the last bar.    |
 | **Funk**     | Brazilian funk: tresillo kick, blown-out bass, warped "brass" stabs (the off-key accordion / mariachi-horn sound), stutters. |
 
+**Try it:** <https://scorputer.github.io/Phonkify/>
+
 Hit **Remix** for a new arrangement, tweak the mix, and **Export WAV**. Nothing is uploaded;
 all audio processing happens locally with the Web Audio API.
 
@@ -56,6 +58,14 @@ npm run check      # lint + format check + tests
 CI runs lint, the format check and the tests with coverage on Node 22 and 24 for every push and
 pull request (`.github/workflows/ci.yml`).
 
+### Deployment
+
+Every push to `main` runs the checks again and publishes the site to GitHub Pages
+(`.github/workflows/pages.yml`). Only `index.html`, `styles.css`, `src/` and `LICENSE` are
+published; `npm run build:site` assembles the same files into `_site/` locally.
+
+One-time setup: in the repository's **Settings → Pages**, set **Source** to **GitHub Actions**.
+
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how the code is organised and
 [docs/TESTING.md](docs/TESTING.md) for the test strategy and manual browser checklist.
 
@@ -66,6 +76,7 @@ index.html, styles.css   UI shell
 src/core/                Pure logic: slicing, pattern generation, DSP curves, WAV encoding
 src/audio/               Web Audio: mixing graph, instruments, sampler, scheduler, render
 src/ui/                  DOM: app controller, pattern grid, waveform
+scripts/                 build-site.js: assembles the Pages site
 tests/                   Vitest suites (+ a fake Web Audio context in tests/helpers)
 legacy/                  The v6.0 single-file prototype, kept for reference
 ```

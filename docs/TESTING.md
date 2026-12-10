@@ -11,6 +11,8 @@ npm run coverage
 - `tests/audio` runs the audio modules against `tests/helpers/fakeAudio.js`, a small fake of the
   Web Audio API that records nodes, connections, start/stop times and parameter automation.
 - `tests/ui` covers grid and waveform rendering with jsdom.
+- `tests/site.test.js` checks the Pages build: only app files are published, and every link and
+  import is relative and matches the file name's case (Pages runs on case-sensitive Linux).
 
 Coverage thresholds (lines 90 %, branches 85 %, functions 90 %) are enforced in
 `vitest.config.js` and run in CI. `src/ui/app.js` is excluded: it only wires DOM events to the
@@ -34,4 +36,5 @@ Run `npm start` and open <http://localhost:5173>. Check before each release:
 10. Slice sensitivity changes the slice count.
 11. Mix sliders change the sound live; **Reset** restores defaults.
 12. **Export WAV** downloads a file that plays back the same arrangement.
-13. At a narrow window (≈ 400 px) the page does not scroll sideways; the grid scrolls on its own.
+13. After a deploy, repeat 1–4 on <https://scorputer.github.io/Phonkify/>.
+14. At a narrow window (≈ 400 px) the page does not scroll sideways; the grid scrolls on its own.

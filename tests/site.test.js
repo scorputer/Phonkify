@@ -1,0 +1,95 @@
+/**
+ * Guards for the published GitHub Pages site. Pages is served from a
+ * case-sensitive Linux host under the /Phonkify/ sub-path, so every
+ * reference must be relative and match the file name exactly.
+ */
+import { describe, it, expect, afterAll } from 'vitest';
+import { readFileSync, readdirSync, existsSync, mkdtempSync, rmSync, statSync } from 'node:fs';
+import { join, dirname, relative, sep } from 'node:path';
+import { tmpdir } from 'node:os';
+import { buildSite, SITE_FILES, ROOT } from '../scripts/build-site.js';
+
+/** List all files under a directory, recursively. */
+function walk(dir) {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)],
+  );
+}
+
+/** True when `path` exists with exactly this letter case at every level. */
+function existsExactCase(root, rel) {
+  let dir = root;
+  for (const part of rel.split('/')) {
+    if (!readdirSync(dir).includes(part)) return false;
+    dir = join(dir, part);
+  }
+  return true;
+}
+
+/** Relative import specifiers in a JS module. */
+function importsOf(source) {
+  const specs = [];
+  const re = /(?:import|export)\s[^'"]*?from\s*['"]([^'"]+)['"]|import\(\s*['"]([^'"]+)['"]\s*\)/g;
+  for (const m of source.matchAll(re)) specs.push(m[1] ?? m[2]);
+  return specs;
+}
+
+describe('site build', () => {
+  const tmp = mkdtempSync(join(tmpdir(), 'phonkify-site-'));
+  afterAll(() => rmSync(tmp, { recursive: true, force: true }));
+
+  it('copies exactly the site files', () => {
+    const out = buildSite(join(tmp, 'out'));
+    expect(readdirSync(out).sort()).toEqual([...SITE_FILES].sort());
+    expect(existsSync(join(out, 'src', 'ui', 'app.js'))).toBe(true);
+    expect(existsSync(join(out, 'tests'))).toBe(false);
+  });
+
+  it('replaces a previous build', () => {
+    const out = buildSite(join(tmp, 'again'));
+    rmSync(join(out, 'styles.css'));
+    buildSite(join(tmp, 'again'));
+    expect(statSync(join(out, 'styles.css')).isFile()).toBe(true);
+  });
+
+  it('fails clearly when a site file is missing', () => {
+    expect(() => buildSite(join(tmp, 'x'), join(tmp, 'empty-root'))).toThrow(/Missing site file/);
+  });
+});
+
+describe('site references', () => {
+  const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
+
+  it('index.html links only relative files that exist with exact case', () => {
+    const refs = [...html.matchAll(/(?:src|href)="([^"]+)"/g)].map((m) => m[1]);
+    expect(refs.length).toBeGreaterThan(0);
+    for (const ref of refs) {
+      if (/^https?:/.test(ref)) continue;
+      expect(ref.startsWith('/'), `${ref} must be relative for the /Phonkify/ sub-path`).toBe(
+        false,
+      );
+      expect(existsExactCase(ROOT, ref), `${ref} not found`).toBe(true);
+    }
+  });
+
+  it('every relative import in src resolves with exact case', () => {
+    const files = walk(join(ROOT, 'src')).filter((f) => f.endsWith('.js'));
+    let checked = 0;
+    for (const file of files) {
+      for (const spec of importsOf(readFileSync(file, 'utf8'))) {
+        checked++;
+        expect(spec.startsWith('.'), `${file}: bare import "${spec}" will not load`).toBe(true);
+        const target = relative(ROOT, join(dirname(file), spec))
+          .split(sep)
+          .join('/');
+        expect(existsExactCase(ROOT, target), `${file}: ${spec}`).toBe(true);
+      }
+    }
+    // Guard against the import regex silently matching nothing.
+    expect(checked).toBeGreaterThan(20);
+  });
+
+  it('loads no third-party scripts or styles', () => {
+    expect(html).not.toMatch(/(?:src|href)="https?:/);
+  });
+});

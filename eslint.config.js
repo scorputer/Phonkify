@@ -2,7 +2,7 @@ import js from '@eslint/js';
 import globals from 'globals';
 
 export default [
-  { ignores: ['legacy/**', 'coverage/**', 'node_modules/**'] },
+  { ignores: ['legacy/**', 'coverage/**', 'node_modules/**', '_site/**'] },
   js.configs.recommended,
   {
     files: ['**/*.js'],
@@ -19,7 +19,7 @@ export default [
     },
   },
   {
-    files: ['tests/**/*.js', '*.config.js'],
+    files: ['tests/**/*.js', 'scripts/**/*.js', '*.config.js'],
     languageOptions: { globals: { ...globals.node } },
   },
 ];
