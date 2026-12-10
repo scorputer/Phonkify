@@ -1,0 +1,1939 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Phonkify v6.0 Studio — Smooth Jazz Warp</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            studio: {
+              bg: '#09090d',
+              panel: '#12121a',
+              card: '#181824',
+              border: '#27273a',
+              accent: '#a855f7',
+              jazz: '#f59e0b',
+              krush: '#ec4899',
+              cyan: '#06b6d4',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      background-color: #09090d;
+      color: #e4e4f0;
+      font-family: 'Inter', system-ui, sans-serif;
+      overflow-x: hidden;
+    }
+    /* Custom studio range sliders */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 9999px;
+      background: #27273a;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #f4f4f8;
+      border: 2px solid #a855f7;
+      margin-top: -5px;
+      box-shadow: 0 0 10px rgba(168, 85, 247, 0.55);
+      transition: transform 0.12s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+    input[type="range"].slider-jazz::-webkit-slider-thumb {
+      border-color: #f59e0b;
+      box-shadow: 0 0 10px rgba(245, 158, 11, 0.55);
+    }
+    input[type="range"].slider-krush::-webkit-slider-thumb {
+      border-color: #ec4899;
+      box-shadow: 0 0 10px rgba(236, 72, 153, 0.55);
+    }
+    input[type="range"].slider-cyan::-webkit-slider-thumb {
+      border-color: #06b6d4;
+      box-shadow: 0 0 10px rgba(6, 182, 212, 0.55);
+    }
+
+    /* Step pads */
+    .step-pad {
+      transition: transform 0.08s ease, background-color 0.1s ease, box-shadow 0.1s ease;
+    }
+    .step-pad:active {
+      transform: scale(0.92);
+    }
+    .step-current {
+      outline: 2px solid rgba(255, 255, 255, 0.78);
+      outline-offset: -1px;
+    }
+
+    /* XY Pad */
+    #xy-pad {
+      background:
+        radial-gradient(circle at 85% 15%, rgba(236, 72, 153, 0.24), transparent 55%),
+        radial-gradient(circle at 15% 85%, rgba(245, 158, 11, 0.22), transparent 55%),
+        linear-gradient(to right, rgba(255,255,255,0.04) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255,255,255,0.04) 1px, transparent 1px),
+        #11111a;
+      background-size: 100% 100%, 100% 100%, 25% 25%, 25% 25%, 100% 100%;
+      touch-action: none;
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #12121a; }
+    ::-webkit-scrollbar-thumb { background: #2e2e45; border-radius: 9999px; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-purple-500/30">
+
+  <!-- Toast notification -->
+  <div id="toast" class="fixed bottom-4 right-4 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200 bg-studio-card border border-purple-500/50 text-xs font-medium text-white px-4 py-2.5 rounded-xl shadow-2xl flex items-center gap-2">
+    <i data-lucide="sparkles" class="w-4 h-4 text-amber-400"></i>
+    <span id="toast-msg">Ready</span>
+  </div>
+
+  <!-- Minimal Pinned Studio HUD Header -->
+  <header class="sticky top-0 z-30 bg-studio-bg/90 backdrop-blur-md border-b border-studio-border">
+    <div class="max-w-7xl mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+      <!-- Brand -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-amber-500 via-purple-600 to-pink-600 flex items-center justify-center shadow-lg shadow-purple-900/40 shrink-0">
+          <i data-lucide="disc-3" class="w-4 h-4 text-white"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-white">PHONKIFY <span class="text-purple-400 font-mono text-xs">v6.0</span></h1>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-amber-500/15 text-amber-300 border border-amber-500/30">Smooth Jazz Warp</span>
+          </div>
+          <p class="text-[11px] text-zinc-400 leading-none mt-0.5 hidden md:block">Web Audio API Studio &bull; Drunk Swing Wave &times; 5-Step Chop Pipeline</p>
+        </div>
+      </div>
+
+      <!-- Core Transport Controls -->
+      <div class="flex items-center gap-2">
+        <button id="btn-play" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-xs sm:text-sm font-semibold shadow-lg shadow-purple-900/40 transition">
+          <i data-lucide="play" class="w-4 h-4 fill-current" id="icon-play"></i>
+          <span id="label-play">Play</span>
+        </button>
+
+        <!-- BPM Display & Stepper -->
+        <div class="flex items-center bg-studio-panel border border-studio-border rounded-lg px-2 py-1 gap-1.5">
+          <button id="btn-bpm-down" class="text-zinc-400 hover:text-white p-0.5" title="Decrease BPM" aria-label="Decrease BPM">
+            <i data-lucide="minus" class="w-3.5 h-3.5"></i>
+          </button>
+          <div class="text-center min-w-[54px]">
+            <div class="font-mono text-xs sm:text-sm font-bold text-white leading-none" id="bpm-display">148</div>
+            <div class="text-[9px] uppercase tracking-wider text-zinc-400 mt-0.5" id="bpm-live-sub">BPM</div>
+          </div>
+          <button id="btn-bpm-up" class="text-zinc-400 hover:text-white p-0.5" title="Increase BPM" aria-label="Increase BPM">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+
+        <!-- Preset Selector -->
+        <select id="preset-select" class="bg-studio-panel border border-studio-border text-xs text-zinc-100 rounded-lg px-2.5 py-2 focus:outline-none focus:border-purple-500 cursor-pointer">
+          <option value="epleWarpStep" selected>Eple Warp Step</option>
+          <option value="smoothJazzWarp">Smooth Jazz Warp</option>
+          <option value="velvetLounge">Velvet Lo-Fi Lounge</option>
+          <option value="krushfunkOverdrive">Krushfunk Overdrive</option>
+          <option value="midnightSaxDrift">Midnight Sax Drift</option>
+        </select>
+
+        <!-- Export WAV -->
+        <button id="btn-export" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-studio-panel hover:bg-studio-card border border-studio-border text-zinc-200 text-xs font-medium transition" title="Render 4-bar WAV loop">
+          <i data-lucide="download" class="w-3.5 h-3.5 text-cyan-400"></i>
+          <span>Export WAV</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-5 py-4 space-y-4">
+
+    <!-- Top Row: Live Visualizer + Real-Time Macro Performance (Drunk Swing vs Krush/Distortion) -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+
+      <!-- Live Audio Visualizer & Sidechain Meter -->
+      <div class="lg:col-span-7 bg-studio-panel border border-studio-border rounded-2xl p-3.5 flex flex-col justify-between gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-zinc-600 transition-colors" id="audio-led"></span>
+            <span class="text-xs font-semibold uppercase tracking-wider text-zinc-300">Master Bus Monitor</span>
+            <span class="font-mono text-[11px] px-2 py-0.5 rounded bg-studio-card text-amber-300 border border-studio-border" id="chord-badge">Chord: Fm9</span>
+            <span class="font-mono text-[11px] px-2 py-0.5 rounded bg-purple-500/15 text-purple-300 border border-purple-500/30" id="warp-step-badge">Warp: +0st</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <div class="flex bg-studio-bg rounded-lg p-0.5 border border-studio-border text-[11px]">
+              <button id="viz-mode-wave" class="px-2 py-0.5 rounded-md bg-purple-600/30 text-purple-200 font-medium">Wave</button>
+              <button id="viz-mode-spec" class="px-2 py-0.5 rounded-md text-zinc-400 hover:text-zinc-200 font-medium">Spectrum</button>
+            </div>
+            <!-- Tempo Curve Selector -->
+            <select id="tempo-curve" class="bg-studio-bg border border-studio-border text-[11px] text-zinc-300 rounded-lg px-2 py-1 focus:outline-none focus:border-purple-500" title="Variable Tempo Curve">
+              <option value="flat">Curve: Flat</option>
+              <option value="swell">Curve: Swell Wave</option>
+              <option value="drift">Curve: Drift Ramp</option>
+              <option value="halftime">Curve: Halftime Drop</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="relative h-32 sm:h-36 w-full rounded-xl bg-studio-bg border border-studio-border overflow-hidden">
+          <canvas id="visualizer-canvas" class="w-full h-full block"></canvas>
+          <div class="absolute bottom-2 left-2.5 flex items-center gap-3 text-[10px] font-mono text-zinc-400 pointer-events-none">
+            <span>STEP <strong id="step-readout" class="text-white">01</strong>/16</span>
+            <span>BAR <strong id="bar-readout" class="text-white">1</strong>/4</span>
+            <span>KEY <strong class="text-amber-300">F Min</strong></span>
+          </div>
+          <!-- Live Sidechain Ducking Meter -->
+          <div class="absolute bottom-2 right-2.5 flex items-center gap-1.5 text-[10px] font-mono text-zinc-400 pointer-events-none">
+            <span>808 DUCK</span>
+            <div class="w-16 h-2 rounded-full bg-studio-card border border-studio-border overflow-hidden">
+              <div id="duck-meter" class="h-full bg-gradient-to-r from-amber-400 to-pink-500 w-0 transition-all duration-75"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Master Volume & Quick Pitch Warp Buttons -->
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-0.5">
+          <div class="flex items-center gap-2 flex-1 min-w-[160px]">
+            <i data-lucide="volume-2" class="w-4 h-4 text-zinc-400 shrink-0"></i>
+            <span class="text-[11px] text-zinc-400 w-12">Master</span>
+            <input id="master-vol" type="range" min="0" max="100" value="82" class="flex-1" />
+            <span id="master-vol-val" class="font-mono text-[11px] text-zinc-300 w-8 text-right">82%</span>
+          </div>
+          <div class="flex items-center gap-1.5 text-[11px]">
+            <span class="text-zinc-400 mr-1">Jazz Warp:</span>
+            <button data-pitch="-5" class="pitch-quick px-2 py-1 rounded-md bg-studio-card hover:bg-purple-600/30 border border-studio-border text-zinc-300 font-mono transition">-5st Dark</button>
+            <button data-pitch="0" class="pitch-quick px-2 py-1 rounded-md bg-studio-card hover:bg-purple-600/30 border border-studio-border text-zinc-300 font-mono transition">0st</button>
+            <button data-pitch="5" class="pitch-quick px-2 py-1 rounded-md bg-studio-card hover:bg-purple-600/30 border border-studio-border text-zinc-300 font-mono transition">+5st Drift</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Real-Time Macro Modulation: Drunk Swing vs Krush/Distortion -->
+      <div class="lg:col-span-5 bg-studio-panel border border-studio-border rounded-2xl p-3.5 flex flex-col gap-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-xs font-bold uppercase tracking-wider text-white">Real-Time Modulation</h2>
+            <p class="text-[11px] text-zinc-400">Drag pad or sliders to morph groove &amp; grit live</p>
+          </div>
+          <button id="btn-reset-macros" class="text-[11px] text-zinc-400 hover:text-white px-2 py-1 rounded-lg bg-studio-card border border-studio-border transition">Reset</button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 flex-1 items-center">
+          <!-- Interactive XY Pad -->
+          <div id="xy-pad" class="relative h-36 sm:h-40 w-full rounded-xl border border-studio-border cursor-crosshair select-none overflow-hidden">
+            <span class="absolute top-1.5 left-2 text-[9px] font-mono uppercase tracking-wider text-pink-400/90 pointer-events-none">Krush 100%</span>
+            <span class="absolute bottom-1.5 right-2 text-[9px] font-mono uppercase tracking-wider text-amber-400/90 pointer-events-none">Swing 100%</span>
+            <span class="absolute bottom-1.5 left-2 text-[9px] font-mono uppercase tracking-wider text-zinc-500 pointer-events-none">Clean / Grid</span>
+            <!-- Crosshair lines -->
+            <div id="xy-line-x" class="absolute top-0 bottom-0 w-px bg-amber-400/30 pointer-events-none" style="left: 58%;"></div>
+            <div id="xy-line-y" class="absolute left-0 right-0 h-px bg-pink-500/30 pointer-events-none" style="top: 58%;"></div>
+            <!-- Puck -->
+            <div id="xy-puck" class="absolute w-5 h-5 -ml-2.5 -mt-2.5 rounded-full bg-white border-2 border-purple-500 shadow-[0_0_16px_rgba(236,72,153,0.8)] pointer-events-none" style="left: 58%; top: 58%;"></div>
+          </div>
+
+          <!-- Linked Macro Sliders -->
+          <div class="flex flex-col justify-center gap-4">
+            <div>
+              <div class="flex items-center justify-between text-xs mb-1.5">
+                <span class="font-semibold text-amber-300 flex items-center gap-1.5">
+                  <i data-lucide="waves" class="w-3.5 h-3.5"></i> Drunk Swing
+                </span>
+                <span id="swing-val" class="font-mono text-amber-200 font-bold">58%</span>
+              </div>
+              <input id="macro-swing" type="range" min="0" max="100" value="58" class="w-full slider-jazz" />
+              <div class="flex justify-between text-[10px] text-zinc-500 mt-1">
+                <span>Quantized</span>
+                <span>Loose Jazz Wave</span>
+              </div>
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between text-xs mb-1.5">
+                <span class="font-semibold text-pink-400 flex items-center gap-1.5">
+                  <i data-lucide="flame" class="w-3.5 h-3.5"></i> Krush / Distortion
+                </span>
+                <span id="krush-val" class="font-mono text-pink-300 font-bold">42%</span>
+              </div>
+              <input id="macro-krush" type="range" min="0" max="100" value="42" class="w-full slider-krush" />
+              <div class="flex justify-between text-[10px] text-zinc-500 mt-1">
+                <span>Warm Tape</span>
+                <span>Blown-Out Phonk</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Middle Section: Multi-Layer Song Maker Grid -->
+    <section class="bg-studio-panel border border-studio-border rounded-2xl p-3.5 sm:p-4 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <i data-lucide="grid-3x3" class="w-4 h-4 text-purple-400"></i>
+          <h2 class="text-xs sm:text-sm font-bold uppercase tracking-wider text-white">Song Maker Grid</h2>
+          <span class="text-[11px] text-zinc-400 hidden sm:inline">&bull; Click cells to toggle steps; click track name to audition</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btn-randomize-jazz" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-300 text-xs font-medium transition">
+            <i data-lucide="shuffle" class="w-3.5 h-3.5"></i>
+            <span>Shuffle Jazz Chops</span>
+          </button>
+          <button id="btn-clear-grid" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-studio-card hover:bg-red-500/20 border border-studio-border hover:border-red-500/40 text-zinc-300 hover:text-red-200 text-xs font-medium transition">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            <span>Clear</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Sequencer Rows Container -->
+      <div class="overflow-x-auto pb-1">
+        <div class="min-w-[680px] space-y-2" id="sequencer-grid">
+          <!-- Beat Header Numbers -->
+          <div class="grid grid-cols-[170px_repeat(16,minmax(0,1fr))] gap-1 items-center text-[10px] font-mono text-zinc-500 px-0.5">
+            <div class="uppercase tracking-wider">Track / Mix</div>
+            <div class="text-center text-zinc-300 font-bold">1</div>
+            <div class="text-center">2</div>
+            <div class="text-center">3</div>
+            <div class="text-center">4</div>
+            <div class="text-center text-zinc-300 font-bold">5</div>
+            <div class="text-center">6</div>
+            <div class="text-center">7</div>
+            <div class="text-center">8</div>
+            <div class="text-center text-zinc-300 font-bold">9</div>
+            <div class="text-center">10</div>
+            <div class="text-center">11</div>
+            <div class="text-center">12</div>
+            <div class="text-center text-zinc-300 font-bold">13</div>
+            <div class="text-center">14</div>
+            <div class="text-center">15</div>
+            <div class="text-center">16</div>
+          </div>
+          <!-- Rows injected via JS -->
+          <div id="grid-rows" class="space-y-1.5"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom Progressive-Disclosure Studio Rack: 5-Step Chop Pipeline & Jazz Voicings -->
+    <section class="bg-studio-panel border border-studio-border rounded-2xl overflow-hidden">
+      <button id="btn-toggle-rack" class="w-full px-4 py-3 flex items-center justify-between bg-studio-card/50 hover:bg-studio-card transition text-left" aria-expanded="true">
+        <div class="flex items-center gap-2.5">
+          <i data-lucide="sliders-horizontal" class="w-4 h-4 text-amber-400"></i>
+          <span class="text-xs sm:text-sm font-bold uppercase tracking-wider text-white">5-Step Chop Pipeline &amp; Jazz Engine</span>
+          <span class="hidden sm:inline text-[11px] text-zinc-400">&bull; Transient Slicing &rarr; Pitch Warp &rarr; Krush &rarr; Sidechain &rarr; Lo-Fi Space</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <span id="rack-status-label" class="text-[11px] font-mono text-purple-300">Expanded</span>
+          <i data-lucide="chevron-down" id="rack-chevron" class="w-4 h-4 text-zinc-400 transition-transform duration-200 rotate-180"></i>
+        </div>
+      </button>
+
+      <div id="rack-drawer" class="p-4 border-t border-studio-border">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+
+          <!-- Step 1: Transient Slicing -->
+          <div class="bg-studio-bg border border-studio-border rounded-xl p-3 flex flex-col justify-between gap-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-mono uppercase tracking-wider text-amber-400 font-bold">01 &bull; Slicer</span>
+              <i data-lucide="scissors" class="w-3.5 h-3.5 text-zinc-400"></i>
+            </div>
+            <div>
+              <label for="chop-mode" class="block text-[11px] text-zinc-300 font-medium mb-1">Transient Chop Mode</label>
+              <select id="chop-mode" class="w-full bg-studio-card border border-studio-border text-xs text-white rounded-lg px-2 py-1.5 focus:outline-none focus:border-amber-400">
+                <option value="full">Smooth Sustain</option>
+                <option value="chop8" selected>1/8 Transient Chop</option>
+                <option value="stutter16">1/16 Drift Stutter</option>
+                <option value="swell">Reverse-Swell Gate</option>
+              </select>
+            </div>
+            <div>
+              <div class="flex justify-between text-[11px] mb-1">
+                <span class="text-zinc-400">Jazz Voicing</span>
+                <span id="voicing-label" class="font-mono text-amber-300">Maj7/Min9</span>
+              </div>
+              <select id="jazz-voicing" class="w-full bg-studio-card border border-studio-border text-xs text-white rounded-lg px-2 py-1.5 focus:outline-none focus:border-amber-400">
+                <option value="neoSoul" selected>Maj7 / Min9 / Alt</option>
+                <option value="darkNoir">Dark Minor 11th</option>
+                <option value="bossaPhonk">Bossa Altered Dom</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Step 2: Pitch Warping / Formant Shift & Warp Stepping -->
+          <div class="bg-studio-bg border border-studio-border rounded-xl p-3 flex flex-col justify-between gap-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-mono uppercase tracking-wider text-purple-400 font-bold">02 &bull; Pitch &amp; Warp Step</span>
+              <i data-lucide="audio-waveform" class="w-3.5 h-3.5 text-zinc-400"></i>
+            </div>
+            <div>
+              <label for="warp-step-pattern" class="block text-[11px] text-zinc-300 font-medium mb-1">Warp Step Pattern</label>
+              <select id="warp-step-pattern" class="w-full bg-studio-card border border-studio-border text-xs text-white rounded-lg px-2 py-1 focus:outline-none focus:border-purple-400">
+                <option value="off">Off (Static Pitch)</option>
+                <option value="epleStaircase" selected>Eple Staircase</option>
+                <option value="bounceUpDown">Bounce Up-Down</option>
+                <option value="offbeatHop">Offbeat Hop</option>
+                <option value="phonkCascade">Phonk Cascade</option>
+              </select>
+            </div>
+            <div>
+              <div class="flex justify-between text-[11px] mb-0.5">
+                <span class="text-zinc-300 font-medium">Sampler Glide / Pop</span>
+                <span id="warp-glide-val" class="font-mono text-purple-300">55%</span>
+              </div>
+              <input id="ctrl-warp-glide" type="range" min="0" max="100" value="55" class="w-full" />
+            </div>
+            <div class="grid grid-cols-2 gap-2 pt-0.5">
+              <div>
+                <div class="flex justify-between text-[10px] mb-0.5">
+                  <span class="text-zinc-400">Pitch</span>
+                  <span id="pitch-val" class="font-mono text-purple-300 font-bold">0 st</span>
+                </div>
+                <input id="ctrl-pitch" type="range" min="-7" max="7" step="1" value="0" class="w-full" />
+              </div>
+              <div>
+                <div class="flex justify-between text-[10px] mb-0.5">
+                  <span class="text-zinc-400">Flutter</span>
+                  <span id="flutter-val" class="font-mono text-purple-300">42%</span>
+                </div>
+                <input id="ctrl-flutter" type="range" min="0" max="100" value="42" class="w-full" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 3: Bitcrush / Krush Saturation -->
+          <div class="bg-studio-bg border border-studio-border rounded-xl p-3 flex flex-col justify-between gap-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-mono uppercase tracking-wider text-pink-400 font-bold">03 &bull; Krush Stage</span>
+              <i data-lucide="zap" class="w-3.5 h-3.5 text-zinc-400"></i>
+            </div>
+            <div>
+              <div class="flex justify-between text-[11px] mb-1">
+                <span class="text-zinc-300 font-medium">Bitcrush Grit</span>
+                <span id="bits-val" class="font-mono text-pink-300">8-bit</span>
+              </div>
+              <input id="ctrl-bits" type="range" min="3" max="16" step="1" value="8" class="w-full slider-krush" />
+            </div>
+            <div>
+              <div class="flex justify-between text-[11px] mb-1">
+                <span class="text-zinc-300 font-medium">Lo-Fi Tone Cutoff</span>
+                <span id="tone-val" class="font-mono text-pink-300">3.4 kHz</span>
+              </div>
+              <input id="ctrl-tone" type="range" min="800" max="12000" step="100" value="3400" class="w-full slider-krush" />
+            </div>
+          </div>
+
+          <!-- Step 4: Sidechain Ducking -->
+          <div class="bg-studio-bg border border-studio-border rounded-xl p-3 flex flex-col justify-between gap-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-mono uppercase tracking-wider text-emerald-400 font-bold">04 &bull; Sidechain</span>
+              <i data-lucide="activity" class="w-3.5 h-3.5 text-zinc-400"></i>
+            </div>
+            <div>
+              <div class="flex justify-between text-[11px] mb-1">
+                <span class="text-zinc-300 font-medium">808 Pump Depth</span>
+                <span id="duck-depth-val" class="font-mono text-emerald-300">78%</span>
+              </div>
+              <input id="ctrl-duck-depth" type="range" min="0" max="100" value="78" class="w-full" />
+            </div>
+            <div>
+              <div class="flex justify-between text-[11px] mb-1">
+                <span class="text-zinc-300 font-medium">Release Time</span>
+                <span id="duck-rel-val" class="font-mono text-emerald-300">190 ms</span>
+              </div>
+              <input id="ctrl-duck-rel" type="range" min="80" max="380" step="10" value="190" class="w-full" />
+            </div>
+          </div>
+
+          <!-- Step 5: Stereo Lo-Fi Delay & Reverb -->
+          <div class="bg-studio-bg border border-studio-border rounded-xl p-3 flex flex-col justify-between gap-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-mono uppercase tracking-wider text-cyan-400 font-bold">05 &bull; Stereo Space</span>
+              <i data-lucide="radio" class="w-3.5 h-3.5 text-zinc-400"></i>
+            </div>
+            <div>
+              <div class="flex justify-between text-[11px] mb-1">
+                <span class="text-zinc-300 font-medium">Lo-Fi Delay Wet</span>
+                <span id="delay-val" class="font-mono text-cyan-300">34%</span>
+              </div>
+              <input id="ctrl-delay" type="range" min="0" max="85" value="34" class="w-full slider-cyan" />
+            </div>
+            <div>
+              <div class="flex justify-between text-[11px] mb-1">
+                <span class="text-zinc-300 font-medium">Ambient Reverb</span>
+                <span id="reverb-val" class="font-mono text-cyan-300">45%</span>
+              </div>
+              <input id="ctrl-reverb" type="range" min="0" max="90" value="45" class="w-full slider-cyan" />
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // =========================================================================
+      // 1. STATE & PRESET DEFINITIONS
+      // =========================================================================
+      const TRACKS = [
+        { id: 'kick',    name: '808 Sub Kick',    tag: 'CENTER', color: '#ec4899', bg: 'bg-pink-500',   vol: 0.95, muted: false, solo: false },
+        { id: 'cowbell', name: 'Phonk Cowbell',   tag: 'PHONK',  color: '#a855f7', bg: 'bg-purple-500', vol: 0.72, muted: false, solo: false },
+        { id: 'snare',   name: 'Trap Snare',      tag: 'DRUMS',  color: '#38bdf8', bg: 'bg-sky-400',    vol: 0.75, muted: false, solo: false },
+        { id: 'hat',     name: 'Swung Hi-Hat',    tag: 'GROOVE', color: '#94a3b8', bg: 'bg-slate-400',  vol: 0.62, muted: false, solo: false },
+        { id: 'rhodes',  name: 'Rhodes Chords',   tag: 'JAZZ',   color: '#f59e0b', bg: 'bg-amber-400',  vol: 0.78, muted: false, solo: false },
+        { id: 'sax',     name: 'Tenor Sax Licks', tag: 'JAZZ',   color: '#fb923c', bg: 'bg-orange-400', vol: 0.74, muted: false, solo: false },
+      ];
+
+      // F minor jazz chord voicings (MIDI notes)
+      const CHORD_BANKS = {
+        neoSoul: [
+          { name: 'Fm9',     notes: [53, 56, 60, 63, 67] },
+          { name: 'DbMaj7',  notes: [49, 53, 56, 60, 65] },
+          { name: 'Bbm9',    notes: [46, 53, 56, 60, 61] },
+          { name: 'C7#9b13', notes: [48, 52, 58, 63, 68] },
+        ],
+        darkNoir: [
+          { name: 'Fm11',    notes: [53, 56, 58, 60, 63] },
+          { name: 'Eb9sus4', notes: [51, 56, 58, 61, 65] },
+          { name: 'DbMaj9',  notes: [49, 53, 56, 60, 63] },
+          { name: 'G7alt',   notes: [55, 59, 63, 65, 68] },
+        ],
+        bossaPhonk: [
+          { name: 'Fm6/9',   notes: [53, 56, 62, 65, 67] },
+          { name: 'Gm7b5',   notes: [55, 58, 61, 65, 67] },
+          { name: 'C7b9',    notes: [48, 52, 55, 58, 61] },
+          { name: 'AbMaj7',  notes: [56, 60, 63, 67, 70] },
+        ]
+      };
+
+      // Cowbell melodic semitone offsets per step (classic drift phonk scale in F minor)
+      const COWBELL_NOTES = [0, 0, 3, 0, 5, 3, 0, -2, 0, 0, 7, 5, 3, 0, -2, 3];
+      // Tenor sax melodic lick notes (MIDI in F minor pentatonic / Dorian jazz)
+      const SAX_NOTES = [65, 68, 70, 72, 75, 72, 70, 68, 72, 75, 77, 75, 72, 70, 68, 65];
+
+      // Per-step semitone Warp Stepping patterns (inspired by Eple's chopped stair-stepping bounce)
+      const WARP_STEP_PATTERNS = {
+        off:           [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        epleStaircase: [0, 0, 2, 3, 0, 5, 3, 2, 0, 0, 5, 7, 5, 3, 2, 0],
+        bounceUpDown:  [0, 3, 5, 7, 5, 3, 0, -2, 0, 3, 7, 10, 7, 5, 3, 0],
+        offbeatHop:    [0, 0, 5, 0, 0, 7, 0, 3, 0, 0, 5, 0, 0, 10, 7, 3],
+        phonkCascade:  [0, -2, -4, -5, 0, -2, -5, -7, 0, 3, 0, -2, -4, -5, -7, 0],
+      };
+
+      const PRESETS = {
+        epleWarpStep: {
+          label: 'Eple Warp Step',
+          bpm: 120,
+          swing: 64,
+          krush: 28,
+          pitch: 0,
+          flutter: 42,
+          bits: 10,
+          tone: 4200,
+          duckDepth: 68,
+          duckRel: 170,
+          delay: 42,
+          reverb: 48,
+          chopMode: 'chop8',
+          voicing: 'neoSoul',
+          tempoCurve: 'flat',
+          warpStepPattern: 'epleStaircase',
+          warpStepGlide: 55,
+          grid: {
+            kick:    [1,0,0,1, 0,0,1,0, 1,0,1,0, 0,0,1,0],
+            cowbell: [0,0,1,0, 0,0,0,1, 0,0,1,0, 0,1,0,0],
+            snare:   [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,1],
+            hat:     [1,0,1,1, 1,0,1,1, 1,0,1,1, 1,0,1,1],
+            rhodes:  [1,0,1,1, 0,1,0,1, 1,0,1,0, 1,1,0,1],
+            sax:     [0,0,0,1, 0,0,1,0, 0,0,0,1, 0,1,0,0],
+          }
+        },
+        smoothJazzWarp: {
+          label: 'Smooth Jazz Warp',
+          bpm: 148,
+          swing: 58,
+          krush: 42,
+          pitch: -4,
+          flutter: 35,
+          bits: 8,
+          tone: 3400,
+          duckDepth: 78,
+          duckRel: 190,
+          delay: 34,
+          reverb: 45,
+          chopMode: 'chop8',
+          voicing: 'neoSoul',
+          tempoCurve: 'flat',
+          grid: {
+            kick:    [1,0,0,1, 0,0,1,0, 1,0,0,0, 0,1,0,0],
+            cowbell: [1,0,1,0, 0,1,0,1, 1,0,0,1, 0,1,1,0],
+            snare:   [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,1],
+            hat:     [1,1,1,1, 1,1,1,1, 1,1,1,1, 1,1,1,1],
+            rhodes:  [1,0,0,0, 0,0,1,0, 1,0,0,0, 0,0,1,0],
+            sax:     [0,0,1,0, 0,0,0,1, 0,0,1,0, 0,1,0,0],
+          }
+        },
+        velvetLounge: {
+          label: 'Velvet Lo-Fi Lounge',
+          bpm: 116,
+          swing: 74,
+          krush: 16,
+          pitch: 0,
+          flutter: 52,
+          bits: 12,
+          tone: 2800,
+          duckDepth: 48,
+          duckRel: 240,
+          delay: 48,
+          reverb: 62,
+          chopMode: 'full',
+          voicing: 'bossaPhonk',
+          tempoCurve: 'flat',
+          grid: {
+            kick:    [1,0,0,0, 0,0,1,0, 0,0,1,0, 0,0,0,0],
+            cowbell: [0,0,0,0, 0,0,0,0, 1,0,0,0, 0,0,1,0],
+            snare:   [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0],
+            hat:     [1,0,1,1, 1,0,1,1, 1,0,1,1, 1,0,1,1],
+            rhodes:  [1,0,0,0, 0,0,0,1, 1,0,0,0, 0,1,0,0],
+            sax:     [0,0,1,0, 0,1,0,0, 0,0,0,1, 0,0,1,0],
+          }
+        },
+        krushfunkOverdrive: {
+          label: 'Krushfunk Overdrive',
+          bpm: 156,
+          swing: 32,
+          krush: 86,
+          pitch: 5,
+          flutter: 20,
+          bits: 5,
+          tone: 6200,
+          duckDepth: 92,
+          duckRel: 140,
+          delay: 24,
+          reverb: 28,
+          chopMode: 'stutter16',
+          voicing: 'darkNoir',
+          tempoCurve: 'drift',
+          grid: {
+            kick:    [1,0,0,1, 0,1,1,0, 1,0,1,0, 0,1,0,1],
+            cowbell: [1,1,0,1, 1,0,1,1, 1,1,0,1, 1,0,1,0],
+            snare:   [0,0,0,0, 1,0,0,1, 0,0,0,0, 1,0,0,0],
+            hat:     [1,1,1,1, 1,1,1,1, 1,1,1,1, 1,1,1,1],
+            rhodes:  [1,0,0,1, 0,0,1,0, 1,0,0,1, 0,0,1,0],
+            sax:     [1,0,0,0, 0,1,0,1, 0,0,1,0, 0,1,0,1],
+          }
+        },
+        midnightSaxDrift: {
+          label: 'Midnight Sax Drift',
+          bpm: 142,
+          swing: 65,
+          krush: 55,
+          pitch: -7,
+          flutter: 45,
+          bits: 7,
+          tone: 3100,
+          duckDepth: 82,
+          duckRel: 210,
+          delay: 50,
+          reverb: 58,
+          chopMode: 'swell',
+          voicing: 'darkNoir',
+          tempoCurve: 'swell',
+          grid: {
+            kick:    [1,0,0,0, 0,0,1,0, 1,0,0,1, 0,0,0,0],
+            cowbell: [1,0,0,1, 0,1,0,0, 1,0,0,1, 0,0,1,0],
+            snare:   [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0],
+            hat:     [1,0,1,1, 1,1,1,0, 1,0,1,1, 1,1,1,1],
+            rhodes:  [1,0,0,0, 0,0,0,0, 1,0,0,0, 0,0,0,0],
+            sax:     [1,0,1,0, 0,1,1,0, 1,0,0,1, 0,1,1,0],
+          }
+        }
+      };
+
+      const state = {
+        isPlaying: false,
+        bpm: 148,
+        liveBpm: 148,
+        swing: 58,
+        krush: 42,
+        pitch: -4,
+        flutter: 35,
+        bits: 8,
+        tone: 3400,
+        duckDepth: 78,
+        duckRel: 190,
+        delay: 34,
+        reverb: 45,
+        masterVol: 82,
+        chopMode: 'chop8',
+        voicing: 'neoSoul',
+        tempoCurve: 'flat',
+        warpStepPattern: 'epleStaircase',
+        warpStepGlide: 55,
+        vizMode: 'wave',
+        currentStep: -1,
+        barIndex: 0,
+        rackOpen: true,
+        grid: {},
+      };
+
+      // Deep-clone initial preset grid
+      function cloneGrid(g) {
+        const out = {};
+        for (const k of Object.keys(g)) out[k] = g[k].slice();
+        return out;
+      }
+      state.grid = cloneGrid(PRESETS.epleWarpStep.grid);
+
+      // =========================================================================
+      // 2. WEB AUDIO API GRAPH & SYNTHESIS ENGINE
+      // =========================================================================
+      let audioCtx = null;
+      let masterGain = null;
+      let masterAnalyser = null;
+      let masterLimiter = null;
+
+      // Sub-buses
+      let drumDryBus = null;     // Centered 808 + tight drums
+      let jazzPreBus = null;     // Rhodes + Sax enter here
+      let jazzDuckGain = null;   // Sidechain ducking target
+      let jazzToneFilter = null; // Lo-Fi cutoff filter
+      let krushShaper = null;    // Bitcrush + saturation WaveShaper
+      let krushWetGain = null;
+      let krushDryGain = null;
+      let delayNodeL = null;
+      let delayNodeR = null;
+      let delayFeedback = null;
+      let delayWetGain = null;
+      let reverbConvolver = null;
+      let reverbWetGain = null;
+      let noiseBuffer = null;
+
+      // Scheduler vars
+      let nextNoteTime = 0;
+      let scheduleStep = 0;
+      let scheduleBar = 0;
+      let schedulerTimer = null;
+      let duckMeterValue = 0;
+
+      function midiToFreq(midi) {
+        return 440 * Math.pow(2, (midi - 69) / 12);
+      }
+
+      // Generate bitcrushed + soft-clipping WaveShaper curve
+      function makeKrushCurve(bits, krushAmount) {
+        const samples = 2048;
+        const curve = new Float32Array(samples);
+        const stepCount = Math.max(4, Math.pow(2, Math.min(12, bits)));
+        const drive = 1 + (krushAmount / 100) * 14;
+        for (let i = 0; i < samples; i++) {
+          const x = (i * 2) / samples - 1;
+          const driven = Math.tanh(x * drive);
+          // Quantize into bitcrush steps
+          const crushed = Math.round(driven * stepCount) / stepCount;
+          curve[i] = crushed;
+        }
+        return curve;
+      }
+
+      // Generate synthetic stereo ambient reverb impulse response in memory
+      function createReverbIR(ctx, duration = 2.1, decay = 2.6) {
+        const rate = ctx.sampleRate;
+        const length = Math.floor(rate * duration);
+        const impulse = ctx.createBuffer(2, length, rate);
+        for (let ch = 0; ch < 2; ch++) {
+          const data = impulse.getChannelData(ch);
+          for (let i = 0; i < length; i++) {
+            const env = Math.pow(1 - i / length, decay);
+            data[i] = (Math.random() * 2 - 1) * env;
+          }
+        }
+        return impulse;
+      }
+
+      function createNoiseBuffer(ctx) {
+        const length = ctx.sampleRate * 1.5;
+        const buf = ctx.createBuffer(1, length, ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < length; i++) data[i] = Math.random() * 2 - 1;
+        return buf;
+      }
+
+      function buildAudioGraph(ctx) {
+        const nodes = {};
+        nodes.noiseBuffer = createNoiseBuffer(ctx);
+
+        // Master output chain
+        nodes.masterLimiter = ctx.createDynamicsCompressor();
+        nodes.masterLimiter.threshold.value = -3;
+        nodes.masterLimiter.knee.value = 6;
+        nodes.masterLimiter.ratio.value = 12;
+        nodes.masterLimiter.attack.value = 0.002;
+        nodes.masterLimiter.release.value = 0.12;
+
+        nodes.masterGain = ctx.createGain();
+        nodes.masterGain.gain.value = state.masterVol / 100;
+
+        nodes.masterAnalyser = ctx.createAnalyser();
+        nodes.masterAnalyser.fftSize = 1024;
+        nodes.masterAnalyser.smoothingTimeConstant = 0.82;
+
+        nodes.masterLimiter.connect(nodes.masterGain);
+        nodes.masterGain.connect(nodes.masterAnalyser);
+        nodes.masterAnalyser.connect(ctx.destination);
+
+        // Centered Drum / 808 bus (keeps sub-bass tight & mono-centered)
+        nodes.drumDryBus = ctx.createGain();
+        nodes.drumDryBus.gain.value = 1.0;
+        nodes.drumDryBus.connect(nodes.masterLimiter);
+
+        // Jazz 5-Step Chop Pipeline Bus
+        nodes.jazzPreBus = ctx.createGain();
+        nodes.jazzToneFilter = ctx.createBiquadFilter();
+        nodes.jazzToneFilter.type = 'lowpass';
+        nodes.jazzToneFilter.frequency.value = state.tone;
+        nodes.jazzToneFilter.Q.value = 1.1;
+
+        // Parallel Krush / Saturation stage
+        nodes.krushShaper = ctx.createWaveShaper();
+        nodes.krushShaper.curve = makeKrushCurve(state.bits, state.krush);
+        nodes.krushShaper.oversample = '2x';
+
+        nodes.krushDryGain = ctx.createGain();
+        nodes.krushWetGain = ctx.createGain();
+        const kw = state.krush / 100;
+        nodes.krushDryGain.gain.value = 1 - kw * 0.65;
+        nodes.krushWetGain.gain.value = kw * 0.85;
+
+        // Sidechain ducking VCA
+        nodes.jazzDuckGain = ctx.createGain();
+        nodes.jazzDuckGain.gain.value = 1.0;
+
+        // Stereo Lo-Fi Delay (step 5)
+        nodes.delayNodeL = ctx.createDelay(1.0);
+        nodes.delayNodeR = ctx.createDelay(1.0);
+        const eighth = 60 / state.bpm / 2;
+        nodes.delayNodeL.delayTime.value = eighth * 0.75;
+        nodes.delayNodeR.delayTime.value = eighth * 1.5;
+
+        nodes.delayFeedback = ctx.createGain();
+        nodes.delayFeedback.gain.value = 0.36;
+        const delayFilter = ctx.createBiquadFilter();
+        delayFilter.type = 'bandpass';
+        delayFilter.frequency.value = 1400;
+        delayFilter.Q.value = 0.7;
+
+        const delayMerger = ctx.createChannelMerger(2);
+        nodes.delayWetGain = ctx.createGain();
+        nodes.delayWetGain.gain.value = state.delay / 100;
+
+        // Ambient Reverb (step 5)
+        nodes.reverbConvolver = ctx.createConvolver();
+        nodes.reverbConvolver.buffer = createReverbIR(ctx, 2.0, 2.5);
+        nodes.reverbWetGain = ctx.createGain();
+        nodes.reverbWetGain.gain.value = state.reverb / 100;
+
+        // Wire Jazz Pipeline: Pre -> Tone -> (Dry + Krush) -> Sidechain Duck -> Master + Delay + Reverb
+        nodes.jazzPreBus.connect(nodes.jazzToneFilter);
+        nodes.jazzToneFilter.connect(nodes.krushDryGain);
+        nodes.jazzToneFilter.connect(nodes.krushShaper);
+        nodes.krushShaper.connect(nodes.krushWetGain);
+
+        nodes.krushDryGain.connect(nodes.jazzDuckGain);
+        nodes.krushWetGain.connect(nodes.jazzDuckGain);
+
+        nodes.jazzDuckGain.connect(nodes.masterLimiter);
+
+        // Stereo Delay routing
+        nodes.jazzDuckGain.connect(delayFilter);
+        delayFilter.connect(nodes.delayNodeL);
+        nodes.delayNodeL.connect(nodes.delayNodeR);
+        nodes.delayNodeR.connect(nodes.delayFeedback);
+        nodes.delayFeedback.connect(delayFilter);
+        nodes.delayNodeL.connect(delayMerger, 0, 0);
+        nodes.delayNodeR.connect(delayMerger, 0, 1);
+        delayMerger.connect(nodes.delayWetGain);
+        nodes.delayWetGain.connect(nodes.masterLimiter);
+
+        // Reverb routing
+        nodes.jazzDuckGain.connect(nodes.reverbConvolver);
+        nodes.reverbConvolver.connect(nodes.reverbWetGain);
+        nodes.reverbWetGain.connect(nodes.masterLimiter);
+
+        return nodes;
+      }
+
+      function ensureAudio() {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new Ctx();
+          const n = buildAudioGraph(audioCtx);
+          masterGain = n.masterGain;
+          masterAnalyser = n.masterAnalyser;
+          masterLimiter = n.masterLimiter;
+          drumDryBus = n.drumDryBus;
+          jazzPreBus = n.jazzPreBus;
+          jazzDuckGain = n.jazzDuckGain;
+          jazzToneFilter = n.jazzToneFilter;
+          krushShaper = n.krushShaper;
+          krushWetGain = n.krushWetGain;
+          krushDryGain = n.krushDryGain;
+          delayNodeL = n.delayNodeL;
+          delayNodeR = n.delayNodeR;
+          delayFeedback = n.delayFeedback;
+          delayWetGain = n.delayWetGain;
+          reverbConvolver = n.reverbConvolver;
+          reverbWetGain = n.reverbWetGain;
+          noiseBuffer = n.noiseBuffer;
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+      }
+
+      function syncAudioParams() {
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+        masterGain.gain.setTargetAtTime(state.masterVol / 100, now, 0.02);
+        jazzToneFilter.frequency.setTargetAtTime(state.tone, now, 0.03);
+        krushShaper.curve = makeKrushCurve(state.bits, state.krush);
+        const kw = state.krush / 100;
+        krushDryGain.gain.setTargetAtTime(1 - kw * 0.65, now, 0.02);
+        krushWetGain.gain.setTargetAtTime(kw * 0.85, now, 0.02);
+        delayWetGain.gain.setTargetAtTime(state.delay / 100, now, 0.02);
+        reverbWetGain.gain.setTargetAtTime(state.reverb / 100, now, 0.02);
+        const eighth = 60 / state.liveBpm / 2;
+        delayNodeL.delayTime.setTargetAtTime(Math.min(0.95, eighth * 0.75), now, 0.05);
+        delayNodeR.delayTime.setTargetAtTime(Math.min(0.95, eighth * 1.5), now, 0.05);
+      }
+
+      // =========================================================================
+      // 3. INSTRUMENT SYNTHESIZERS (Pure Web Audio API)
+      // =========================================================================
+      function triggerKick(ctx, nodes, time, vol, triggerUI = true) {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        const shaper = ctx.createWaveShaper();
+
+        // Warm 808 saturation linked subtly to Krush macro
+        const k = 1.5 + (state.krush / 100) * 6;
+        const curve = new Float32Array(256);
+        for (let i = 0; i < 256; i++) {
+          const x = (i * 2) / 256 - 1;
+          curve[i] = Math.tanh(x * k);
+        }
+        shaper.curve = curve;
+
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(135, time);
+        osc.frequency.exponentialRampToValueAtTime(44, time + 0.065);
+        osc.frequency.exponentialRampToValueAtTime(36, time + 0.38);
+
+        gain.gain.setValueAtTime(0.001, time);
+        gain.gain.linearRampToValueAtTime(vol * 1.15, time + 0.005);
+        gain.gain.exponentialRampToValueAtTime(0.001, time + 0.44);
+
+        osc.connect(shaper);
+        shaper.connect(gain);
+        gain.connect(nodes.drumDryBus);
+
+        osc.start(time);
+        osc.stop(time + 0.46);
+
+        // Trigger Step 4: Sidechain Ducking on Jazz Bus!
+        const depth = state.duckDepth / 100;
+        if (depth > 0.01 && nodes.jazzDuckGain) {
+          const minGain = Math.max(0.05, 1 - depth * 0.92);
+          const relSec = state.duckRel / 1000;
+          nodes.jazzDuckGain.gain.cancelScheduledValues(time);
+          nodes.jazzDuckGain.gain.setValueAtTime(1.0, time);
+          nodes.jazzDuckGain.gain.linearRampToValueAtTime(minGain, time + 0.012);
+          nodes.jazzDuckGain.gain.exponentialRampToValueAtTime(1.0, time + 0.012 + relSec);
+          if (triggerUI) {
+            duckMeterValue = depth * 100;
+          }
+        }
+      }
+
+      function triggerCowbell(ctx, nodes, time, step, vol) {
+        const semi = COWBELL_NOTES[step % 16];
+        const ratio = Math.pow(2, semi / 12);
+
+        const osc1 = ctx.createOscillator();
+        const osc2 = ctx.createOscillator();
+        const bp = ctx.createBiquadFilter();
+        const gain = ctx.createGain();
+        const dist = ctx.createWaveShaper();
+
+        osc1.type = 'square';
+        osc2.type = 'square';
+        osc1.frequency.setValueAtTime(545 * ratio, time);
+        osc2.frequency.setValueAtTime(815 * ratio, time);
+
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(920 * ratio, time);
+        bp.Q.value = 2.4;
+
+        dist.curve = makeKrushCurve(Math.max(4, state.bits), Math.min(100, state.krush + 25));
+
+        gain.gain.setValueAtTime(0.001, time);
+        gain.gain.linearRampToValueAtTime(vol * 0.48, time + 0.003);
+        gain.gain.exponentialRampToValueAtTime(0.001, time + 0.24);
+
+        osc1.connect(bp);
+        osc2.connect(bp);
+        bp.connect(dist);
+        dist.connect(gain);
+        gain.connect(nodes.drumDryBus);
+
+        osc1.start(time);
+        osc2.start(time);
+        osc1.stop(time + 0.26);
+        osc2.stop(time + 0.26);
+      }
+
+      function triggerSnare(ctx, nodes, time, vol) {
+        // Noise burst
+        const src = ctx.createBufferSource();
+        src.buffer = nodes.noiseBuffer;
+        const hp = ctx.createBiquadFilter();
+        hp.type = 'highpass';
+        hp.frequency.value = 1100;
+        const nGain = ctx.createGain();
+        nGain.gain.setValueAtTime(vol * 0.65, time);
+        nGain.gain.exponentialRampToValueAtTime(0.001, time + 0.17);
+        src.connect(hp);
+        hp.connect(nGain);
+        nGain.connect(nodes.drumDryBus);
+        src.start(time);
+        src.stop(time + 0.19);
+
+        // Body tone
+        const osc = ctx.createOscillator();
+        const bGain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(210, time);
+        osc.frequency.exponentialRampToValueAtTime(115, time + 0.09);
+        bGain.gain.setValueAtTime(vol * 0.5, time);
+        bGain.gain.exponentialRampToValueAtTime(0.001, time + 0.11);
+        osc.connect(bGain);
+        bGain.connect(nodes.drumDryBus);
+        osc.start(time);
+        osc.stop(time + 0.13);
+      }
+
+      function triggerHat(ctx, nodes, time, step, vol) {
+        const src = ctx.createBufferSource();
+        src.buffer = nodes.noiseBuffer;
+        const hp = ctx.createBiquadFilter();
+        hp.type = 'highpass';
+        hp.frequency.value = 7200;
+
+        // Subtle jazz velocity humanization based on Drunk Swing
+        const velJitter = 1 - (step % 2 === 1 ? (state.swing / 100) * 0.35 : 0);
+        const isOpen = step === 6 || step === 14;
+        const dur = isOpen ? 0.16 : 0.045;
+
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(vol * 0.34 * velJitter, time);
+        gain.gain.exponentialRampToValueAtTime(0.001, time + dur);
+
+        src.connect(hp);
+        hp.connect(gain);
+        gain.connect(nodes.drumDryBus);
+        src.start(time);
+        src.stop(time + dur + 0.02);
+      }
+
+      // Apply Step 1 Transient Slicing envelope helper
+      function applyChopEnvelope(gainParam, time, peak, baseDur) {
+        const mode = state.chopMode;
+        if (mode === 'chop8') {
+          const d = Math.min(baseDur, 0.22);
+          gainParam.setValueAtTime(0.001, time);
+          gainParam.linearRampToValueAtTime(peak, time + 0.008);
+          gainParam.exponentialRampToValueAtTime(0.001, time + d);
+          return d + 0.03;
+        } else if (mode === 'stutter16') {
+          const slice = 0.085;
+          gainParam.setValueAtTime(0.001, time);
+          gainParam.linearRampToValueAtTime(peak, time + 0.005);
+          gainParam.exponentialRampToValueAtTime(0.005, time + slice * 0.85);
+          gainParam.linearRampToValueAtTime(peak * 0.8, time + slice);
+          gainParam.exponentialRampToValueAtTime(0.001, time + slice * 1.9);
+          return slice * 2 + 0.03;
+        } else if (mode === 'swell') {
+          const d = Math.min(baseDur, 0.42);
+          gainParam.setValueAtTime(0.001, time);
+          gainParam.exponentialRampToValueAtTime(peak, time + d * 0.72);
+          gainParam.exponentialRampToValueAtTime(0.001, time + d);
+          return d + 0.04;
+        } else {
+          // Full warm sustain
+          gainParam.setValueAtTime(0.001, time);
+          gainParam.linearRampToValueAtTime(peak, time + 0.015);
+          gainParam.exponentialRampToValueAtTime(peak * 0.65, time + baseDur * 0.45);
+          gainParam.exponentialRampToValueAtTime(0.001, time + baseDur);
+          return baseDur + 0.04;
+        }
+      }
+
+      function getWarpStepOffset(step) {
+        const pat = WARP_STEP_PATTERNS[state.warpStepPattern] || WARP_STEP_PATTERNS.off;
+        return pat[step % 16] || 0;
+      }
+
+      function triggerRhodes(ctx, nodes, time, barIdx, step, vol) {
+        const bank = CHORD_BANKS[state.voicing] || CHORD_BANKS.neoSoul;
+        const chord = bank[barIdx % bank.length];
+        const stepShift = getWarpStepOffset(step);
+        const warpActive = state.warpStepPattern !== 'off';
+        const glideNorm = state.warpStepGlide / 100;
+
+        const chordGain = ctx.createGain();
+        // Tighter rhythmic articulation on active warp-stepping chops so consecutive stabs bounce cleanly
+        const baseDur = warpActive ? 0.34 : 0.68;
+        const totalDur = applyChopEnvelope(chordGain.gain, time, vol * 0.25, baseDur);
+
+        // Sampler-style resonant filter pop on stepped chops
+        const chopFilter = ctx.createBiquadFilter();
+        chopFilter.type = 'lowpass';
+        if (warpActive && glideNorm > 0.02) {
+          const peakCut = Math.min(9000, 2200 + glideNorm * 3400 + Math.max(0, stepShift) * 180);
+          chopFilter.Q.setValueAtTime(1.5 + glideNorm * 3.8, time);
+          chopFilter.frequency.setValueAtTime(520, time);
+          chopFilter.frequency.exponentialRampToValueAtTime(peakCut, time + 0.028);
+          chopFilter.frequency.exponentialRampToValueAtTime(1100, time + Math.max(0.08, totalDur * 0.85));
+        } else {
+          chopFilter.Q.value = 0.7;
+          chopFilter.frequency.setValueAtTime(5200, time);
+        }
+
+        // Tape flutter LFO
+        const flutterLfo = ctx.createOscillator();
+        const flutterDepth = ctx.createGain();
+        flutterLfo.frequency.value = 4.2;
+        flutterDepth.gain.value = (state.flutter / 100) * 9;
+        flutterLfo.connect(flutterDepth);
+        flutterLfo.start(time);
+        flutterLfo.stop(time + totalDur);
+
+        chord.notes.forEach((midi, idx) => {
+          const freq = midiToFreq(midi + state.pitch + stepShift);
+          const noteTime = time + idx * (warpActive ? 0.005 : 0.009);
+          // Warm Rhodes tine (sine + subtle bell overtone)
+          const osc = ctx.createOscillator();
+          const tine = ctx.createOscillator();
+          const tineGain = ctx.createGain();
+
+          osc.type = 'sine';
+          tine.type = 'triangle';
+
+          if (warpActive && glideNorm > 0.02) {
+            const scoop = 1 - glideNorm * 0.065;
+            osc.frequency.setValueAtTime(freq * scoop, noteTime);
+            osc.frequency.exponentialRampToValueAtTime(freq, noteTime + 0.032 + glideNorm * 0.024);
+            tine.frequency.setValueAtTime(freq * 2 * scoop, noteTime);
+            tine.frequency.exponentialRampToValueAtTime(freq * 2, noteTime + 0.032 + glideNorm * 0.024);
+          } else {
+            osc.frequency.setValueAtTime(freq, noteTime);
+            tine.frequency.setValueAtTime(freq * 2, noteTime);
+          }
+          flutterDepth.connect(osc.frequency);
+
+          tineGain.gain.setValueAtTime(warpActive ? 0.24 : 0.18, noteTime);
+          tineGain.gain.exponentialRampToValueAtTime(0.005, noteTime + 0.13);
+
+          osc.connect(chopFilter);
+          tine.connect(tineGain);
+          tineGain.connect(chopFilter);
+
+          osc.start(noteTime);
+          tine.start(noteTime);
+          osc.stop(time + totalDur);
+          tine.stop(time + totalDur);
+        });
+
+        chopFilter.connect(chordGain);
+        chordGain.connect(nodes.jazzPreBus);
+      }
+
+      function triggerSax(ctx, nodes, time, step, vol) {
+        const stepShift = getWarpStepOffset(step);
+        const warpActive = state.warpStepPattern !== 'off';
+        const glideNorm = state.warpStepGlide / 100;
+        const baseMidi = SAX_NOTES[step % SAX_NOTES.length] + state.pitch + stepShift;
+        const freq = midiToFreq(baseMidi);
+
+        const osc = ctx.createOscillator();
+        const sub = ctx.createOscillator();
+        const formant = ctx.createBiquadFilter();
+        const gain = ctx.createGain();
+
+        // Expressive tenor sax reed timbre + sampler pitch scoop
+        osc.type = 'sawtooth';
+        sub.type = 'triangle';
+        const scoopRatio = warpActive ? (0.94 - glideNorm * 0.04) : 0.965;
+        osc.frequency.setValueAtTime(freq * scoopRatio, time);
+        osc.frequency.exponentialRampToValueAtTime(freq, time + 0.045);
+        sub.frequency.setValueAtTime(freq * 0.5, time);
+
+        // Vibrato + flutter
+        const vib = ctx.createOscillator();
+        const vibGain = ctx.createGain();
+        vib.frequency.value = 5.4;
+        vibGain.gain.value = 3.5 + (state.flutter / 100) * 6;
+        vib.connect(vibGain);
+        vibGain.connect(osc.frequency);
+
+        // Formant filter shifted with pitch warp & step offset
+        formant.type = 'bandpass';
+        const formantShift = Math.pow(2, (state.pitch + stepShift) / 16);
+        formant.frequency.setValueAtTime(980 * formantShift, time);
+        formant.Q.value = warpActive ? 2.4 : 1.9;
+
+        const dur = applyChopEnvelope(gain.gain, time, vol * 0.36, warpActive ? 0.28 : 0.38);
+
+        osc.connect(formant);
+        sub.connect(formant);
+        formant.connect(gain);
+        gain.connect(nodes.jazzPreBus);
+
+        osc.start(time);
+        sub.start(time);
+        vib.start(time);
+        osc.stop(time + dur);
+        sub.stop(time + dur);
+        vib.stop(time + dur);
+      }
+
+      // =========================================================================
+      // 4. DRUNK SWING WAVE SCHEDULER & VARIABLE TEMPO CURVE
+      // =========================================================================
+      function computeLiveBpm(baseBpm, barIdx, stepIdx) {
+        const phase = (barIdx * 16 + stepIdx) / 64; // 0..1 across 4 bars
+        if (state.tempoCurve === 'swell') {
+          return Math.round(baseBpm + Math.sin(phase * Math.PI * 2) * 10);
+        } else if (state.tempoCurve === 'drift') {
+          return Math.round(baseBpm - 6 + phase * 16);
+        } else if (state.tempoCurve === 'halftime') {
+          return barIdx === 3 ? Math.round(baseBpm * 0.78) : baseBpm;
+        }
+        return baseBpm;
+      }
+
+      function getDrunkSwingOffset(step, stepDur, trackId) {
+        const swingAmt = state.swing / 100;
+        if (swingAmt <= 0.01) return 0;
+        // Apply wave-shaped micro-timing offset to off-beats & jazz layers
+        const isOffbeat = step % 2 === 1;
+        const wave = Math.sin((step / 16) * Math.PI * 2) * 0.25 + 0.75;
+        if (trackId === 'hat' || trackId === 'rhodes' || trackId === 'sax') {
+          return isOffbeat ? stepDur * 0.36 * swingAmt * wave : stepDur * 0.04 * swingAmt;
+        }
+        if (trackId === 'cowbell') {
+          return isOffbeat ? stepDur * 0.22 * swingAmt : 0;
+        }
+        return 0;
+      }
+
+      function isTrackAudible(track) {
+        const anySolo = TRACKS.some(t => t.solo);
+        if (anySolo) return track.solo;
+        return !track.muted;
+      }
+
+      function scheduleStepAt(ctx, nodes, step, bar, baseTime, stepDur, triggerUI) {
+        TRACKS.forEach(track => {
+          if (!state.grid[track.id][step]) return;
+          if (!isTrackAudible(track)) return;
+          const t = baseTime + getDrunkSwingOffset(step, stepDur, track.id);
+          if (track.id === 'kick') triggerKick(ctx, nodes, t, track.vol, triggerUI);
+          else if (track.id === 'cowbell') triggerCowbell(ctx, nodes, t, step, track.vol);
+          else if (track.id === 'snare') triggerSnare(ctx, nodes, t, track.vol);
+          else if (track.id === 'hat') triggerHat(ctx, nodes, t, step, track.vol);
+          else if (track.id === 'rhodes') triggerRhodes(ctx, nodes, t, bar, step, track.vol);
+          else if (track.id === 'sax') triggerSax(ctx, nodes, t, step, track.vol);
+        });
+      }
+
+      function schedulerTick() {
+        if (!state.isPlaying || !audioCtx) return;
+        const lookahead = 0.12;
+        const nodes = {
+          drumDryBus, jazzPreBus, jazzDuckGain, noiseBuffer
+        };
+
+        while (nextNoteTime < audioCtx.currentTime + lookahead) {
+          state.liveBpm = computeLiveBpm(state.bpm, scheduleBar, scheduleStep);
+          const stepDur = 60 / state.liveBpm / 4; // 16th note
+
+          scheduleStepAt(audioCtx, nodes, scheduleStep, scheduleBar, nextNoteTime, stepDur, true);
+
+          // Sync UI step indicator close to exact playback time
+          const uiStep = scheduleStep;
+          const uiBar = scheduleBar;
+          const uiBpm = state.liveBpm;
+          const delayMs = Math.max(0, (nextNoteTime - audioCtx.currentTime) * 1000);
+          setTimeout(() => {
+            if (!state.isPlaying) return;
+            state.currentStep = uiStep;
+            state.barIndex = uiBar;
+            updatePlayheadUI(uiStep, uiBar, uiBpm);
+          }, delayMs);
+
+          nextNoteTime += stepDur;
+          scheduleStep++;
+          if (scheduleStep >= 16) {
+            scheduleStep = 0;
+            scheduleBar = (scheduleBar + 1) % 4;
+          }
+        }
+      }
+
+      function togglePlay() {
+        ensureAudio();
+        if (state.isPlaying) {
+          state.isPlaying = false;
+          if (schedulerTimer) {
+            clearInterval(schedulerTimer);
+            schedulerTimer = null;
+          }
+          state.currentStep = -1;
+          updatePlayheadUI(-1, 0, state.bpm);
+          updateTransportButton();
+        } else {
+          syncAudioParams();
+          state.isPlaying = true;
+          scheduleStep = 0;
+          scheduleBar = 0;
+          nextNoteTime = audioCtx.currentTime + 0.05;
+          if (schedulerTimer) clearInterval(schedulerTimer);
+          schedulerTimer = setInterval(schedulerTick, 25);
+          updateTransportButton();
+        }
+      }
+
+      // =========================================================================
+      // 5. OFFLINE 4-BAR WAV EXPORT (OfflineAudioContext)
+      // =========================================================================
+      async function exportWavLoop() {
+        showToast('Rendering 4-bar Smooth Jazz Warp loop...');
+        try {
+          const sampleRate = 44100;
+          let totalTime = 0.05;
+          const scheduleEvents = [];
+          for (let bar = 0; bar < 4; bar++) {
+            for (let step = 0; step < 16; step++) {
+              const bpm = computeLiveBpm(state.bpm, bar, step);
+              const stepDur = 60 / bpm / 4;
+              scheduleEvents.push({ bar, step, time: totalTime, stepDur });
+              totalTime += stepDur;
+            }
+          }
+          const offlineCtx = new OfflineAudioContext(2, Math.ceil((totalTime + 0.8) * sampleRate), sampleRate);
+          const nodes = buildAudioGraph(offlineCtx);
+          scheduleEvents.forEach(ev => {
+            scheduleStepAt(offlineCtx, nodes, ev.step, ev.bar, ev.time, ev.stepDur, false);
+          });
+
+          const rendered = await offlineCtx.startRendering();
+          const wavBlob = audioBufferToWav(rendered);
+          const url = URL.createObjectURL(wavBlob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `phonkify-v6-${state.bpm}bpm.wav`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 4000);
+          showToast('Exported 4-bar WAV loop!');
+        } catch (err) {
+          showToast('WAV export failed: ' + err.message);
+        }
+      }
+
+      function audioBufferToWav(buffer) {
+        const numCh = buffer.numberOfChannels;
+        const length = buffer.length * numCh * 2 + 44;
+        const arr = new ArrayBuffer(length);
+        const view = new DataView(arr);
+        let pos = 0;
+        const writeStr = s => { for (let i = 0; i < s.length; i++) view.setUint8(pos++, s.charCodeAt(i)); };
+        writeStr('RIFF');
+        view.setUint32(pos, length - 8, true); pos += 4;
+        writeStr('WAVE');
+        writeStr('fmt ');
+        view.setUint32(pos, 16, true); pos += 4;
+        view.setUint16(pos, 1, true); pos += 2;
+        view.setUint16(pos, numCh, true); pos += 2;
+        view.setUint32(pos, buffer.sampleRate, true); pos += 4;
+        view.setUint32(pos, buffer.sampleRate * numCh * 2, true); pos += 4;
+        view.setUint16(pos, numCh * 2, true); pos += 2;
+        view.setUint16(pos, 16, true); pos += 2;
+        writeStr('data');
+        view.setUint32(pos, buffer.length * numCh * 2, true); pos += 4;
+
+        const channels = [];
+        for (let c = 0; c < numCh; c++) channels.push(buffer.getChannelData(c));
+        for (let i = 0; i < buffer.length; i++) {
+          for (let c = 0; c < numCh; c++) {
+            const s = Math.max(-1, Math.min(1, channels[c][i]));
+            view.setInt16(pos, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+            pos += 2;
+          }
+        }
+        return new Blob([arr], { type: 'audio/wav' });
+      }
+
+      // =========================================================================
+      // 6. UI RENDERING & INTERACTIONS
+      // =========================================================================
+      const gridRowsEl = document.getElementById('grid-rows');
+      const stepReadoutEl = document.getElementById('step-readout');
+      const barReadoutEl = document.getElementById('bar-readout');
+      const chordBadgeEl = document.getElementById('chord-badge');
+      const warpStepBadgeEl = document.getElementById('warp-step-badge');
+      const bpmDisplayEl = document.getElementById('bpm-display');
+      const bpmLiveSubEl = document.getElementById('bpm-live-sub');
+      const duckMeterEl = document.getElementById('duck-meter');
+      const audioLedEl = document.getElementById('audio-led');
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        document.getElementById('toast-msg').textContent = msg;
+        el.classList.remove('opacity-0', 'translate-y-2');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => {
+          el.classList.add('opacity-0', 'translate-y-2');
+        }, 2200);
+      }
+
+      function renderGrid() {
+        gridRowsEl.innerHTML = '';
+        TRACKS.forEach(track => {
+          const row = document.createElement('div');
+          row.className = 'grid grid-cols-[170px_repeat(16,minmax(0,1fr))] gap-1 items-center';
+
+          // Track header cell
+          const header = document.createElement('div');
+          header.className = 'flex items-center justify-between gap-1.5 bg-studio-bg border border-studio-border rounded-lg px-2 py-1.5';
+          const audible = isTrackAudible(track);
+          header.innerHTML = `
+            <button data-audition="${track.id}" class="flex items-center gap-1.5 text-left min-w-0 flex-1 group" title="Click to audition ${track.name}">
+              <span class="w-2 h-5 rounded-full shrink-0 ${track.bg} ${audible ? 'opacity-100' : 'opacity-30'}"></span>
+              <div class="truncate">
+                <div class="text-[11px] font-semibold text-zinc-100 group-hover:text-white truncate leading-tight">${track.name}</div>
+                <div class="text-[9px] font-mono text-zinc-500 leading-tight">${track.tag}</div>
+              </div>
+            </button>
+            <div class="flex items-center gap-1 shrink-0">
+              <button data-mute="${track.id}" class="w-5 h-5 rounded text-[10px] font-mono font-bold border transition ${track.muted ? 'bg-red-500/25 border-red-500 text-red-300' : 'bg-studio-card border-studio-border text-zinc-400 hover:text-white'}" title="Mute">M</button>
+              <button data-solo="${track.id}" class="w-5 h-5 rounded text-[10px] font-mono font-bold border transition ${track.solo ? 'bg-amber-500/25 border-amber-400 text-amber-300' : 'bg-studio-card border-studio-border text-zinc-400 hover:text-white'}" title="Solo">S</button>
+            </div>
+          `;
+          row.appendChild(header);
+
+          // 16 step buttons
+          for (let s = 0; s < 16; s++) {
+            const active = state.grid[track.id][s] === 1;
+            const isBeatGroup = Math.floor(s / 4) % 2 === 0;
+            const btn = document.createElement('button');
+            btn.dataset.track = track.id;
+            btn.dataset.step = String(s);
+            btn.setAttribute('aria-label', `${track.name} step ${s + 1}`);
+            btn.className = [
+              'step-pad h-9 rounded-lg border relative overflow-hidden',
+              active
+                ? 'border-white/25'
+                : (isBeatGroup ? 'bg-studio-bg border-studio-border hover:border-zinc-500' : 'bg-[#151520] border-studio-border hover:border-zinc-500'),
+              state.currentStep === s ? 'step-current' : ''
+            ].join(' ');
+            if (active) {
+              btn.style.backgroundColor = track.color;
+              btn.style.boxShadow = `0 0 12px ${track.color}55`;
+              btn.style.opacity = audible ? '0.95' : '0.35';
+            }
+            row.appendChild(btn);
+          }
+
+          gridRowsEl.appendChild(row);
+        });
+      }
+
+      // Delegated clicks on sequencer grid
+      gridRowsEl.addEventListener('click', (e) => {
+        const stepBtn = e.target.closest('button[data-step]');
+        if (stepBtn) {
+          const tid = stepBtn.dataset.track;
+          const step = Number(stepBtn.dataset.step);
+          state.grid[tid][step] = state.grid[tid][step] ? 0 : 1;
+          renderGrid();
+          if (state.grid[tid][step]) auditionTrack(tid, step);
+          return;
+        }
+        const muteBtn = e.target.closest('button[data-mute]');
+        if (muteBtn) {
+          const t = TRACKS.find(x => x.id === muteBtn.dataset.mute);
+          if (t) { t.muted = !t.muted; renderGrid(); }
+          return;
+        }
+        const soloBtn = e.target.closest('button[data-solo]');
+        if (soloBtn) {
+          const t = TRACKS.find(x => x.id === soloBtn.dataset.solo);
+          if (t) { t.solo = !t.solo; renderGrid(); }
+          return;
+        }
+        const audBtn = e.target.closest('button[data-audition]');
+        if (audBtn) {
+          auditionTrack(audBtn.dataset.audition, 0);
+        }
+      });
+
+      function auditionTrack(trackId, step = 0) {
+        ensureAudio();
+        syncAudioParams();
+        const t = TRACKS.find(x => x.id === trackId);
+        if (!t) return;
+        const nodes = { drumDryBus, jazzPreBus, jazzDuckGain, noiseBuffer };
+        const now = audioCtx.currentTime + 0.01;
+        if (trackId === 'kick') triggerKick(audioCtx, nodes, now, t.vol, true);
+        else if (trackId === 'cowbell') triggerCowbell(audioCtx, nodes, now, step, t.vol);
+        else if (trackId === 'snare') triggerSnare(audioCtx, nodes, now, t.vol);
+        else if (trackId === 'hat') triggerHat(audioCtx, nodes, now, step, t.vol);
+        else if (trackId === 'rhodes') triggerRhodes(audioCtx, nodes, now, state.barIndex, step, t.vol);
+        else if (trackId === 'sax') triggerSax(audioCtx, nodes, now, step, t.vol);
+      }
+
+      function updatePlayheadUI(step, bar, liveBpm) {
+        const allPads = gridRowsEl.querySelectorAll('button[data-step]');
+        allPads.forEach(p => {
+          p.classList.toggle('step-current', Number(p.dataset.step) === step);
+        });
+        stepReadoutEl.textContent = step >= 0 ? String(step + 1).padStart(2, '0') : '--';
+        barReadoutEl.textContent = String(bar + 1);
+        const bank = CHORD_BANKS[state.voicing] || CHORD_BANKS.neoSoul;
+        chordBadgeEl.textContent = `Chord: ${bank[bar % bank.length].name}`;
+        if (state.warpStepPattern === 'off') {
+          warpStepBadgeEl.textContent = 'Warp: Static';
+        } else {
+          const offset = step >= 0 ? getWarpStepOffset(step) : 0;
+          warpStepBadgeEl.textContent = `Warp: ${offset >= 0 ? '+' : ''}${offset}st`;
+        }
+        bpmDisplayEl.textContent = String(liveBpm);
+        bpmLiveSubEl.textContent = state.tempoCurve === 'flat' ? 'BPM' : `LIVE (${state.bpm})`;
+      }
+
+      function updateTransportButton() {
+        const btn = document.getElementById('btn-play');
+        const label = document.getElementById('label-play');
+        if (state.isPlaying) {
+          btn.classList.remove('bg-purple-600', 'hover:bg-purple-500');
+          btn.classList.add('bg-pink-600', 'hover:bg-pink-500');
+          label.textContent = 'Stop';
+          audioLedEl.classList.remove('bg-zinc-600');
+          audioLedEl.classList.add('bg-emerald-400', 'shadow-[0_0_8px_#34d399]');
+        } else {
+          btn.classList.remove('bg-pink-600', 'hover:bg-pink-500');
+          btn.classList.add('bg-purple-600', 'hover:bg-purple-500');
+          label.textContent = 'Play';
+          audioLedEl.classList.remove('bg-emerald-400', 'shadow-[0_0_8px_#34d399]');
+          audioLedEl.classList.add('bg-zinc-600');
+        }
+      }
+
+      // =========================================================================
+      // 7. XY PAD & REAL-TIME MACRO CONTROLS
+      // =========================================================================
+      const xyPad = document.getElementById('xy-pad');
+      const xyPuck = document.getElementById('xy-puck');
+      const xyLineX = document.getElementById('xy-line-x');
+      const xyLineY = document.getElementById('xy-line-y');
+      const swingSlider = document.getElementById('macro-swing');
+      const krushSlider = document.getElementById('macro-krush');
+      const swingValEl = document.getElementById('swing-val');
+      const krushValEl = document.getElementById('krush-val');
+
+      function updateMacrosUI() {
+        swingSlider.value = state.swing;
+        krushSlider.value = state.krush;
+        swingValEl.textContent = `${state.swing}%`;
+        krushValEl.textContent = `${state.krush}%`;
+        const xPct = state.swing;
+        const yPct = 100 - state.krush;
+        xyPuck.style.left = `${xPct}%`;
+        xyPuck.style.top = `${yPct}%`;
+        xyLineX.style.left = `${xPct}%`;
+        xyLineY.style.top = `${yPct}%`;
+        syncAudioParams();
+      }
+
+      let xyDragging = false;
+      function handleXYPointer(e) {
+        const rect = xyPad.getBoundingClientRect();
+        const x = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+        const y = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+        state.swing = Math.round(x * 100);
+        state.krush = Math.round((1 - y) * 100);
+        updateMacrosUI();
+      }
+
+      xyPad.addEventListener('pointerdown', (e) => {
+        xyDragging = true;
+        xyPad.setPointerCapture(e.pointerId);
+        handleXYPointer(e);
+      });
+      xyPad.addEventListener('pointermove', (e) => {
+        if (xyDragging) handleXYPointer(e);
+      });
+      xyPad.addEventListener('pointerup', () => { xyDragging = false; });
+      xyPad.addEventListener('pointercancel', () => { xyDragging = false; });
+
+      swingSlider.addEventListener('input', () => {
+        state.swing = Number(swingSlider.value);
+        updateMacrosUI();
+      });
+      krushSlider.addEventListener('input', () => {
+        state.krush = Number(krushSlider.value);
+        updateMacrosUI();
+      });
+
+      document.getElementById('btn-reset-macros').addEventListener('click', () => {
+        state.swing = 58;
+        state.krush = 42;
+        updateMacrosUI();
+        showToast('Macros reset to Smooth Jazz Warp defaults');
+      });
+
+      // =========================================================================
+      // 8. PIPELINE RACK, PRESETS & TRANSPORT LISTENERS
+      // =========================================================================
+      function applyPreset(key) {
+        const p = PRESETS[key];
+        if (!p) return;
+        state.bpm = p.bpm;
+        state.liveBpm = p.bpm;
+        state.swing = p.swing;
+        state.krush = p.krush;
+        state.pitch = p.pitch;
+        state.flutter = p.flutter;
+        state.bits = p.bits;
+        state.tone = p.tone;
+        state.duckDepth = p.duckDepth;
+        state.duckRel = p.duckRel;
+        state.delay = p.delay;
+        state.reverb = p.reverb;
+        state.chopMode = p.chopMode;
+        state.voicing = p.voicing;
+        state.tempoCurve = p.tempoCurve;
+        state.warpStepPattern = p.warpStepPattern || 'off';
+        state.warpStepGlide = typeof p.warpStepGlide === 'number' ? p.warpStepGlide : 40;
+        state.grid = cloneGrid(p.grid);
+
+        // Sync all controls
+        bpmDisplayEl.textContent = String(state.bpm);
+        document.getElementById('tempo-curve').value = state.tempoCurve;
+        document.getElementById('chop-mode').value = state.chopMode;
+        document.getElementById('warp-step-pattern').value = state.warpStepPattern;
+        document.getElementById('ctrl-warp-glide').value = state.warpStepGlide;
+        document.getElementById('warp-glide-val').textContent = `${state.warpStepGlide}%`;
+        document.getElementById('jazz-voicing').value = state.voicing;
+        document.getElementById('ctrl-pitch').value = state.pitch;
+        document.getElementById('pitch-val').textContent = `${state.pitch > 0 ? '+' : ''}${state.pitch} st`;
+        document.getElementById('ctrl-flutter').value = state.flutter;
+        document.getElementById('flutter-val').textContent = `${state.flutter}%`;
+        document.getElementById('ctrl-bits').value = state.bits;
+        document.getElementById('bits-val').textContent = `${state.bits}-bit`;
+        document.getElementById('ctrl-tone').value = state.tone;
+        document.getElementById('tone-val').textContent = `${(state.tone / 1000).toFixed(1)} kHz`;
+        document.getElementById('ctrl-duck-depth').value = state.duckDepth;
+        document.getElementById('duck-depth-val').textContent = `${state.duckDepth}%`;
+        document.getElementById('ctrl-duck-rel').value = state.duckRel;
+        document.getElementById('duck-rel-val').textContent = `${state.duckRel} ms`;
+        document.getElementById('ctrl-delay').value = state.delay;
+        document.getElementById('delay-val').textContent = `${state.delay}%`;
+        document.getElementById('ctrl-reverb').value = state.reverb;
+        document.getElementById('reverb-val').textContent = `${state.reverb}%`;
+
+        updateMacrosUI();
+        updatePlayheadUI(state.currentStep, state.barIndex, state.bpm);
+        renderGrid();
+        showToast(`Loaded preset: ${p.label}`);
+      }
+
+      document.getElementById('btn-play').addEventListener('click', togglePlay);
+      document.getElementById('btn-export').addEventListener('click', exportWavLoop);
+      document.getElementById('preset-select').addEventListener('change', (e) => applyPreset(e.target.value));
+
+      document.getElementById('btn-bpm-down').addEventListener('click', () => {
+        state.bpm = Math.max(85, state.bpm - 2);
+        state.liveBpm = state.bpm;
+        bpmDisplayEl.textContent = String(state.bpm);
+        syncAudioParams();
+      });
+      document.getElementById('btn-bpm-up').addEventListener('click', () => {
+        state.bpm = Math.min(190, state.bpm + 2);
+        state.liveBpm = state.bpm;
+        bpmDisplayEl.textContent = String(state.bpm);
+        syncAudioParams();
+      });
+
+      document.getElementById('tempo-curve').addEventListener('change', (e) => {
+        state.tempoCurve = e.target.value;
+        bpmLiveSubEl.textContent = state.tempoCurve === 'flat' ? 'BPM' : `LIVE (${state.bpm})`;
+      });
+
+      document.getElementById('master-vol').addEventListener('input', (e) => {
+        state.masterVol = Number(e.target.value);
+        document.getElementById('master-vol-val').textContent = `${state.masterVol}%`;
+        syncAudioParams();
+      });
+
+      // Quick Pitch Warp buttons
+      document.querySelectorAll('.pitch-quick').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.pitch = Number(btn.dataset.pitch);
+          document.getElementById('ctrl-pitch').value = state.pitch;
+          document.getElementById('pitch-val').textContent = `${state.pitch > 0 ? '+' : ''}${state.pitch} st`;
+          showToast(`Jazz Pitch Warp set to ${state.pitch > 0 ? '+' : ''}${state.pitch} semitones`);
+        });
+      });
+
+      // Rack controls
+      document.getElementById('warp-step-pattern').addEventListener('change', (e) => {
+        state.warpStepPattern = e.target.value;
+        updatePlayheadUI(state.currentStep, state.barIndex, state.liveBpm);
+        showToast(`Warp Step Pattern: ${e.target.options[e.target.selectedIndex].text}`);
+      });
+      document.getElementById('ctrl-warp-glide').addEventListener('input', (e) => {
+        state.warpStepGlide = Number(e.target.value);
+        document.getElementById('warp-glide-val').textContent = `${state.warpStepGlide}%`;
+      });
+      document.getElementById('chop-mode').addEventListener('change', (e) => { state.chopMode = e.target.value; });
+      document.getElementById('jazz-voicing').addEventListener('change', (e) => {
+        state.voicing = e.target.value;
+        const labels = { neoSoul: 'Maj7/Min9', darkNoir: 'Min11 Noir', bossaPhonk: 'Bossa Alt' };
+        document.getElementById('voicing-label').textContent = labels[state.voicing] || 'Jazz';
+        updatePlayheadUI(state.currentStep, state.barIndex, state.liveBpm);
+      });
+      document.getElementById('ctrl-pitch').addEventListener('input', (e) => {
+        state.pitch = Number(e.target.value);
+        document.getElementById('pitch-val').textContent = `${state.pitch > 0 ? '+' : ''}${state.pitch} st`;
+      });
+      document.getElementById('ctrl-flutter').addEventListener('input', (e) => {
+        state.flutter = Number(e.target.value);
+        document.getElementById('flutter-val').textContent = `${state.flutter}%`;
+      });
+      document.getElementById('ctrl-bits').addEventListener('input', (e) => {
+        state.bits = Number(e.target.value);
+        document.getElementById('bits-val').textContent = `${state.bits}-bit`;
+        syncAudioParams();
+      });
+      document.getElementById('ctrl-tone').addEventListener('input', (e) => {
+        state.tone = Number(e.target.value);
+        document.getElementById('tone-val').textContent = `${(state.tone / 1000).toFixed(1)} kHz`;
+        syncAudioParams();
+      });
+      document.getElementById('ctrl-duck-depth').addEventListener('input', (e) => {
+        state.duckDepth = Number(e.target.value);
+        document.getElementById('duck-depth-val').textContent = `${state.duckDepth}%`;
+      });
+      document.getElementById('ctrl-duck-rel').addEventListener('input', (e) => {
+        state.duckRel = Number(e.target.value);
+        document.getElementById('duck-rel-val').textContent = `${state.duckRel} ms`;
+      });
+      document.getElementById('ctrl-delay').addEventListener('input', (e) => {
+        state.delay = Number(e.target.value);
+        document.getElementById('delay-val').textContent = `${state.delay}%`;
+        syncAudioParams();
+      });
+      document.getElementById('ctrl-reverb').addEventListener('input', (e) => {
+        state.reverb = Number(e.target.value);
+        document.getElementById('reverb-val').textContent = `${state.reverb}%`;
+        syncAudioParams();
+      });
+
+      // Shuffle Jazz Chops & Clear Grid
+      document.getElementById('btn-randomize-jazz').addEventListener('click', () => {
+        for (let s = 0; s < 16; s++) {
+          state.grid.rhodes[s] = (s === 0 || Math.random() < 0.22) ? 1 : 0;
+          state.grid.sax[s] = Math.random() < 0.28 ? 1 : 0;
+          state.grid.cowbell[s] = (s % 4 === 0 || Math.random() < 0.35) ? 1 : 0;
+        }
+        renderGrid();
+        showToast('Shuffled Rhodes, Sax & Cowbell chops');
+      });
+
+      document.getElementById('btn-clear-grid').addEventListener('click', () => {
+        TRACKS.forEach(t => { state.grid[t.id] = new Array(16).fill(0); });
+        renderGrid();
+        showToast('Cleared all Song Maker tracks');
+      });
+
+      // Collapsible 5-Step Pipeline Drawer (Progressive Disclosure)
+      const rackBtn = document.getElementById('btn-toggle-rack');
+      const rackDrawer = document.getElementById('rack-drawer');
+      const rackChevron = document.getElementById('rack-chevron');
+      const rackStatus = document.getElementById('rack-status-label');
+      rackBtn.addEventListener('click', () => {
+        state.rackOpen = !state.rackOpen;
+        rackDrawer.classList.toggle('hidden', !state.rackOpen);
+        rackChevron.classList.toggle('rotate-180', state.rackOpen);
+        rackStatus.textContent = state.rackOpen ? 'Expanded' : 'Collapsed';
+        rackBtn.setAttribute('aria-expanded', String(state.rackOpen));
+      });
+
+      // Visualizer Mode Buttons
+      const vizWaveBtn = document.getElementById('viz-mode-wave');
+      const vizSpecBtn = document.getElementById('viz-mode-spec');
+      vizWaveBtn.addEventListener('click', () => {
+        state.vizMode = 'wave';
+        vizWaveBtn.className = 'px-2 py-0.5 rounded-md bg-purple-600/30 text-purple-200 font-medium';
+        vizSpecBtn.className = 'px-2 py-0.5 rounded-md text-zinc-400 hover:text-zinc-200 font-medium';
+      });
+      vizSpecBtn.addEventListener('click', () => {
+        state.vizMode = 'spec';
+        vizSpecBtn.className = 'px-2 py-0.5 rounded-md bg-purple-600/30 text-purple-200 font-medium';
+        vizWaveBtn.className = 'px-2 py-0.5 rounded-md text-zinc-400 hover:text-zinc-200 font-medium';
+      });
+
+      // Keyboard shortcut: Space to Play/Stop
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'Space' && !['INPUT', 'SELECT', 'TEXTAREA', 'BUTTON'].includes(document.activeElement.tagName)) {
+          e.preventDefault();
+          togglePlay();
+        }
+      });
+
+      // =========================================================================
+      // 9. 60FPS CANVAS VISUALIZER
+      // =========================================================================
+      const canvas = document.getElementById('visualizer-canvas');
+      const ctx2d = canvas.getContext('2d');
+      let rafId = null;
+
+      function resizeCanvas() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const rect = canvas.getBoundingClientRect();
+        canvas.width = Math.max(300, Math.floor(rect.width * dpr));
+        canvas.height = Math.max(100, Math.floor(rect.height * dpr));
+        ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function drawVisualizer() {
+        const rect = canvas.getBoundingClientRect();
+        const w = rect.width;
+        const h = rect.height;
+
+        ctx2d.fillStyle = '#09090d';
+        ctx2d.fillRect(0, 0, w, h);
+
+        // Subtle grid line
+        ctx2d.strokeStyle = 'rgba(255,255,255,0.05)';
+        ctx2d.lineWidth = 1;
+        ctx2d.beginPath();
+        ctx2d.moveTo(0, h / 2);
+        ctx2d.lineTo(w, h / 2);
+        ctx2d.stroke();
+
+        // Decay sidechain meter smoothly
+        duckMeterValue = Math.max(0, duckMeterValue * 0.88);
+        duckMeterEl.style.width = `${Math.round(duckMeterValue)}%`;
+
+        if (masterAnalyser && state.isPlaying) {
+          if (state.vizMode === 'wave') {
+            const buf = new Uint8Array(masterAnalyser.fftSize);
+            masterAnalyser.getByteTimeDomainData(buf);
+            const grad = ctx2d.createLinearGradient(0, 0, w, 0);
+            grad.addColorStop(0, '#f59e0b');
+            grad.addColorStop(0.5, '#a855f7');
+            grad.addColorStop(1, '#ec4899');
+            ctx2d.strokeStyle = grad;
+            ctx2d.lineWidth = 2.2;
+            ctx2d.beginPath();
+            const slice = w / buf.length;
+            for (let i = 0; i < buf.length; i++) {
+              const v = buf[i] / 128.0;
+              const y = (v * h) / 2;
+              if (i === 0) ctx2d.moveTo(0, y);
+              else ctx2d.lineTo(i * slice, y);
+            }
+            ctx2d.stroke();
+          } else {
+            const bins = new Uint8Array(masterAnalyser.frequencyBinCount);
+            masterAnalyser.getByteFrequencyData(bins);
+            const barCount = 48;
+            const step = Math.floor(bins.length / barCount);
+            const barW = (w - 16) / barCount;
+            for (let i = 0; i < barCount; i++) {
+              const val = bins[i * step] / 255;
+              const barH = Math.max(2, val * (h - 22));
+              const hue = 35 + (i / barCount) * 285;
+              ctx2d.fillStyle = `hsla(${hue}, 88%, 62%, 0.88)`;
+              ctx2d.fillRect(8 + i * barW, h - 18 - barH, Math.max(2, barW - 3), barH);
+            }
+          }
+        } else {
+          // Idle ambient jazz wave preview
+          const t = performance.now() * 0.002;
+          ctx2d.strokeStyle = 'rgba(168, 85, 247, 0.35)';
+          ctx2d.lineWidth = 1.5;
+          ctx2d.beginPath();
+          for (let x = 0; x < w; x += 4) {
+            const y = h / 2 + Math.sin(x * 0.025 + t) * 8 * Math.sin(x * 0.008 - t * 0.6);
+            if (x === 0) ctx2d.moveTo(x, y);
+            else ctx2d.lineTo(x, y);
+          }
+          ctx2d.stroke();
+        }
+
+        rafId = requestAnimationFrame(drawVisualizer);
+      }
+
+      // Initialize
+      window.addEventListener('resize', resizeCanvas);
+      window.addEventListener('load', () => {
+        if (window.lucide) window.lucide.createIcons();
+        applyPreset('epleWarpStep');
+        resizeCanvas();
+        if (rafId) cancelAnimationFrame(rafId);
+        rafId = requestAnimationFrame(drawVisualizer);
+      });
+    })();
+  </script>
+</body>
+</html>
