@@ -26,7 +26,10 @@ Run `npm start` and open <http://localhost:5173>. Check before each release:
 
 1. The page loads with the demo clip, its waveform, slice markers and a pattern; no console errors.
 2. **Play** starts audio; the playhead moves and the playing slice highlights on the waveform.
-3. **Phonk ↔ Funk** switches while playing; the grid row labels name the current voices.
+3. **Phonk ↔ Funk ↔ Polka** (buttons and <kbd>2</kbd>–<kbd>4</kbd>) switch while playing; the
+   grid row labels name the current voices, and long labels end in … with the full name on
+   hover. Polka bounces: tuba and an 808 boom on 1, accordion on 2, tuba on 3, accordion on 4
+   and its and; it mostly draws accordion and tuba, and its beat codes start with K.
 4. With the **intro** ticked, Play gives: the clip, one loud hit, the clip again, the beat
    creeping in muffled halfway through it, then the full drop two bars later. The status shows
    the intro while it runs. Stop during the intro silences it at once, and the next Play is not

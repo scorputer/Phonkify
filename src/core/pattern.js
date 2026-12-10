@@ -129,21 +129,24 @@ export function generateDrums(style, rng) {
 }
 
 /**
- * 808 bass: a note on every kick, following a bar-by-bar progression.
+ * Bass: a note on every kick, following a bar-by-bar progression. A style's
+ * `bassStepDegrees` moves notes at given steps of the bar off the root (Polka
+ * plays the fifth on beat 3), and `glideChance` sets how often notes slide.
  * @param {ReturnType<typeof getStyle>} style
  * @param {number[]} kick
  * @param {() => number} rng
+ * @param {number[]} [progression] - Bass scale degrees per bar; drawn when omitted.
  * @returns {(BassEvent | null)[]}
  */
-export function generateBass(style, kick, rng) {
-  const progression = pick(rng, style.progressions);
+export function generateBass(style, kick, rng, progression = pick(rng, style.progressions)) {
+  const offsets = style.bassStepDegrees ?? {};
   return kick.map((hit, step) => {
     if (!hit) return null;
     const bar = Math.floor(step / STEPS_PER_BAR);
-    const degree = progression[bar % progression.length];
+    const degree = progression[bar % progression.length] + (offsets[step % STEPS_PER_BAR] ?? 0);
     return {
       note: BASS_ROOT_MIDI + scaleDegree(style.scale, degree),
-      glide: chance(rng, 0.3),
+      glide: chance(rng, style.glideChance ?? 0.3),
     };
   });
 }
@@ -191,14 +194,48 @@ export function generateOffbeat(style, rng) {
   return out;
 }
 
+/** Steps of the bar where the Polka accordion plays: beats 2 and 4, and the and of 4. */
+export const OOMPAH_STEPS = Object.freeze([4, 12, 14]);
+
 /**
- * Pick the melody rhythm for a style.
+ * Oom-pah accordion (Polka): chord "pahs" on beats 2 and 4 from the bar's
+ * chord (root, third or fifth), then a pickup on the and of 4 that leads
+ * into the next bar.
+ * @param {ReturnType<typeof getStyle>} style
+ * @param {number[]} progression - Scale degrees per bar, shared with the bass.
+ * @param {() => number} rng
+ * @returns {(number | null)[]}
+ */
+export function generateOompah(style, progression, rng) {
+  const out = emptyLane(null);
+  for (let bar = 0; bar < BARS; bar++) {
+    const chord = progression[bar % progression.length];
+    const next = progression[(bar + 1) % progression.length];
+    const [two, four, pickup] = OOMPAH_STEPS.map((s) => bar * STEPS_PER_BAR + s);
+    out[two] = MELODY_ROOT_MIDI + scaleDegree(style.scale, chord + pick(rng, [0, 2, 4]));
+    out[four] = MELODY_ROOT_MIDI + scaleDegree(style.scale, chord + pick(rng, [0, 2, 4]));
+    // A step above or below the next bar's root, or the next root itself.
+    out[pickup] = MELODY_ROOT_MIDI + scaleDegree(style.scale, next + pick(rng, [-1, 1, 2, 0]));
+  }
+  return out;
+}
+
+/**
+ * Pick the melody rhythm for a style from its `melodyPatterns` weights.
+ * Uses exactly one random draw, so existing seeds keep their patterns.
  * @param {ReturnType<typeof getStyle>} style
  * @param {() => number} rng
- * @returns {'motif' | 'offbeat'}
+ * @returns {'motif' | 'offbeat' | 'oompah'}
  */
 export function pickMelodyPattern(style, rng) {
-  return rng() < style.melodyPatterns.motif ? 'motif' : 'offbeat';
+  const entries = Object.entries(style.melodyPatterns);
+  const total = entries.reduce((sum, [, w]) => sum + w, 0);
+  let r = rng() * total;
+  for (const [id, weight] of entries) {
+    if (r < weight) return /** @type {any} */ (id);
+    r -= weight;
+  }
+  return /** @type {any} */ (entries.at(-1)[0]);
 }
 
 /**
@@ -423,13 +460,20 @@ export function generateSong({
   const voices = pickVoices(style.id, createRng((seed ^ VOICE_SEED_SALT) >>> 0), lockedVoices);
   const drums = generateDrums(style, rng);
   const melodyPattern = pickMelodyPattern(style, rng);
-  const melody =
-    melodyPattern === 'motif' ? generateMotif(style, rng) : generateOffbeat(style, rng);
+  let melody;
+  let progression;
+  if (melodyPattern === 'oompah') {
+    // The accordion follows the bass's chords, so draw them first.
+    progression = pick(rng, style.progressions);
+    melody = generateOompah(style, progression, rng);
+  } else {
+    melody = melodyPattern === 'motif' ? generateMotif(style, rng) : generateOffbeat(style, rng);
+  }
   const layerInterval = chooseLayerInterval(seed, voices, fixedInterval);
   const built = {
     ...emptyLanes(),
     ...drums,
-    bass: generateBass(style, drums.kick, rng),
+    bass: generateBass(style, drums.kick, rng, progression),
     melody,
     layer: voices.layer === 'none' ? emptyLane(null) : generateLayer(melody, style, layerInterval),
     chop: generateChops(style, sliceCount, rng),
@@ -446,6 +490,7 @@ export function generateSong({
     swing: style.swing,
     steps: SONG_STEPS,
     original: false,
+    boomOnOne: Boolean(style.boomOnOne),
     sliceCount,
     sections: [...SECTIONS],
     voices,

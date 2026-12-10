@@ -672,7 +672,7 @@ function bindEvents() {
       togglePlay();
     } else if (e.key === 'r' || e.key === 'R') {
       remix();
-    } else if (['1', '2', '3'].includes(e.key)) {
+    } else if (['1', '2', '3', '4'].includes(e.key)) {
       setStyle(STYLE_IDS[Number(e.key) - 1]);
     }
   });

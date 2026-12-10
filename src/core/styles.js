@@ -1,11 +1,11 @@
 /**
- * Style definitions for the three meme formats: Original, Phonk and Funk.
+ * Style definitions for the meme formats: Original, Phonk, Funk and Polka.
  *
  * Drum patterns are one bar of 16 sixteenth-note steps (1 = hit, 0 = rest).
  */
-import { MINOR_SCALE, PHRYGIAN_DOMINANT } from './music.js';
+import { HARMONIC_MINOR, MINOR_SCALE, PHRYGIAN_DOMINANT } from './music.js';
 
-/** @typedef {'original' | 'phonk' | 'funk'} StyleId */
+/** @typedef {'original' | 'phonk' | 'funk' | 'polka'} StyleId */
 
 export const STEPS_PER_BAR = 16;
 export const BARS = 4;
@@ -87,6 +87,44 @@ export const STYLES = Object.freeze({
     chopDensity: 0.7,
     chopPitches: [0, 0, 12, 5, 7, -12, 3],
     stutterChance: 0.45,
+    reverseChance: 0.1,
+  }),
+  polka: Object.freeze({
+    id: 'polka',
+    label: 'Polka',
+    description:
+      'Polka phonk: tuba oom on 1 and 3, accordion pah on 2 and 4 with a pickup, 808 boom on the 1.',
+    bpmRange: [125, 140],
+    swing: 0,
+    scale: HARMONIC_MINOR,
+    // i-iv-V-i and friends; the raised 7th makes the V pull home.
+    progressions: [
+      [0, 3, 4, 0],
+      [0, 0, 3, 4],
+      [0, 4, 0, 4],
+    ],
+    // The "oom": kick and tuba on beats 1 and 3.
+    kickPatterns: [[1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0]],
+    // The tuba plays the bar's root on 1 and its fifth on 3 (scale steps).
+    bassStepDegrees: Object.freeze({ 8: 4 }),
+    // Tuba notes are short "oom"s; no slides.
+    glideChance: 0,
+    // A blown-out 808 boom joins the kick on beat 1 of each bar.
+    boomOnOne: true,
+    snarePatterns: [
+      [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0],
+      [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0],
+    ],
+    hatPatterns: [
+      [0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0],
+      [1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0],
+    ],
+    // The "pah": accordion chords on 2 and 4 and a pickup on the and of 4.
+    melodyPatterns: { oompah: 1 },
+    chopSteps: [0, 4, 8, 12, 14],
+    chopDensity: 0.6,
+    chopPitches: [0, 0, 12, -12, 7, 5],
+    stutterChance: 0.3,
     reverseChance: 0.1,
   }),
 });

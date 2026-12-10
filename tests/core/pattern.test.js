@@ -29,12 +29,12 @@ import {
 import { VOICES, DEFAULT_VOICES } from '../../src/core/voices.js';
 
 describe('styles', () => {
-  it('exposes the three meme formats', () => {
-    expect(STYLE_IDS).toEqual(['original', 'phonk', 'funk']);
+  it('exposes the four meme formats, in button order', () => {
+    expect(STYLE_IDS).toEqual(['original', 'phonk', 'funk', 'polka']);
   });
 
   it('has 16-step patterns everywhere', () => {
-    for (const id of ['phonk', 'funk']) {
+    for (const id of ['phonk', 'funk', 'polka']) {
       const s = STYLES[id];
       for (const p of [...s.kickPatterns, ...s.snarePatterns, ...s.hatPatterns]) {
         expect(p).toHaveLength(STEPS_PER_BAR);
@@ -44,7 +44,7 @@ describe('styles', () => {
   });
 
   it('getStyle throws on unknown ids', () => {
-    expect(() => getStyle('polka')).toThrow(RangeError);
+    expect(() => getStyle('polkadot')).toThrow(RangeError);
   });
 });
 

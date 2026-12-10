@@ -41,6 +41,15 @@ describe('renderGrid', () => {
     expect(kick.getAttribute('aria-label')).toBe(`${kickLabel} step 1`);
   });
 
+  it('gives every row label a tooltip with the full text', () => {
+    const el = document.createElement('div');
+    const polka = generateSong({ style: 'polka', sliceCount: 4, seed: 3 });
+    renderGrid(el, polka, () => {});
+    const labels = [...el.querySelectorAll('.grid-label')];
+    for (const label of labels) expect(label.title).toBe(label.textContent);
+    expect(labels.some((l) => l.title.endsWith('+ 808 boom'))).toBe(true);
+  });
+
   it('locks the percussion row when percussion is off', () => {
     const el = document.createElement('div');
     renderGrid(el, { ...song, voices: { ...song.voices, perc: 'none' } }, () => {});

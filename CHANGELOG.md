@@ -6,6 +6,20 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [7.6.0] - 2026-12-10
+
+### Added
+
+- **Polka** style (button and <kbd>4</kbd>): tuba "oom" on beats 1 and 3 (root, then fifth),
+  accordion "pah" chords on 2 and 4 with a pickup on the and of 4, and a blown-out 808 boom
+  under the tuba on the 1, in harmonic minor. It draws accordion and tuba most of the time.
+  Its beat codes start with `K`; Phonk and Funk codes are unchanged.
+
+### Fixed
+
+- Long grid row labels (such as "Accordion (fifth above)") spilled over the first cells of
+  their row. They now end in an ellipsis, with the full label on hover.
+
 ## [7.5.0] - 2026-12-10
 
 ### Added
@@ -153,7 +167,8 @@ main instrument.
 
 - "Studio Smooth Jazz Warp" single-file prototype (see `legacy/`).
 
-[Unreleased]: https://github.com/scorputer/Phonkify/compare/v7.5.0...HEAD
+[Unreleased]: https://github.com/scorputer/Phonkify/compare/v7.6.0...HEAD
+[7.6.0]: https://github.com/scorputer/Phonkify/compare/v7.5.0...v7.6.0
 [7.5.0]: https://github.com/scorputer/Phonkify/compare/v7.4.0...v7.5.0
 [7.4.0]: https://github.com/scorputer/Phonkify/compare/v7.3.0...v7.4.0
 [7.3.0]: https://github.com/scorputer/Phonkify/compare/v7.2.0...v7.3.0

@@ -3,9 +3,10 @@
  */
 import { sixteenthDuration, swingOffset } from '../core/music.js';
 import { stepsUntilNextBass } from '../core/pattern.js';
+import { BASS_ROOT_MIDI } from '../core/styles.js';
 import { duckAt, muffleBeat, openBeat, DEFAULT_MIX } from './graph.js';
 import { creepSong } from '../core/intro.js';
-import { playKick, playSnare, playHat } from './instruments.js';
+import { playKick, playSnare, playHat, play808 } from './instruments.js';
 import { playMelody, playBass, playPerc } from './voices.js';
 import { playChop, playWhole } from './sampler.js';
 import { scheduleIntro } from './intro.js';
@@ -24,6 +25,25 @@ export function chopSpanSteps(chops, step) {
     if (chops[(step + i) % chops.length]) return i;
   }
   return MAX_CHOP_STEPS;
+}
+
+/** Longest an 808 boom (Polka) rings, in steps: it clears before the pah on beat 2. */
+export const MAX_BOOM_STEPS = 3;
+
+/** 808 boom level; it shares the bass clipper with the tuba. */
+export const BOOM_VOL = 1;
+
+/**
+ * Note of the 808 boom at `step`: the bass note there, else the last one
+ * before it, else the bass root.
+ * @param {(import('../core/pattern.js').BassEvent | null)[]} bass
+ * @param {number} step
+ * @param {number} fallback
+ * @returns {number}
+ */
+export function boomNote(bass, step, fallback) {
+  for (let i = step; i >= 0; i--) if (bass[i]) return bass[i].note;
+  return fallback;
 }
 
 /** Melody note level. */
@@ -68,6 +88,15 @@ export function scheduleStep(ctx, g, song, step, time, res, mix) {
   if (lanes.kick[step]) {
     playKick(ctx, g.drumBus, t, 0.9);
     duckAt(g, t, mix.duck);
+    // Polka: a blown-out 808 boom under the tuba on beat 1 of each bar.
+    if (song.boomOnOne && step % 16 === 0) {
+      const span = Math.min(MAX_BOOM_STEPS, stepsUntilNextBass(lanes.kick, step));
+      play808(ctx, g.bassBus, t, {
+        note: boomNote(lanes.bass, step, BASS_ROOT_MIDI),
+        duration: span * stepDur,
+        vol: BOOM_VOL,
+      });
+    }
   }
   const bass = lanes.bass[step];
   if (bass) {

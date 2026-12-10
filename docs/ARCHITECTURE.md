@@ -42,10 +42,19 @@ A song is 4 bars × 16 sixteenth-note steps. Each lane is an array of 64 entries
 | `chop`   | `{ slice, pitch, reverse, stutter, gain }` or `null` |
 
 The song also records `voices` (`{ melody, bass, perc, layer }` voice ids), `melodyPattern`
-(`'motif'`, a busy repeated 16th-note line, or `'offbeat'`, climbing off-beat stabs) and
+(`'motif'`, a busy repeated 16th-note line, `'offbeat'`, climbing off-beat stabs, or
+`'oompah'`, Polka's accordion on beats 2 and 4 plus a pickup on the and of 4) and
 `layerInterval` (a `LAYER_INTERVALS` id). Fixed intervals (octaves) shift by semitones; thirds
 and fifths move along the style's scale (`transposeInScale` in `src/core/music.js`), so the
 harmony stays in key.
+
+**Polka** is built from the same lanes. Its kick (and so its bass, the tuba) is on beats 1
+and 3; `bassStepDegrees` puts the fifth on beat 3 and `glideChance: 0` keeps the "oom"s
+short. The progression is drawn before the melody so `generateOompah` can voice the
+accordion's chords from it (chord tones on 2 and 4, a pickup near the next bar's root on the
+and of 4). `boomOnOne` makes `scheduleStep` add an 808 under the kick on beat 1 of each bar,
+at the tuba's note, ringing at most three sixteenths so it clears before the "pah". Phonk and
+Funk draw in exactly the same order as before, so their seeds and beat codes are unchanged.
 
 Generation is deterministic: `generateSong({ style, sliceCount, seed })` always returns the same
 song, which is why the seed is shown in the UI. Bars follow `SECTIONS`: **hook** (a one-bar motif
@@ -61,7 +70,7 @@ distorted break sound 1–2 dB denser than a clean one, while staying below the 
 
 ## Voices (`src/core/voices.js`, `src/audio/voices.js`)
 
-`VOICES` lists each lane's voices with a `{ phonk, funk }` weight; percussion voices also carry
+`VOICES` lists each lane's voices with a `{ phonk, funk, polka }` weight; percussion voices also carry
 a one-bar velocity pattern. `pickVoices(style, rng, locked)` makes a weighted draw for every
 lane and then applies locks. It always draws every lane, so a lock never shifts the others, and
 new lanes are appended to `VOICE_LANES` so existing seeds keep their earlier picks.

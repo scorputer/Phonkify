@@ -14,8 +14,9 @@ import { generateSong } from './pattern.js';
 
 export const BEAT_CODE_VERSION = 1;
 
-const STYLE_LETTERS = Object.freeze({ phonk: 'P', funk: 'F' });
-const LETTER_STYLES = Object.freeze({ P: 'phonk', F: 'funk' });
+// Polka is K (polKa): P is taken by Phonk.
+const STYLE_LETTERS = Object.freeze({ phonk: 'P', funk: 'F', polka: 'K' });
+const LETTER_STYLES = Object.freeze({ P: 'phonk', F: 'funk', K: 'polka' });
 
 /** An example code, for hints and error messages. */
 export const BEAT_CODE_EXAMPLE = 'P1-0839031b-140-30271';

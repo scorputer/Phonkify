@@ -8,6 +8,9 @@ export const MINOR_SCALE = Object.freeze([0, 2, 3, 5, 7, 8, 10]);
 /** Phrygian dominant: the "Latin / mariachi" flavoured scale used by Funk mode. */
 export const PHRYGIAN_DOMINANT = Object.freeze([0, 1, 4, 5, 7, 8, 10]);
 
+/** Harmonic minor: dark, with a raised 7th, so its V chord pulls home (Polka mode). */
+export const HARMONIC_MINOR = Object.freeze([0, 2, 3, 5, 7, 8, 11]);
+
 /**
  * Clamp a number into [min, max].
  * @param {number} value

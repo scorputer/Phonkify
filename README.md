@@ -2,16 +2,18 @@
 
 [![CI](https://github.com/scorputer/Phonkify/actions/workflows/ci.yml/badge.svg)](https://github.com/scorputer/Phonkify/actions/workflows/ci.yml)
 
-Turn any short recording into the **Original vs Phonk vs Funk** meme format, right in the browser.
+Turn any short recording into the **Original vs Phonk vs Funk** meme format (plus **Polka**),
+right in the browser.
 
 Load a clip (or record one), and Phonkify slices it at each syllable or hit, then rearranges the
 slices over a generated beat:
 
-| Style        | What you get                                                                                                     |
-| ------------ | ---------------------------------------------------------------------------------------------------------------- |
-| **Original** | The clip as recorded, no beat.                                                                                   |
-| **Phonk**    | Drift phonk: busy 16th-note melody, sliding bass, the hook chopped and pitched, a stutter climb in the last bar. |
-| **Funk**     | Brazilian funk: tresillo kick, blown-out bass, off-beat melody stabs, stutter chops.                             |
+| Style        | What you get                                                                                                       |
+| ------------ | ------------------------------------------------------------------------------------------------------------------ |
+| **Original** | The clip as recorded, no beat.                                                                                     |
+| **Phonk**    | Drift phonk: busy 16th-note melody, sliding bass, the hook chopped and pitched, a stutter climb in the last bar.   |
+| **Funk**     | Brazilian funk: tresillo kick, blown-out bass, off-beat melody stabs, stutter chops.                               |
+| **Polka**    | Polka phonk: tuba "oom" on beats 1 and 3, accordion "pah" on 2 and 4 with a pickup, a blown-out 808 boom on the 1. |
 
 Every remix also draws its **instruments** from a pool, so the combinations keep changing:
 
@@ -23,7 +25,7 @@ Every remix also draws its **instruments** from a pool, so the combinations keep
 | Layer      | None, or any melody voice, doubling the melody at an interval                                                            |
 
 The style only _weights_ the draw (Phonk leans to cowbell and 808, Funk to brass, trumpet and
-tuba), and every voice stays possible in both, because the edits that go viral mix genres freely.
+tuba, Polka strongly to accordion and tuba), and every voice stays possible in both, because the edits that go viral mix genres freely.
 
 **Try it:** <https://scorputer.github.io/Phonkify/>
 
@@ -74,12 +76,12 @@ Then open <http://localhost:5173>.
 | Beat code         | The current beat as a short code. **Copy** it to share; paste one and **Load** it.   |
 | Pattern grid      | Click kick, snare, hat or percussion cells to edit. Kick edits add/remove the bass.  |
 
-Keyboard: <kbd>Space</kbd> play/stop, <kbd>R</kbd> remix, <kbd>1</kbd>/<kbd>2</kbd>/<kbd>3</kbd> style.
+Keyboard: <kbd>Space</kbd> play/stop, <kbd>R</kbd> remix, <kbd>1</kbd>–<kbd>4</kbd> style.
 
 ### Sharing a beat
 
-Each Phonk/Funk beat has a **beat code** such as `P1-0839031b-140-30271` (style and code
-version, seed, BPM, then the melody, bass, percussion and layer instruments and the layer
+Each Phonk, Funk or Polka beat has a **beat code** such as `P1-0839031b-140-30271` (style
+letter `P`, `F` or `K` and code version, seed, BPM, then the melody, bass, percussion and layer instruments and the layer
 interval). Anyone who loads it gets the same drums, bass line, melody, instruments and tempo.
 The chops always come from their own clip, so the same code over a different recording gives
 the same beat with their voice on it. Mix settings are not part of the code.

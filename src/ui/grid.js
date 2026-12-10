@@ -39,7 +39,10 @@ export function rowLabel(song, row) {
       ? 'Percussion (off)'
       : getVoice('perc', song.voices.perc).label;
   }
-  if (row.id === 'kick') return `Kick + ${getVoice('bass', song.voices.bass).label}`;
+  if (row.id === 'kick') {
+    const bass = `Kick + ${getVoice('bass', song.voices.bass).label}`;
+    return song.boomOnOne ? `${bass} + 808 boom` : bass;
+  }
   return row.label;
 }
 
@@ -170,6 +173,8 @@ export function renderGrid(container, song, onToggle) {
     const label = document.createElement('div');
     label.className = 'grid-label';
     label.textContent = rowLabel(song, row);
+    // Long labels are cut short with an ellipsis; the tooltip shows them whole.
+    label.title = label.textContent;
     container.append(label);
 
     const editable = isEditable(song, row.id);
