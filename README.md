@@ -53,7 +53,7 @@ npm run format     # Prettier
 npm run check      # lint + format check + tests
 ```
 
-CI runs lint, the format check and the tests with coverage on Node 20 and 22 for every push and
+CI runs lint, the format check and the tests with coverage on Node 22 and 24 for every push and
 pull request (`.github/workflows/ci.yml`).
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how the code is organised and

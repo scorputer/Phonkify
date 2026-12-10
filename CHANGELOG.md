@@ -10,6 +10,11 @@ All notable changes to this project are documented here. The format follows
 
 - MIT `LICENSE`, and a README note that it covers the code, not audio users remix.
 
+### Fixed
+
+- CI now tests on Node 22 and 24. Vitest and jsdom require Node 22.12+, so the Node 20 job
+  failed; `engines` in `package.json` now says so.
+
 ## [7.0.0] - 2026-12-10
 
 A rewrite around the "Original vs Phonk vs Funk" meme format: the user's own clip is now the
