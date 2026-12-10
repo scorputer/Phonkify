@@ -4,6 +4,7 @@
  */
 import { createRng, randInt, pick, chance, shuffle } from './random.js';
 import { scaleDegree, transposeInScale } from './music.js';
+import { BREAK_DISTORTIONS } from './distortion.js';
 import {
   getStyle,
   STEPS_PER_BAR,
@@ -21,7 +22,11 @@ import {
 } from './voices.js';
 
 /**
- * @typedef {{ slice: number, pitch: number, reverse: boolean, stutter: 1 | 2 | 4, gain: number }} ChopEvent
+ * @typedef {{ type: 'clip' | 'fuzz' | 'crush', amount: number }} ChopDistortion
+ * @typedef {{
+ *   slice: number, pitch: number, reverse: boolean, stutter: 1 | 2 | 4, gain: number,
+ *   drift?: number, distortion?: ChopDistortion | null
+ * }} ChopEvent
  * @typedef {{ note: number, glide: boolean }} BassEvent
  * @typedef {{
  *   kick: number[], snare: number[], hat: number[], perc: number[],
@@ -247,6 +252,40 @@ function makeChop(style, rng, slice) {
   };
 }
 
+/** Largest downward and upward pitch drift on a break chop, in semitones. */
+export const BREAK_DRIFT_RANGE = Object.freeze([-4, 2]);
+
+/** Smallest audible drift, in semitones. */
+export const MIN_BREAK_DRIFT = 0.5;
+
+/**
+ * A drift that is clearly heard: downward (1 to 4 semitones) two times in
+ * three, otherwise upward (0.5 to 2), like tape slowing down and catching up.
+ * @param {() => number} rng
+ * @returns {number}
+ */
+function randomDrift(rng) {
+  const [lo, hi] = BREAK_DRIFT_RANGE;
+  return chance(rng, 2 / 3)
+    ? -(1 + rng() * (-lo - 1))
+    : MIN_BREAK_DRIFT + rng() * (hi - MIN_BREAK_DRIFT);
+}
+
+/**
+ * Random effects for one vocal-break chop: a pitch drift (a tape-like glide
+ * over the hit, mostly downward) and a distortion. Values are at full Break FX;
+ * playback scales them by the mix's `breakFx`.
+ * @param {() => number} rng
+ * @returns {{ drift: number, distortion: ChopDistortion | null }}
+ */
+export function makeBreakFx(rng) {
+  const drift = chance(rng, 0.7) ? Math.round(randomDrift(rng) * 10) / 10 : 0;
+  const distortion = chance(rng, 0.75)
+    ? { type: pick(rng, BREAK_DISTORTIONS), amount: Math.round((0.35 + rng() * 0.65) * 100) / 100 }
+    : null;
+  return { drift, distortion };
+}
+
 /**
  * Chopped-sample lane. Picks a small "hook" set of slices and follows
  * {@link SECTIONS}: a one-bar hook motif, a varied repeat, a vocal break that
@@ -292,7 +331,9 @@ export function generateChops(style, sliceCount, rng) {
     };
   }
 
-  // Vocal break: the hook read back in order, ending in stutters.
+  // Vocal break: the hook read back in order, ending in stutters. Every hit
+  // but the first drifts and distorts at random; the first stays clean so the
+  // clip is recognisable as the beat drops out.
   const vocal = new Array(STEPS_PER_BAR).fill(null);
   const ordered = hook.slice().sort((a, b) => a - b);
   for (let i = 0; i < STEPS_PER_BAR; i += 2) {
@@ -302,6 +343,7 @@ export function generateChops(style, sliceCount, rng) {
       reverse: false,
       stutter: i >= 12 ? 2 : 1,
       gain: 1,
+      ...(i === 0 ? { drift: 0, distortion: null } : makeBreakFx(rng)),
     };
   }
 

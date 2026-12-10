@@ -59,6 +59,26 @@ describe('grid cellInfo', () => {
     expect(cellInfo(custom, 'chop', 1).on).toBe(false);
   });
 
+  it('lists break drift and distortion in chop tooltips', () => {
+    const chop = [
+      {
+        slice: 0,
+        pitch: 0,
+        reverse: false,
+        stutter: 1,
+        gain: 1,
+        drift: -2.5,
+        distortion: { type: 'crush', amount: 0.7 },
+      },
+      { slice: 1, pitch: 0, reverse: false, stutter: 1, gain: 1, drift: 1.2, distortion: null },
+      { slice: 2, pitch: 0, reverse: false, stutter: 1, gain: 1, drift: 0, distortion: null },
+    ];
+    const custom = { ...song, lanes: { ...song.lanes, chop } };
+    expect(cellInfo(custom, 'chop', 0).title).toBe('Slice 1 (drift -2.5st, crush)');
+    expect(cellInfo(custom, 'chop', 1).title).toBe('Slice 2 (drift +1.2st)');
+    expect(cellInfo(custom, 'chop', 2).title).toBe('Slice 3');
+  });
+
   it('reports melody cells with the voice and note', () => {
     const step = song.lanes.melody.findIndex((n) => n != null);
     const info = cellInfo(song, 'melody', step);

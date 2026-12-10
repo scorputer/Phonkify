@@ -3,7 +3,7 @@
  */
 import { sixteenthDuration, swingOffset } from '../core/music.js';
 import { stepsUntilNextBass } from '../core/pattern.js';
-import { duckAt } from './graph.js';
+import { duckAt, DEFAULT_MIX } from './graph.js';
 import { playKick, playSnare, playHat } from './instruments.js';
 import { playMelody, playBass, playPerc } from './voices.js';
 import { playChop, playWhole } from './sampler.js';
@@ -106,7 +106,8 @@ export function scheduleStep(ctx, g, song, step, time, res, mix) {
   }
   const chop = lanes.chop[step];
   if (chop) {
-    playChop(ctx, g.chopBus, t, res.sliceBuffers, chop, chopSpanSteps(lanes.chop, step) * stepDur);
+    const span = chopSpanSteps(lanes.chop, step) * stepDur;
+    playChop(ctx, g.chopBus, t, res.sliceBuffers, chop, span, mix.breakFx ?? DEFAULT_MIX.breakFx);
   }
 }
 

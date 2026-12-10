@@ -78,3 +78,38 @@ export function makeSafetyCurve(ceiling = 0.98, knee = 0.85, samples = 2048) {
   }
   return curve;
 }
+
+/** Distortion types a vocal-break chop can be given. */
+export const BREAK_DISTORTIONS = Object.freeze(['clip', 'fuzz', 'crush']);
+
+/** Curves are cached per type and amount step, so playback never rebuilds them. */
+const breakCurveCache = new Map();
+
+/**
+ * Waveshaper curve for a break-chop distortion.
+ * - `clip`: hard clipping, up to a heavy blown-out squash.
+ * - `fuzz`: tanh saturation.
+ * - `crush`: bit reduction from 8 bits down to 2.
+ * The amount is quantised to steps of 0.05 so curves can be shared.
+ * @param {'clip' | 'fuzz' | 'crush'} type
+ * @param {number} amount - 0..1.
+ * @returns {Float32Array}
+ */
+export function breakDistortionCurve(type, amount) {
+  if (!BREAK_DISTORTIONS.includes(type)) {
+    throw new RangeError(`Unknown break distortion "${type}"`);
+  }
+  const step = Math.round(Math.min(1, Math.max(0, amount)) * 20);
+  const key = `${type}:${step}`;
+  if (!breakCurveCache.has(key)) {
+    const a = step / 20;
+    const curve =
+      type === 'clip'
+        ? makeHardClipCurve(a * 25)
+        : type === 'fuzz'
+          ? makeSoftClipCurve(a * 12)
+          : makeBitcrushCurve(8 - a * 6);
+    breakCurveCache.set(key, curve);
+  }
+  return breakCurveCache.get(key);
+}

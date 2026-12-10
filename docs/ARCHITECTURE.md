@@ -52,6 +52,13 @@ song, which is why the seed is shown in the UI. Bars follow `SECTIONS`: **hook**
 from up to four slices), **groove** (a varied repeat), **break** (the beat drops to a single kick
 and the hook slices play in order on every eighth note) and **climb** (rising stutters).
 
+Break chops after the first carry random effects from `makeBreakFx`: `drift` (semitones the
+pitch glides across the hit, 1–4 down or 0.5–2 up, down two times in three) and `distortion` (`{ type, amount }`, with
+type `clip`, `fuzz` or `crush`). They are stored at full strength; `playChop` scales them by the
+mix's `breakFx`, inserts a cached waveshaper curve (`breakDistortionCurve`) and a make-up
+gain cut after it (largest for clip, none for bitcrush). The chop bus and limiter still make a
+distorted break sound 1–2 dB denser than a clean one, while staying below the full-beat bars.
+
 ## Voices (`src/core/voices.js`, `src/audio/voices.js`)
 
 `VOICES` lists each lane's voices with a `{ phonk, funk }` weight; percussion voices also carry

@@ -97,6 +97,8 @@ export function cellInfo(song, row, step) {
       ev.pitch ? `${ev.pitch > 0 ? '+' : ''}${ev.pitch}st` : '',
       ev.reverse ? 'rev' : '',
       ev.stutter > 1 ? `x${ev.stutter}` : '',
+      ev.drift ? `drift ${ev.drift > 0 ? '+' : ''}${ev.drift}st` : '',
+      ev.distortion ? ev.distortion.type : '',
     ].filter(Boolean);
     return {
       on: true,

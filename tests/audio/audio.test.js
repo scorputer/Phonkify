@@ -24,6 +24,7 @@ import {
   stutterTimes,
   playChop,
   playWhole,
+  DISTORTION_GAIN_TRIM,
 } from '../../src/audio/sampler.js';
 import {
   scheduleStep,
@@ -192,6 +193,91 @@ describe('sampler', () => {
     expect(players).toHaveLength(2);
     expect(players[0].buffer).toBe(bufs[0].reverse);
     expect(players[0].playbackRate.value).toBeCloseTo(2);
+  });
+
+  describe('break effects', () => {
+    const setup = () => {
+      const ctx = new FakeAudioContext(1000);
+      const src = bufferFrom([new Float32Array(500).fill(0.5)], 1000);
+      return {
+        ctx,
+        dest: ctx.createGain(),
+        bufs: buildSliceBuffers(ctx, src, [{ start: 0, end: 500 }]),
+      };
+    };
+    const ev = { slice: 0, pitch: 0, reverse: false, stutter: 1, gain: 1 };
+
+    it('glides the playback rate by the drift, scaled by Break FX', () => {
+      const { ctx, dest, bufs } = setup();
+      playChop(ctx, dest, 0, bufs, { ...ev, drift: -4 }, 0.3, 0.5);
+      const [set, ramp] = ctx.ofKind('bufferSource')[0].playbackRate.events;
+      expect(set).toEqual(['set', 1, 0]);
+      expect(ramp[0]).toBe('linear');
+      expect(ramp[1]).toBeCloseTo(2 ** (-2 / 12));
+    });
+
+    it('routes distorted hits through a waveshaper, then a make-up gain cut', () => {
+      const { ctx, dest, bufs } = setup();
+      const event = { ...ev, gain: 0.9, distortion: { type: 'clip', amount: 0.5 } };
+      playChop(ctx, dest, 0, bufs, event, 0.3, 1);
+      const shaper = ctx.ofKind('waveshaper')[0];
+      expect(shaper.curve).toBeInstanceOf(Float32Array);
+      const makeup = shaper.outputs[0];
+      expect(makeup.outputs).toContain(dest);
+      expect(makeup.gain.value).toBeCloseTo(1 - DISTORTION_GAIN_TRIM.clip * 0.5);
+      // The hit itself keeps its gain, so the shaper is driven as designed.
+      const amp = ctx.ofKind('gain').find((g) => g.outputs.includes(shaper));
+      expect(amp.gain.events[0][1]).toBe(0.9);
+    });
+
+    it('trims clip most, fuzz less and bitcrush not at all', () => {
+      expect(DISTORTION_GAIN_TRIM.clip).toBeGreaterThan(DISTORTION_GAIN_TRIM.fuzz);
+      expect(DISTORTION_GAIN_TRIM.crush).toBe(0);
+      const { ctx, dest, bufs } = setup();
+      playChop(ctx, dest, 0, bufs, { ...ev, distortion: { type: 'crush', amount: 1 } }, 0.3, 1);
+      expect(ctx.ofKind('waveshaper')[0].outputs[0].gain.value).toBe(1);
+    });
+
+    it('plays clean when Break FX is 0 or the hit has no effects', () => {
+      for (const [event, fx] of [
+        [{ ...ev, drift: -3, distortion: { type: 'fuzz', amount: 1 } }, 0],
+        [ev, 1],
+      ]) {
+        const { ctx, dest, bufs } = setup();
+        playChop(ctx, dest, 0, bufs, event, 0.3, fx);
+        expect(ctx.ofKind('waveshaper')).toHaveLength(0);
+        expect(ctx.ofKind('bufferSource')[0].playbackRate.events).toHaveLength(0);
+        expect(ctx.ofKind('gain').at(-1).outputs).toContain(dest);
+      }
+    });
+
+    it('is applied by the scheduler using the mix Break FX', () => {
+      const ctx = new FakeAudioContext(1000);
+      const g = createGraph(ctx);
+      const src = bufferFrom([new Float32Array(500).fill(0.5)], 1000);
+      const res = { sliceBuffers: buildSliceBuffers(ctx, src, [{ start: 0, end: 500 }]) };
+      const s = {
+        ...generateSong({ style: 'phonk', sliceCount: 1, seed: 1 }),
+        steps: 1,
+      };
+      s.lanes = {
+        ...s.lanes,
+        kick: [0],
+        snare: [0],
+        hat: [0],
+        perc: [0],
+        bass: [null],
+        melody: [null],
+        layer: [null],
+        chop: [{ ...ev, distortion: { type: 'fuzz', amount: 0.8 } }],
+      };
+      const shapers = () => ctx.ofKind('waveshaper').length;
+      const before = shapers();
+      scheduleStep(ctx, g, s, 0, 0, res, { ...DEFAULT_MIX, breakFx: 0 });
+      expect(shapers()).toBe(before);
+      scheduleStep(ctx, g, s, 0, 1, res, DEFAULT_MIX);
+      expect(shapers()).toBe(before + 1);
+    });
   });
 
   it('ignores chops for missing slices', () => {

@@ -28,7 +28,8 @@ tuba), and every voice stays possible in both, because the edits that go viral m
 **Try it:** <https://scorputer.github.io/Phonkify/>
 
 Each loop is four bars: **Hook**, **Groove**, a **Vocal break** where the beat drops out and
-the clip is played back slice by slice, and a stutter **Climb**. With the intro on, Phonk and
+the clip is played back slice by slice, each hit after the first randomly drifting in pitch and
+distorted (hard clip, fuzz or bitcrush), and a stutter **Climb**. With the intro on, Phonk and
 Funk start by playing your clip untouched, then warp into the beat right before its last
 syllable ends.
 
@@ -62,6 +63,7 @@ Then open <http://localhost:5173>.
 | Layer interval    | Unison, octave up/down, third or fifth above the melody. Locks with the layer.       |
 | Lock              | A locked voice survives **Remix**; unlocked lanes are re-drawn each time.            |
 | Warp              | Pitch scoop, vibrato and detune on the brass, trumpet, accordion and siren.          |
+| Break FX          | Strength of the random pitch drift and distortion in the vocal break. 0 is clean.    |
 | Pump              | How much the melody (fully) and chops (partly) duck under each kick.                 |
 | Pattern grid      | Click kick, snare, hat or percussion cells to edit. Kick edits add/remove the bass.  |
 

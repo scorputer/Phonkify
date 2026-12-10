@@ -29,6 +29,8 @@ export const DEFAULT_MIX = Object.freeze({
   beatLevel: 0.7,
   warp: 0.5,
   duck: 0.5,
+  /** Strength of the random drift and distortion on vocal-break chops. */
+  breakFx: 0.6,
 });
 
 /** Chop bus gain at a chopLevel of 1. Above 1 so the clip can sit over the beat. */

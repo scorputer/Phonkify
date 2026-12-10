@@ -2,6 +2,14 @@
  * Plays slices of the loaded recording: pitched, reversed and stuttered.
  */
 import { semitonesToRatio } from '../core/music.js';
+import { breakDistortionCurve } from '../core/distortion.js';
+
+/**
+ * Output gain cut per distortion type at full amount, applied after the
+ * shaper, so distorted hits are about as loud as clean ones (tuned on
+ * rendered breaks; clipping squares the wave up, so it needs the most).
+ */
+export const DISTORTION_GAIN_TRIM = Object.freeze({ clip: 0.6, fuzz: 0.5, crush: 0 });
 
 /**
  * Return a reversed copy of a sample array.
@@ -66,33 +74,65 @@ export function stutterTimes(time, span, stutter) {
  * @param {AudioNode} dest
  * @param {number} time
  * @param {{ forward: AudioBuffer, reverse: AudioBuffer }[]} sliceBuffers
- * @param {{ slice: number, pitch: number, reverse: boolean, stutter: number, gain: number }} event
+ * @param {import('../core/pattern.js').ChopEvent} event
  * @param {number} span - Seconds until the next chop (gate length).
+ * @param {number} [fx=1] - Break FX amount (0..1) scaling the event's drift and distortion.
  * @returns {number} Number of sources started (0 if the slice is missing).
  */
-export function playChop(ctx, dest, time, sliceBuffers, event, span) {
+export function playChop(ctx, dest, time, sliceBuffers, event, span, fx = 1) {
   const bufs = sliceBuffers[event.slice];
   if (!bufs) return 0;
   const buffer = event.reverse ? bufs.reverse : bufs.forward;
   const rate = semitonesToRatio(event.pitch);
+  const drift = (event.drift ?? 0) * fx;
+  const endRate = rate * semitonesToRatio(drift);
   const { times, gate } = stutterTimes(time, span, event.stutter);
-  const natural = buffer.duration / rate;
+  const natural = buffer.duration / Math.max(rate, endRate);
   const length = Math.min(gate, natural);
 
+  const out = distortionStage(ctx, dest, event, fx);
   for (const t of times) {
     const src = ctx.createBufferSource();
     const amp = ctx.createGain();
     src.buffer = buffer;
     src.playbackRate.value = rate;
+    if (drift !== 0) {
+      // Tape-like drift: the pitch slides across the hit.
+      src.playbackRate.setValueAtTime(rate, t);
+      src.playbackRate.linearRampToValueAtTime(endRate, t + length);
+    }
     amp.gain.setValueAtTime(event.gain, t);
     amp.gain.setValueAtTime(event.gain, t + Math.max(0, length - 0.01));
     amp.gain.linearRampToValueAtTime(0, t + length);
     src.connect(amp);
-    amp.connect(dest);
+    amp.connect(out);
     src.start(t);
     src.stop(t + length + 0.01);
   }
   return times.length;
+}
+
+/**
+ * Insert the event's distortion, if any, between the chop and `dest`: a
+ * waveshaper followed by a make-up gain cut.
+ * @param {BaseAudioContext} ctx
+ * @param {AudioNode} dest
+ * @param {import('../core/pattern.js').ChopEvent} event
+ * @param {number} fx
+ * @returns {AudioNode} Node the chop should connect to.
+ */
+function distortionStage(ctx, dest, event, fx) {
+  const amount = event.distortion ? event.distortion.amount * fx : 0;
+  if (amount <= 0) return dest;
+  const { type } = event.distortion;
+  const shaper = ctx.createWaveShaper();
+  shaper.curve = breakDistortionCurve(type, amount);
+  shaper.oversample = '2x';
+  const makeup = ctx.createGain();
+  makeup.gain.value = 1 - DISTORTION_GAIN_TRIM[type] * amount;
+  shaper.connect(makeup);
+  makeup.connect(dest);
+  return shaper;
 }
 
 /**

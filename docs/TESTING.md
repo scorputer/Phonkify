@@ -30,7 +30,9 @@ Run `npm start` and open <http://localhost:5173>. Check before each release:
 4. With **Start with the original, then warp** ticked, Phonk/Funk play the clip, warp just before
    the last syllable ends, and the beat drops; the badge shows the intro while it runs. Stop
    during the intro silences it at once. Unticked, the beat starts immediately.
-5. In the **Vocal break** bar the beat drops out and the clip is clearly audible.
+5. In the **Vocal break** bar the beat drops out and the clip is clearly audible. Its first hit
+   is clean; later hits drift in pitch and distort, differently on each remix (hover a chop cell
+   to see its effects). **Break FX** at 0 makes the break clean; at 100 it is heavily warped.
 6. **Original** plays the clip once, then the button returns to **Play**. Remix and BPM are disabled.
 7. **Remix** (button and <kbd>R</kbd>) changes the seed, pattern and instruments; the toast
    names the new melody and bass.

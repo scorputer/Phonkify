@@ -6,6 +6,16 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [7.3.0] - 2026-12-10
+
+### Added
+
+- **Vocal break effects**: every break hit after the first gets a random pitch drift (a tape-like
+  glide of 1–4 semitones down, or 0.5–2 up) and a random distortion (hard clip, fuzz or bitcrush)
+  at a random strength. Different on each remix, and listed in each chop cell's tooltip.
+- **Break FX** mix slider (default 60 %) to set how strong those effects are; 0 is the clean
+  break of 7.2.
+
 ## [7.2.0] - 2026-12-10
 
 ### Added
@@ -104,7 +114,8 @@ main instrument.
 
 - "Studio Smooth Jazz Warp" single-file prototype (see `legacy/`).
 
-[Unreleased]: https://github.com/scorputer/Phonkify/compare/v7.2.0...HEAD
+[Unreleased]: https://github.com/scorputer/Phonkify/compare/v7.3.0...HEAD
+[7.3.0]: https://github.com/scorputer/Phonkify/compare/v7.2.0...v7.3.0
 [7.2.0]: https://github.com/scorputer/Phonkify/compare/v7.1.0...v7.2.0
 [7.1.0]: https://github.com/scorputer/Phonkify/compare/v7.0.0...v7.1.0
 [7.0.0]: https://github.com/scorputer/Phonkify/compare/v6.0.0...v7.0.0
