@@ -134,6 +134,11 @@ export class FakeAudioContext {
   createBuffer(channels, length, sampleRate) {
     return new FakeBuffer(channels, length, sampleRate);
   }
+  /** "Decodes" any non-empty data into a mono buffer one sample per byte long. */
+  async decodeAudioData(data) {
+    if (!data || data.byteLength === 0) throw new Error('Unable to decode audio data');
+    return new FakeBuffer(1, data.byteLength, this.sampleRate);
+  }
   /** Nodes of a given kind. */
   ofKind(kind) {
     return this.nodes.filter((n) => n.kind === kind);

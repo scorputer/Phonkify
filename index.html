@@ -3,28 +3,22 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Phonkify</title>
+    <title>Musinity</title>
     <meta
       name="description"
-      content="Chop any recording into Original / Phonk / Funk / Polka meme remixes."
+      content="Chop any recording into a track in the genre of your choice."
     />
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
     <header class="topbar">
-      <h1>PHONKIFY <span class="version">v7.6</span></h1>
+      <h1><span id="brand">MUSINITY</span> <span class="version">v8.0</span></h1>
       <div class="transport">
         <button id="btn-play" class="btn primary" type="button" aria-keyshortcuts="Space">
           Play
         </button>
-        <div class="segmented" role="radiogroup" aria-label="Style">
-          <button type="button" role="radio" data-style="original" aria-checked="false">
-            Original
-          </button>
-          <button type="button" role="radio" data-style="phonk" aria-checked="true">Phonk</button>
-          <button type="button" role="radio" data-style="funk" aria-checked="false">Funk</button>
-          <button type="button" role="radio" data-style="polka" aria-checked="false">Polka</button>
-        </div>
+        <!-- Filled with one button per genre of the skin (see core/skins.js). -->
+        <div id="style-buttons" class="segmented" role="radiogroup" aria-label="Genre"></div>
         <button id="btn-remix" class="btn accent" type="button" aria-keyshortcuts="R">Remix</button>
         <div class="auto-remix" role="group" aria-label="Auto-remix">
           <button
@@ -205,10 +199,14 @@
         </div>
         <p class="hint">
           Click kick, snare, hat or percussion cells to edit. Shortcuts: <kbd>Space</kbd> play/stop,
-          <kbd>R</kbd> remix, <kbd>1</kbd>/<kbd>2</kbd>/<kbd>3</kbd>/<kbd>4</kbd> style.
+          <kbd>R</kbd> remix, <span id="style-keys"><kbd>1</kbd>–<kbd>4</kbd></span> genre.
         </p>
       </section>
     </main>
+
+    <footer class="footer">
+      <a id="skin-link" class="muted"></a>
+    </footer>
 
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
     <script type="module" src="src/ui/app.js"></script>

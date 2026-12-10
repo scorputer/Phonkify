@@ -25,8 +25,12 @@ Every bug fix should come with a test that fails before the fix.
 Run `npm start` and open <http://localhost:5173>. Check before each release:
 
 1. The page loads with the demo clip, its waveform, slice markers and a pattern; no console errors.
+   The root address shows **MUSINITY** in cyan and amber. `phonkify/` (and `?skin=phonkify`) shows
+   **PHONKIFY** in purple and pink, looking exactly as before. The footer links each skin to the
+   other. A link with `?code=<beat code>` loads that beat, in either skin.
 2. **Play** starts audio; the playhead moves and the playing slice highlights on the waveform.
-3. **Phonk ↔ Funk ↔ Polka** (buttons and <kbd>2</kbd>–<kbd>4</kbd>) switch while playing; the
+3. **Phonk ↔ Funk ↔ Polka** (buttons and <kbd>2</kbd>–<kbd>4</kbd>; keys beyond the skin's
+   genres do nothing) switch while playing; the
    grid row labels name the current voices, and long labels end in … with the full name on
    hover. Polka bounces: tuba and an 808 boom on 1, accordion on 2, tuba on 3, accordion on 4
    and its and; it mostly draws accordion and tuba, and its beat codes start with K.

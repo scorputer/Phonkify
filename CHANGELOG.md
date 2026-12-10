@@ -6,7 +6,31 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
-## [7.6.0] - 2026-12-10
+## [8.0.0] - 2026-12-10
+
+The app is now **Musinity**, with **Phonkify** as one of its skins. Phonkify looks and plays
+exactly as in 7.6, and every beat code still works.
+
+### Added
+
+- **Skins**: one engine, several apps. Musinity (the site root, cyan and amber) is the parent
+  app that will offer every genre; Phonkify (`phonkify/`, purple and pink) makes the phonk,
+  funk and polka meme loops. The footer links each to the other.
+- **Shareable links**: `?code=<beat code>` opens a beat directly. A code for a genre the skin
+  does not offer offers to open it in one that does.
+- **Sampled instruments** engine, ready for the genres to come: recordings at a few notes are
+  played at any pitch, fetched only when needed, with the synth playing until they load.
+- **Sample licence manifest** (`samples/manifest.json`): every shipped recording must be
+  listed with its author, source and a CC0 licence, or the tests fail.
+
+### Changed
+
+- **Breaking:** the site root now opens Musinity. Phonkify moves to `phonkify/`.
+- Genres describe themselves (beat-code letter, clap snare, 808 boom), so adding one is a
+  matter of data. The genre buttons and number-key shortcuts come from the skin.
+- CI runs on pushes to every branch, not only `main`.
+
+- 2026-12-10
 
 ### Added
 
@@ -167,7 +191,8 @@ main instrument.
 
 - "Studio Smooth Jazz Warp" single-file prototype (see `legacy/`).
 
-[Unreleased]: https://github.com/scorputer/Phonkify/compare/v7.6.0...HEAD
+[Unreleased]: https://github.com/scorputer/Phonkify/compare/v8.0.0...HEAD
+[8.0.0]: https://github.com/scorputer/Phonkify/compare/v7.6.0...v8.0.0
 [7.6.0]: https://github.com/scorputer/Phonkify/compare/v7.5.0...v7.6.0
 [7.5.0]: https://github.com/scorputer/Phonkify/compare/v7.4.0...v7.5.0
 [7.4.0]: https://github.com/scorputer/Phonkify/compare/v7.3.0...v7.4.0

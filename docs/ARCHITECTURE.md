@@ -1,6 +1,7 @@
 # Architecture
 
-Phonkify is a static, build-free web app written as native ES modules. Code is split by how
+Musinity is a static, build-free web app written as native ES modules. Phonkify is one of its
+skins (see [Skins](#skins-srccoreskinsjs)). Code is split by how
 testable it is:
 
 ```
@@ -145,6 +146,33 @@ The **Clip** dropdown lists the demo clip, then the files and recordings of this
 first, capped at `MAX_SESSION_CLIPS` (5). The list is pure data in memory, with the decoded
 `AudioBuffer` as each entry's payload; nothing is persisted. **Save recording** encodes the
 selected recording with `encodeWav`.
+
+## Skins (`src/core/skins.js`)
+
+One engine, several apps. A skin is data: `name`, `title`, `tagline`, the `styles` (genres) it
+offers in button order, its `defaultStyle` and a `theme` (`accent`, `accent2`, `accentText`,
+applied as the CSS variables `--accent`, `--accent-2` and `--accent-text`). `skinFromSearch`
+picks the skin from `?skin=` (default `musinity`); `phonkify/index.html` only redirects to
+`../?skin=phonkify`, keeping any `?code=` and `#hash`. The app builds the genre buttons, the
+number-key shortcuts (<kbd>1</kbd> to the number of genres) and the footer link to the other
+skin from it. `skinProblems` validates a skin, and a test runs it on every skin.
+
+Styles describe themselves (`codeLetter`, `clapSnare`, `boomOnOne`, …), so no module outside
+`styles.js` names a genre. A beat code for a genre the current skin lacks offers to open it in
+a skin that has it (`skinForStyle`, `skinUrl`).
+
+## Sampled instruments (`src/core/samplemap.js`, `src/audio/samplebank.js`)
+
+Recorded instruments sit alongside the synths. An instrument is a list of zones
+(`{ midi, url }`, recordings at known notes); `nearestZone` picks the closest recording and the
+playback rate that reaches the note, and `uncoveredNotes` checks that no note needs stretching
+more than `MAX_STRETCH_SEMITONES`. `SampleBank` fetches and decodes each file once, on demand,
+from `samples/`; `playNote` returns `false` while a recording is not loaded yet, so the caller can
+play the synth instead.
+
+Every shipped file must be listed in `samples/manifest.json` with its pack's author, source
+address and licence. Only `CC0-1.0` is allowed (`ALLOWED_SAMPLE_LICENSES`). A test fails if a
+file in `samples/` is not listed, a listed file is missing, or a pack is incomplete.
 
 ## Beat codes (`src/core/beatcode.js`)
 

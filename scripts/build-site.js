@@ -11,7 +11,14 @@ import { fileURLToPath } from 'node:url';
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 /** Paths (relative to the repo root) that make up the published site. */
-export const SITE_FILES = Object.freeze(['index.html', 'styles.css', 'src', 'LICENSE']);
+export const SITE_FILES = Object.freeze([
+  'index.html',
+  'styles.css',
+  'src',
+  'phonkify',
+  'samples',
+  'LICENSE',
+]);
 
 /**
  * Copy the site files into `outDir`, replacing anything already there.

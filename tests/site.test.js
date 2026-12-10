@@ -103,6 +103,18 @@ describe('site references', () => {
     }
   });
 
+  it('leaves the genre buttons to the skin', () => {
+    expect(html).toContain('id="style-buttons"');
+    expect(html).not.toContain('data-style=');
+  });
+
+  it('sends /phonkify/ to the Phonkify skin, keeping a shared code', () => {
+    const page = readFileSync(join(ROOT, 'phonkify', 'index.html'), 'utf8');
+    expect(page).toContain("location.replace('../?skin=phonkify' + extra + location.hash)");
+    expect(page).toContain('content="0; url=../?skin=phonkify"');
+    expect(page).toContain('href="../?skin=phonkify"');
+  });
+
   it('offers the clip dropdown and Save recording instead of a demo button', () => {
     expect(html).toContain('id="clip-select"');
     expect(html).toMatch(/id="btn-save-recording"[^>]*disabled/);

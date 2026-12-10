@@ -2,6 +2,11 @@
  * Style definitions for the meme formats: Original, Phonk, Funk and Polka.
  *
  * Drum patterns are one bar of 16 sixteenth-note steps (1 = hit, 0 = rest).
+ *
+ * Styles describe themselves, so the rest of the app never names one: the
+ * beat-code letter (`codeLetter`, unique, never reused), whether the snare is
+ * played as a clap (`clapSnare`) and so on. Adding a genre means adding an
+ * entry here (plus voice weights in voices.js) and listing it in a skin.
  */
 import { HARMONIC_MINOR, MINOR_SCALE, PHRYGIAN_DOMINANT } from './music.js';
 
@@ -10,6 +15,9 @@ import { HARMONIC_MINOR, MINOR_SCALE, PHRYGIAN_DOMINANT } from './music.js';
 export const STEPS_PER_BAR = 16;
 export const BARS = 4;
 export const SONG_STEPS = STEPS_PER_BAR * BARS;
+
+/** The clip as recorded: no beat, no beat code. */
+export const ORIGINAL_STYLE = 'original';
 
 /** F1: the root of the 808 bass line. */
 export const BASS_ROOT_MIDI = 29;
@@ -27,6 +35,7 @@ export const STYLES = Object.freeze({
   phonk: Object.freeze({
     id: 'phonk',
     label: 'Phonk',
+    codeLetter: 'P',
     description: 'Drift phonk: busy 16th-note melody, sliding bass, chopped and pitched hook.',
     bpmRange: [130, 150],
     swing: 0.12,
@@ -61,6 +70,8 @@ export const STYLES = Object.freeze({
   funk: Object.freeze({
     id: 'funk',
     label: 'Funk',
+    codeLetter: 'F',
+    clapSnare: true,
     description: 'Brazilian funk: tresillo kick, blown-out bass, off-beat stabs, stutter chops.',
     bpmRange: [128, 135],
     swing: 0.04,
@@ -92,6 +103,8 @@ export const STYLES = Object.freeze({
   polka: Object.freeze({
     id: 'polka',
     label: 'Polka',
+    // K for polKa: P is Phonk's.
+    codeLetter: 'K',
     description:
       'Polka phonk: tuba oom on 1 and 3, accordion pah on 2 and 4 with a pickup, 808 boom on the 1.',
     bpmRange: [125, 140],

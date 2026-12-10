@@ -11,12 +11,21 @@
 import { VOICES, VOICE_LANES, LAYER_INTERVALS } from './voices.js';
 import { BPM_MIN, BPM_MAX } from './tempo.js';
 import { generateSong } from './pattern.js';
+import { STYLES } from './styles.js';
 
 export const BEAT_CODE_VERSION = 1;
 
-// Polka is K (polKa): P is taken by Phonk.
-const STYLE_LETTERS = Object.freeze({ phonk: 'P', funk: 'F', polka: 'K' });
-const LETTER_STYLES = Object.freeze({ P: 'phonk', F: 'funk', K: 'polka' });
+/** Style id → beat-code letter, from each style's `codeLetter`. */
+export const STYLE_LETTERS = Object.freeze(
+  Object.fromEntries(
+    Object.values(STYLES)
+      .filter((s) => s.codeLetter)
+      .map((s) => [s.id, s.codeLetter]),
+  ),
+);
+const LETTER_STYLES = Object.freeze(
+  Object.fromEntries(Object.entries(STYLE_LETTERS).map(([id, letter]) => [letter, id])),
+);
 
 /** An example code, for hints and error messages. */
 export const BEAT_CODE_EXAMPLE = 'P1-0839031b-140-30271';

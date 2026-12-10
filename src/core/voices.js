@@ -178,7 +178,7 @@ export function getVoice(lane, id) {
 /**
  * Pick one voice for a lane, weighted by style.
  * @param {string} lane
- * @param {string} style - 'phonk', 'funk' or 'polka'; anything else weighs all voices equally.
+ * @param {string} style - A style id; a style with no weight for a voice weighs it 1.
  * @param {() => number} rng
  * @returns {string} Voice id.
  */

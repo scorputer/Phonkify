@@ -1,11 +1,21 @@
-# Phonkify
+# Musinity (and Phonkify)
 
 [![CI](https://github.com/scorputer/Phonkify/actions/workflows/ci.yml/badge.svg)](https://github.com/scorputer/Phonkify/actions/workflows/ci.yml)
 
-Turn any short recording into the **Original vs Phonk vs Funk** meme format (plus **Polka**),
-right in the browser.
+Turn any short recording into a track in the genre of your choice, right in the browser.
 
-Load a clip (or record one), and Phonkify slices it at each syllable or hit, then rearranges the
+**Musinity** is the app; **Phonkify** is one of its _skins_: the same engine, configured to make
+the **Original vs Phonk vs Funk** (plus **Polka**) meme loops, with its own name and colours.
+
+| Skin     | Address                                     | Genres                                             |
+| -------- | ------------------------------------------- | -------------------------------------------------- |
+| Musinity | `index.html` (the site root)                | Every genre (Country, Death metal and House next). |
+| Phonkify | `phonkify/` (redirects to `?skin=phonkify`) | Original, Phonk, Funk, Polka.                      |
+
+Skins are plain data in `src/core/skins.js`. A link with `?code=<beat code>` opens a shared
+beat directly.
+
+Load a clip (or record one), and the app slices it at each syllable or hit, then rearranges the
 slices over a generated beat:
 
 | Style        | What you get                                                                                                       |
@@ -108,13 +118,13 @@ Releases follow [Semantic Versioning](https://semver.org/) and are recorded in
    compare link at the bottom.
 2. `npm version x.y.z --no-git-tag-version`, and set the header badge in `index.html` to `vx.y`.
    A test fails if these three disagree.
-3. Commit, then tag: `git tag -a vx.y.z -m "Phonkify x.y.z"`.
+3. Commit, then tag: `git tag -a vx.y.z -m "Musinity x.y.z"`.
 
 ### Deployment
 
-Every push to `main` runs the checks again and publishes the site to GitHub Pages
-(`.github/workflows/pages.yml`). Only `index.html`, `styles.css`, `src/` and `LICENSE` are
-published; `npm run build:site` assembles the same files into `_site/` locally.
+CI runs on pushes to every branch; only pushes to `main` publish the site to GitHub Pages
+(`.github/workflows/pages.yml`). Only `index.html`, `styles.css`, `src/`, `phonkify/`,
+`samples/` and `LICENSE` are published; `npm run build:site` assembles the same files into `_site/` locally.
 
 One-time setup: in the repository's **Settings → Pages**, set **Source** to **GitHub Actions**.
 

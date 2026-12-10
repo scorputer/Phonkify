@@ -7,6 +7,7 @@
   --muted: #9ca3af;
   --accent: #a855f7;
   --accent-2: #ec4899;
+  --accent-text: #fbcfe8;
   --radius: 12px;
   color-scheme: dark;
 }
@@ -131,7 +132,7 @@ h2 {
 
 .btn.accent {
   border-color: var(--accent-2);
-  color: #fbcfe8;
+  color: var(--accent-text);
 }
 
 .btn.small {
@@ -268,7 +269,7 @@ h2 {
 
 .accent-badge {
   border-color: var(--accent-2);
-  color: #fbcfe8;
+  color: var(--accent-text);
 }
 
 .accent-badge:empty {
@@ -336,7 +337,7 @@ h2 {
 
 .section-label.section-break {
   border-left-color: var(--accent-2);
-  color: #fbcfe8;
+  color: var(--accent-text);
 }
 
 .mono {
@@ -544,4 +545,19 @@ button.cell:hover {
   .toast {
     transition: none;
   }
+}
+
+.footer {
+  padding: 8px 20px 24px;
+  text-align: center;
+  font-size: 12px;
+}
+
+.footer a {
+  color: var(--muted);
+}
+
+.footer a:hover,
+.footer a:focus-visible {
+  color: var(--accent-text);
 }

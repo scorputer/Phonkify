@@ -1,0 +1,5 @@
+{
+  "description": "Every audio sample shipped with the app, with its source and licence. A test fails if a file in samples/ is missing here or a listed file is missing.",
+  "allowedLicenses": ["CC0-1.0"],
+  "packs": []
+}

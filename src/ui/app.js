@@ -2,7 +2,8 @@
  * Application controller: wires the DOM to the audio engine and generators.
  */
 import { generateSong, toggleDrumStep } from '../core/pattern.js';
-import { getStyle, STYLE_IDS } from '../core/styles.js';
+import { getStyle, ORIGINAL_STYLE } from '../core/styles.js';
+import { skinFromSearch, skinForStyle, skinUrl, themeVariables, SKINS } from '../core/skins.js';
 import { sliceAudio, toMono } from '../core/slicer.js';
 import { randomSeed } from '../core/random.js';
 import { clamp } from '../core/music.js';
@@ -42,6 +43,9 @@ export const DEMO_SAMPLE_RATE = 44100;
 
 const $ = (id) => document.getElementById(id);
 
+/** The app skin, from the page address (see core/skins.js). */
+const skin = skinFromSearch(globalThis.location?.search ?? '');
+
 const app = {
   ctx: /** @type {AudioContext | null} */ (null),
   graph: null,
@@ -63,7 +67,7 @@ const app = {
   lockedVoices: {},
   /** Layer interval the user chose; locked together with the layer voice. */
   layerInterval: /** @type {string | null} */ (null),
-  style: 'phonk',
+  style: skin.defaultStyle,
   seed: randomSeed(),
   bpmOverride: /** @type {number | null} */ (null),
   sensitivity: 0.5,
@@ -285,7 +289,7 @@ function regenerate() {
   document.querySelectorAll('[data-style]').forEach((b) => {
     b.setAttribute('aria-checked', String(b.dataset.style === app.style));
   });
-  const original = app.style === 'original';
+  const original = app.style === ORIGINAL_STYLE;
   $('btn-remix').disabled = original;
   $('btn-bpm-down').disabled = original;
   $('btn-bpm-up').disabled = original;
@@ -364,6 +368,19 @@ function loadBeatCode() {
     syncBeatCodeUI();
     return;
   }
+  // A genre this skin does not offer opens in a skin that does.
+  const home = skinForStyle(settings.style, skin);
+  if (home !== skin) {
+    const label = getStyle(settings.style).label;
+    const where = home ? home.title : 'this version of the app';
+    if (home && globalThis.confirm(`That is a ${label} beat. Open it in ${where}?`)) {
+      globalThis.location.assign(skinUrl(home, String(text).trim()));
+    } else {
+      toast(`${label} beats play in ${where}.`);
+      syncBeatCodeUI();
+    }
+    return;
+  }
   const styleChanged = settings.style !== app.style;
   app.style = settings.style;
   app.seed = settings.seed;
@@ -419,7 +436,7 @@ function restartIfPlaying() {
 }
 
 function setStyle(style) {
-  if (!STYLE_IDS.includes(style) || style === app.style) return;
+  if (!skin.styles.includes(style) || style === app.style) return;
   app.style = style;
   app.bpmOverride = null;
   regenerate();
@@ -427,7 +444,7 @@ function setStyle(style) {
 }
 
 function remix() {
-  if (app.style === 'original') return;
+  if (app.style === ORIGINAL_STYLE) return;
   app.seed = randomSeed();
   app.bpmOverride = null;
   regenerate();
@@ -436,7 +453,7 @@ function remix() {
 
 /** Change the tempo, keeping the pattern. */
 function setBpm(bpm) {
-  if (app.style === 'original') return;
+  if (app.style === ORIGINAL_STYLE) return;
   app.bpmOverride = clamp(bpm, BPM_MIN, BPM_MAX);
   app.song = { ...app.song, bpm: app.bpmOverride };
   syncBpmUI();
@@ -672,15 +689,54 @@ function bindEvents() {
       togglePlay();
     } else if (e.key === 'r' || e.key === 'R') {
       remix();
-    } else if (['1', '2', '3', '4'].includes(e.key)) {
-      setStyle(STYLE_IDS[Number(e.key) - 1]);
+    } else if (/^[1-9]$/.test(e.key) && Number(e.key) <= skin.styles.length) {
+      setStyle(skin.styles[Number(e.key) - 1]);
     }
   });
 
   window.addEventListener('resize', redrawWaveform);
 }
 
+/** Name, colours, genre buttons and shortcuts from the skin. */
+function applySkin() {
+  document.title = skin.title;
+  document.querySelector('meta[name="description"]')?.setAttribute('content', skin.tagline);
+  $('brand').textContent = skin.name;
+  for (const [name, value] of Object.entries(themeVariables(skin))) {
+    document.documentElement.style.setProperty(name, value);
+  }
+  $('style-buttons').replaceChildren(
+    ...skin.styles.map((id) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.setAttribute('role', 'radio');
+      b.dataset.style = id;
+      b.textContent = getStyle(id).label;
+      return b;
+    }),
+  );
+  const n = skin.styles.length;
+  $('style-keys').innerHTML = n > 1 ? `<kbd>1</kbd>–<kbd>${n}</kbd>` : '<kbd>1</kbd>';
+  const other = Object.values(SKINS).find((s) => s !== skin);
+  if (other) {
+    $('skin-link').href = skinUrl(other);
+    $('skin-link').textContent =
+      other.id === 'phonkify'
+        ? 'Just here for phonk loops? Try the Phonkify skin'
+        : `Part of ${other.title}: ${other.tagline}`;
+  }
+}
+
+/** Load a beat code given in the address (?code=…), as a shared link. */
+function loadCodeFromAddress() {
+  const code = new URLSearchParams(globalThis.location?.search ?? '').get('code');
+  if (!code) return;
+  $('beat-code').value = code;
+  loadBeatCode();
+}
+
 function init() {
+  applySkin();
   syncMixUI();
   buildVoiceUI();
   buildBpmUI();
@@ -688,6 +744,7 @@ function init() {
   syncInputUI();
   bindEvents();
   initClips();
+  loadCodeFromAddress();
 }
 
 init();

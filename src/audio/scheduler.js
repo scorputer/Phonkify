@@ -83,7 +83,6 @@ export function scheduleStep(ctx, g, song, step, time, res, mix) {
   const stepDur = sixteenthDuration(song.bpm);
   const t = time + swingOffset(step, stepDur, song.swing);
   const { lanes, voices } = song;
-  const isFunk = song.style === 'funk';
 
   if (lanes.kick[step]) {
     playKick(ctx, g.drumBus, t, 0.9);
@@ -109,7 +108,11 @@ export function scheduleStep(ctx, g, song, step, time, res, mix) {
       vol: 0.95,
     });
   }
-  if (lanes.snare[step]) playSnare(ctx, g.drumBus, g.noiseBuffer, t, { vol: 0.8, clap: isFunk });
+  if (lanes.snare[step])
+    playSnare(ctx, g.drumBus, g.noiseBuffer, t, {
+      vol: 0.8,
+      clap: Boolean(song.clapSnare),
+    });
   if (lanes.hat[step]) playHat(ctx, g.drumBus, g.noiseBuffer, t, step % 4 === 0 ? 0.5 : 0.32);
   if (lanes.perc[step]) {
     playPerc(ctx, g.drumBus, g.noiseBuffer, t, voices.perc, {

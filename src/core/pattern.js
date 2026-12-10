@@ -12,6 +12,7 @@ import {
   SONG_STEPS,
   BASS_ROOT_MIDI,
   MELODY_ROOT_MIDI,
+  ORIGINAL_STYLE,
 } from './styles.js';
 import {
   getVoice,
@@ -440,7 +441,7 @@ export function generateSong({
   const drawnBpm = randInt(rng, lo, hi);
   const songBpm = bpm ?? drawnBpm;
 
-  if (style.id === 'original') {
+  if (style.id === ORIGINAL_STYLE) {
     return {
       style: style.id,
       seed,
@@ -491,6 +492,7 @@ export function generateSong({
     steps: SONG_STEPS,
     original: false,
     boomOnOne: Boolean(style.boomOnOne),
+    clapSnare: Boolean(style.clapSnare),
     sliceCount,
     sections: [...SECTIONS],
     voices,

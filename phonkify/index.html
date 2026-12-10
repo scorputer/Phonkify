@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Phonkify</title>
+    <meta name="description" content="Phonkify, the phonk-loop skin of Musinity." />
+    <!-- Phonkify is a skin of the app one folder up; keep any ?code= and #hash. -->
+    <script>
+      const extra = location.search.replace(/^\?/, '&');
+      location.replace('../?skin=phonkify' + extra + location.hash);
+    </script>
+    <meta http-equiv="refresh" content="0; url=../?skin=phonkify" />
+  </head>
+  <body>
+    <p><a href="../?skin=phonkify">Open Phonkify</a></p>
+  </body>
+</html>
