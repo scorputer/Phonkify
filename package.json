@@ -3,6 +3,7 @@
   "version": "7.0.0",
   "description": "Chop any recording into Original / Phonk / Funk meme remixes in the browser.",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "start": "npx --yes http-server . -p 5173 -c-1",

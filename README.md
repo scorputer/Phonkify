@@ -74,3 +74,11 @@ legacy/                  The v6.0 single-file prototype, kept for reference
 
 Current Chrome, Edge, Firefox and Safari. Recording needs microphone permission and a secure
 context (`localhost` or HTTPS).
+
+## License
+
+The code is released under the [MIT License](LICENSE).
+
+The license covers Phonkify's source code only. Audio you load, record or export with the app
+keeps its own copyright: you are responsible for having the rights to use any clips you remix
+and to share what you make from them.
