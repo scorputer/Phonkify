@@ -1,0 +1,180 @@
+/**
+ * Step scheduling and the real-time transport.
+ */
+import { sixteenthDuration, swingOffset } from '../core/music.js';
+import { stepsUntilNextBass } from '../core/pattern.js';
+import { duckAt } from './graph.js';
+import { play808, playKick, playSnare, playHat, playCowbell, playStab } from './instruments.js';
+import { playChop, playWhole } from './sampler.js';
+
+/** Longest a chop may ring, in steps. */
+export const MAX_CHOP_STEPS = 4;
+
+/**
+ * Steps from `step` to the next chop event, capped at MAX_CHOP_STEPS.
+ * @param {(object | null)[]} chops
+ * @param {number} step
+ * @returns {number}
+ */
+export function chopSpanSteps(chops, step) {
+  for (let i = 1; i <= MAX_CHOP_STEPS; i++) {
+    if (chops[(step + i) % chops.length]) return i;
+  }
+  return MAX_CHOP_STEPS;
+}
+
+/**
+ * Schedule everything that happens on one step of a song.
+ * @param {BaseAudioContext} ctx
+ * @param {ReturnType<import('./graph.js').createGraph>} g
+ * @param {import('../core/pattern.js').Song} song
+ * @param {number} step
+ * @param {number} time - Start time of the step before swing.
+ * @param {{ sliceBuffers: { forward: AudioBuffer, reverse: AudioBuffer }[] }} res
+ * @param {import('./graph.js').Mix} mix
+ */
+export function scheduleStep(ctx, g, song, step, time, res, mix) {
+  const stepDur = sixteenthDuration(song.bpm);
+  const t = time + swingOffset(step, stepDur, song.swing);
+  const { lanes } = song;
+  const isFunk = song.style === 'funk';
+
+  if (lanes.kick[step]) {
+    playKick(ctx, g.drumBus, t, 0.9);
+    duckAt(g, t, mix.duck);
+  }
+  const bass = lanes.bass[step];
+  if (bass) {
+    const span = stepsUntilNextBass(lanes.bass, step);
+    const next = lanes.bass[step + span];
+    play808(ctx, g.bassBus, t, {
+      note: bass.note,
+      duration: span * stepDur,
+      glideTo: bass.glide && next ? next.note : null,
+      vol: 0.95,
+    });
+  }
+  if (lanes.snare[step]) playSnare(ctx, g.drumBus, g.noiseBuffer, t, { vol: 0.8, clap: isFunk });
+  if (lanes.hat[step]) playHat(ctx, g.drumBus, g.noiseBuffer, t, step % 4 === 0 ? 0.5 : 0.32);
+  if (lanes.cowbell[step] != null) {
+    playCowbell(ctx, g.drumBus, t, { semitones: lanes.cowbell[step], vol: 0.55 });
+  }
+  if (lanes.stab[step] != null) {
+    playStab(ctx, g.stabBus, t, {
+      note: lanes.stab[step],
+      duration: stepDur * 1.6,
+      warp: mix.warp,
+      vol: 0.45,
+    });
+  }
+  const chop = lanes.chop[step];
+  if (chop) {
+    playChop(ctx, g.chopBus, t, res.sliceBuffers, chop, chopSpanSteps(lanes.chop, step) * stepDur);
+  }
+}
+
+/**
+ * Total seconds a song takes to play once (excluding effect tails).
+ * @param {import('../core/pattern.js').Song} song
+ * @param {AudioBuffer | null} source - Needed for Original mode.
+ * @returns {number}
+ */
+export function songDuration(song, source) {
+  if (song.original) return source ? source.duration : 0;
+  return song.steps * sixteenthDuration(song.bpm);
+}
+
+/**
+ * Real-time look-ahead transport. Loops Phonk/Funk songs; plays Original once.
+ */
+export class Transport {
+  /**
+   * @param {AudioContext} ctx
+   * @param {{
+   *   getSong: () => import('../core/pattern.js').Song,
+   *   getGraph: () => ReturnType<import('./graph.js').createGraph>,
+   *   getResources: () => { source: AudioBuffer | null, sliceBuffers: any[] },
+   *   getMix: () => import('./graph.js').Mix,
+   *   onStep?: (step: number) => void,
+   *   onStop?: () => void,
+   *   lookahead?: number, intervalMs?: number,
+   *   timers?: { setInterval: Function, clearInterval: Function, setTimeout: Function, clearTimeout: Function }
+   * }} opts
+   */
+  constructor(ctx, opts) {
+    this.ctx = ctx;
+    this.opts = { lookahead: 0.12, intervalMs: 25, ...opts };
+    this.timers = opts.timers ?? globalThis;
+    this.playing = false;
+    this.step = 0;
+    this.nextTime = 0;
+    this.interval = null;
+    this.endTimer = null;
+    this.wholeSource = null;
+  }
+
+  /** Start playback from step 0. */
+  start() {
+    if (this.playing) return;
+    this.playing = true;
+    this.step = 0;
+    this.nextTime = this.ctx.currentTime + 0.06;
+    const song = this.opts.getSong();
+    if (song.original) {
+      this.startOriginal();
+      return;
+    }
+    this.interval = this.timers.setInterval(() => this.tick(), this.opts.intervalMs);
+    this.tick();
+  }
+
+  /** @private */
+  startOriginal() {
+    const { source } = this.opts.getResources();
+    if (!source) {
+      this.stop();
+      return;
+    }
+    const g = this.opts.getGraph();
+    this.wholeSource = playWhole(this.ctx, g.masterGain, this.nextTime, source);
+    this.endTimer = this.timers.setTimeout(() => this.stop(), (source.duration + 0.1) * 1000);
+  }
+
+  /** Schedule any steps that fall inside the look-ahead window. */
+  tick() {
+    if (!this.playing) return;
+    const song = this.opts.getSong();
+    const g = this.opts.getGraph();
+    const res = this.opts.getResources();
+    const mix = this.opts.getMix();
+    while (this.nextTime < this.ctx.currentTime + this.opts.lookahead) {
+      const step = this.step;
+      scheduleStep(this.ctx, g, song, step, this.nextTime, res, mix);
+      if (this.opts.onStep) {
+        const delay = Math.max(0, (this.nextTime - this.ctx.currentTime) * 1000);
+        this.timers.setTimeout(() => this.playing && this.opts.onStep(step), delay);
+      }
+      this.nextTime += sixteenthDuration(song.bpm);
+      this.step = (this.step + 1) % song.steps;
+    }
+  }
+
+  /** Stop playback. Safe to call more than once. */
+  stop() {
+    const wasPlaying = this.playing;
+    this.playing = false;
+    if (this.interval != null) this.timers.clearInterval(this.interval);
+    this.interval = null;
+    if (this.endTimer != null) this.timers.clearTimeout(this.endTimer);
+    this.endTimer = null;
+    if (this.wholeSource) {
+      try {
+        this.wholeSource.stop();
+      } catch {
+        // Already stopped.
+      }
+      this.wholeSource = null;
+    }
+    if (wasPlaying && this.opts.onStop) this.opts.onStop();
+  }
+}

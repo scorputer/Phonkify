@@ -1,0 +1,52 @@
+/**
+ * Offline rendering of a song to a WAV file.
+ */
+import { encodeWav } from '../core/wav.js';
+import { createGraph } from './graph.js';
+import { scheduleStep, songDuration } from './scheduler.js';
+import { playWhole } from './sampler.js';
+
+/** Seconds of reverb/decay tail appended to renders. */
+export const RENDER_TAIL = 1.0;
+
+/**
+ * Render a song offline.
+ * @param {import('../core/pattern.js').Song} song
+ * @param {{ source: AudioBuffer | null, sliceBuffers: any[] }} res
+ * @param {import('./graph.js').Mix} mix
+ * @param {{ sampleRate?: number, loops?: number, OfflineCtx?: typeof OfflineAudioContext }} [opts]
+ * @returns {Promise<AudioBuffer>}
+ */
+export async function renderSong(song, res, mix, opts = {}) {
+  const sampleRate = opts.sampleRate ?? 44100;
+  const loops = song.original ? 1 : (opts.loops ?? 2);
+  const OfflineCtx = opts.OfflineCtx ?? globalThis.OfflineAudioContext;
+  const duration = songDuration(song, res.source) * loops + RENDER_TAIL;
+  const ctx = new OfflineCtx(2, Math.ceil(duration * sampleRate), sampleRate);
+  const g = createGraph(ctx, mix);
+
+  if (song.original) {
+    if (res.source) playWhole(ctx, g.masterGain, 0, res.source);
+  } else {
+    const stepDur = 60 / song.bpm / 4;
+    for (let i = 0; i < song.steps * loops; i++) {
+      scheduleStep(ctx, g, song, i % song.steps, i * stepDur, res, mix);
+    }
+  }
+  return ctx.startRendering();
+}
+
+/**
+ * Render a song and encode it as a WAV Blob.
+ * @param {import('../core/pattern.js').Song} song
+ * @param {{ source: AudioBuffer | null, sliceBuffers: any[] }} res
+ * @param {import('./graph.js').Mix} mix
+ * @param {Parameters<typeof renderSong>[3]} [opts]
+ * @returns {Promise<Blob>}
+ */
+export async function renderSongToWav(song, res, mix, opts = {}) {
+  const buffer = await renderSong(song, res, mix, opts);
+  const channels = [];
+  for (let ch = 0; ch < buffer.numberOfChannels; ch++) channels.push(buffer.getChannelData(ch));
+  return new Blob([encodeWav(channels, buffer.sampleRate)], { type: 'audio/wav' });
+}
