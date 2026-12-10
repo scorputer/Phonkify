@@ -1,0 +1,40 @@
+# Changelog
+
+All notable changes to this project are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
+[Semantic Versioning](https://semver.org/).
+
+## [7.0.0] - 2026-12-10
+
+A rewrite around the "Original vs Phonk vs Funk" meme format: the user's own clip is now the
+main instrument.
+
+### Added
+
+- Load an audio file (picker or drag and drop) or record up to 15 s from the microphone.
+- Automatic slicing at syllables/hits (energy-based onset detection), with a sensitivity control
+  and an equal-slice fallback for steady sounds.
+- Built-in demo clip (formant-synthesised voice) so the app makes sound straight away.
+- **Original / Phonk / Funk** styles with seeded, reproducible arrangements and a **Remix** button.
+- Chop events with pitch shift, reverse and stutter; last bar is a rising stutter climb.
+- Funk "warp brass" stabs (detuned saws with pitch scoop and vibrato).
+- Hard-clipped 808 with glides, master **Blowout** (bass boost + clip), kick-driven ducking.
+- Editable kick/snare/hat grid; slice-coloured chop lane; waveform shows the playing slice.
+- WAV export via offline rendering.
+- Keyboard shortcuts, accessible controls (roles, labels, focus styles).
+- Modular ES-module source, 126 unit tests with coverage thresholds, ESLint, Prettier and a
+  GitHub Actions CI workflow.
+
+### Changed
+
+- The single 1,900-line HTML file is split into `src/core`, `src/audio` and `src/ui`.
+- Tailwind and Lucide CDN dependencies replaced with a local stylesheet; the app runs offline.
+
+### Removed
+
+- The v6.0 smooth-jazz instruments (Rhodes, sax), XY pad, tempo curves, delay and reverb.
+  The v6.0 prototype is preserved unchanged in `legacy/`.
+
+## [6.0.0]
+
+- "Studio Smooth Jazz Warp" single-file prototype (see `legacy/`).

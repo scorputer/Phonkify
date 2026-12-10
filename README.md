@@ -1,0 +1,76 @@
+# Phonkify
+
+[![CI](https://github.com/scorputer/Phonkify/actions/workflows/ci.yml/badge.svg)](https://github.com/scorputer/Phonkify/actions/workflows/ci.yml)
+
+Turn any short recording into the **Original vs Phonk vs Funk** meme format, right in the browser.
+
+Load a clip (or record one), and Phonkify slices it at each syllable or hit, then rearranges the
+slices over a generated beat:
+
+| Style        | What you get                                                                                                                 |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| **Original** | The clip as recorded, no beat.                                                                                               |
+| **Phonk**    | Drift phonk: cowbell melody, hard-clipped 808 with slides, the hook chopped and pitched, a stutter climb in the last bar.    |
+| **Funk**     | Brazilian funk: tresillo kick, blown-out bass, warped "brass" stabs (the off-key accordion / mariachi-horn sound), stutters. |
+
+Hit **Remix** for a new arrangement, tweak the mix, and **Export WAV**. Nothing is uploaded;
+all audio processing happens locally with the Web Audio API.
+
+## Running it
+
+It is a static site with no build step. Serve the folder with any static server
+(ES modules do not load from `file://`):
+
+```sh
+npm install
+npm start          # serves http://localhost:5173
+```
+
+Then open <http://localhost:5173>.
+
+### Controls
+
+| Control           | What it does                                                                         |
+| ----------------- | ------------------------------------------------------------------------------------ |
+| Load / drop file  | Any audio (or video) format your browser can decode. Short clips (2–10 s) work best. |
+| Record mic        | Up to 15 seconds from the microphone.                                                |
+| Slice sensitivity | Higher finds more slices. Steady sounds fall back to equal slices.                   |
+| Blowout           | Bass boost and hard clipping on the whole mix.                                       |
+| 808 drive         | Hard clipping on the 808 only.                                                       |
+| Warp              | Pitch scoop and vibrato on the Funk brass stabs.                                     |
+| Pump              | How much the chops duck under each kick.                                             |
+| Pattern grid      | Click kick, snare or hat cells to edit. Kick edits add/remove the matching 808.      |
+
+Keyboard: <kbd>Space</kbd> play/stop, <kbd>R</kbd> remix, <kbd>1</kbd>/<kbd>2</kbd>/<kbd>3</kbd> style.
+
+## Development
+
+```sh
+npm test           # unit tests (Vitest)
+npm run coverage   # tests with coverage thresholds (as run in CI)
+npm run lint       # ESLint
+npm run format     # Prettier
+npm run check      # lint + format check + tests
+```
+
+CI runs lint, the format check and the tests with coverage on Node 20 and 22 for every push and
+pull request (`.github/workflows/ci.yml`).
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how the code is organised and
+[docs/TESTING.md](docs/TESTING.md) for the test strategy and manual browser checklist.
+
+## Project layout
+
+```
+index.html, styles.css   UI shell
+src/core/                Pure logic: slicing, pattern generation, DSP curves, WAV encoding
+src/audio/               Web Audio: mixing graph, instruments, sampler, scheduler, render
+src/ui/                  DOM: app controller, pattern grid, waveform
+tests/                   Vitest suites (+ a fake Web Audio context in tests/helpers)
+legacy/                  The v6.0 single-file prototype, kept for reference
+```
+
+## Browser support
+
+Current Chrome, Edge, Firefox and Safari. Recording needs microphone permission and a secure
+context (`localhost` or HTTPS).
