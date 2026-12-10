@@ -47,8 +47,14 @@ Run `npm start` and open <http://localhost:5173>. Check before each release:
 10. Clicking kick, snare, hat and percussion cells toggles them; a new kick gets a bass note.
 11. Loading a WAV/MP3 file (picker and drag and drop) updates the name, slices and pattern.
 12. **Record mic** asks for permission, records, and stops on the second click or at 15 s.
-13. Slice sensitivity changes the slice count.
-14. Mix sliders change the sound live; **Reset** restores defaults.
+13. Slice sensitivity changes the slice count. **Input gain** changes the clip level live; the
+    readout shows the peak and turns red above 0 dBFS.
+14. Mix sliders change the sound live, including **Melody**, **Bass** and **Drums**; **Reset**
+    restores defaults.
+    **Auto** remixes on the chosen loop count while playing, keeping tempo, locks and mix; its
+    on/off state and interval survive a reload. The **beat code** changes on every remix;
+    **Copy** puts it on the clipboard, and pasting a code (also in another browser) and pressing
+    **Load** or Enter gives the same beat, instruments and tempo. A bad code shows a message.
 15. **Export WAV** downloads a file that plays back the same arrangement.
 16. After a deploy, repeat 1–5 on <https://scorputer.github.io/Phonkify/>.
 17. At a narrow window (≈ 400 px) the page does not scroll sideways; the grid scrolls on its own.

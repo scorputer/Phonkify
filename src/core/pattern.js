@@ -398,7 +398,10 @@ export function generateSong({
   const style = getStyle(styleId);
   const rng = createRng(seed);
   const [lo, hi] = style.bpmRange;
-  const songBpm = bpm ?? randInt(rng, lo, hi);
+  // Always draw the tempo, even when it is overridden, so an override never
+  // shifts the random stream and changes the patterns.
+  const drawnBpm = randInt(rng, lo, hi);
+  const songBpm = bpm ?? drawnBpm;
 
   if (style.id === 'original') {
     return {

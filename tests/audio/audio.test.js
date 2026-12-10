@@ -75,6 +75,26 @@ describe('graph', () => {
     expect(g.lowShelf.type).toBe('lowshelf');
   });
 
+  it('applies channel levels after the clipper and on top of Beat', () => {
+    const ctx = new FakeAudioContext();
+    const base = createGraph(ctx, DEFAULT_MIX);
+    const loud = createGraph(ctx, {
+      ...DEFAULT_MIX,
+      melodyLevel: 1.5,
+      bassLevel: 0.5,
+      drumLevel: 0,
+    });
+    expect(loud.melodyBus.gain.value).toBeCloseTo(base.melodyBus.gain.value * 1.5);
+    expect(loud.bassGain.gain.value).toBeCloseTo(base.bassGain.gain.value * 0.5);
+    expect(loud.drumBus.gain.value).toBe(0);
+    // Levels do not touch the clipper drive.
+    expect(loud.bassShaper.curve).toEqual(base.bassShaper.curve);
+    // Mixes without levels (older saved state) behave as 1.
+    const { melodyLevel, bassLevel, drumLevel, ...old } = DEFAULT_MIX;
+    expect([melodyLevel, bassLevel, drumLevel]).toEqual([1, 1, 1]);
+    expect(createGraph(ctx, old).drumBus.gain.value).toBe(base.drumBus.gain.value);
+  });
+
   it('applies mix immediately or smoothed', () => {
     const ctx = new FakeAudioContext();
     const g = createGraph(ctx, { ...DEFAULT_MIX, masterVolume: 0.3 });
@@ -455,6 +475,45 @@ describe('scheduler', () => {
     t.stop();
     expect(onStop).toHaveBeenCalledTimes(1);
     expect(timers.clearInterval).toHaveBeenCalledWith(1);
+  });
+
+  it('Transport reports each completed loop and picks up a new song on the boundary', () => {
+    const ctx = new FakeAudioContext();
+    const timers = {
+      setInterval: vi.fn(() => 1),
+      clearInterval: vi.fn(),
+      setTimeout: vi.fn(),
+      clearTimeout: vi.fn(),
+    };
+    const songs = [song, { ...song, bpm: song.bpm * 2 }];
+    let current = 0;
+    const loops = [];
+    const t = new Transport(ctx, {
+      getSong: () => songs[current],
+      getGraph: () => createGraph(ctx),
+      getResources: () => ({ source: null, sliceBuffers: [] }),
+      getMix: () => DEFAULT_MIX,
+      onLoop: (n) => {
+        loops.push({ n, step: t.step, at: t.nextTime });
+        current = 1;
+      },
+      timers,
+    });
+    t.start(); // schedules from currentTime (0) + 0.06
+    const start = 0.06;
+    ctx.currentTime = 100;
+    t.tick();
+    expect(loops[0].n).toBe(1);
+    expect(loops[0].step).toBe(0);
+    // The first loop ran at the first song's tempo, then the swap halved the step length.
+    const stepDur = 60 / song.bpm / 4;
+    expect(loops[0].at - start).toBeCloseTo(song.steps * stepDur, 6);
+    expect(loops[1].at - loops[0].at).toBeCloseTo((song.steps * stepDur) / 2, 6);
+    expect(loops.map((l) => l.n).slice(0, 3)).toEqual([1, 2, 3]);
+    t.stop();
+    t.start();
+    expect(t.loops).toBe(0);
+    t.stop();
   });
 
   it('Transport plays Original once and stops when no source', () => {

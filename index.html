@@ -12,7 +12,7 @@
   </head>
   <body>
     <header class="topbar">
-      <h1>PHONKIFY <span class="version">v7.3</span></h1>
+      <h1>PHONKIFY <span class="version">v7.4</span></h1>
       <div class="transport">
         <button id="btn-play" class="btn primary" type="button" aria-keyshortcuts="Space">
           Play
@@ -25,6 +25,18 @@
           <button type="button" role="radio" data-style="funk" aria-checked="false">Funk</button>
         </div>
         <button id="btn-remix" class="btn accent" type="button" aria-keyshortcuts="R">Remix</button>
+        <div class="auto-remix" role="group" aria-label="Auto-remix">
+          <button
+            id="btn-auto"
+            class="btn small"
+            type="button"
+            aria-pressed="false"
+            title="Remix automatically while playing, keeping style, tempo, locks and mix"
+          >
+            Auto
+          </button>
+          <select id="auto-every" class="bpm-preset" aria-label="Auto-remix how often"></select>
+        </div>
         <div class="bpm" aria-label="Tempo">
           <button id="btn-bpm-down" class="icon-btn" type="button" aria-label="Slower">−</button>
           <span><strong id="bpm-value">140</strong> BPM</span>
@@ -52,6 +64,11 @@
           <label class="inline-slider">
             Slice sensitivity
             <input id="sensitivity" type="range" min="0" max="100" value="50" />
+          </label>
+          <label class="inline-slider">
+            Input gain
+            <input id="input-gain" type="range" min="-12" max="12" step="1" value="0" />
+            <output id="input-level" for="input-gain" class="mono">0 dB</output>
           </label>
         </div>
         <canvas id="waveform" class="waveform" aria-label="Waveform with slices"></canvas>
@@ -94,6 +111,18 @@
           <label
             >Pump <output for="mix-duck"></output
             ><input id="mix-duck" data-mix="duck" type="range" min="0" max="100"
+          /></label>
+          <label
+            >Melody <output for="mix-melodyLevel"></output
+            ><input id="mix-melodyLevel" data-mix="melodyLevel" type="range" min="0" max="150"
+          /></label>
+          <label
+            >Bass <output for="mix-bassLevel"></output
+            ><input id="mix-bassLevel" data-mix="bassLevel" type="range" min="0" max="150"
+          /></label>
+          <label
+            >Drums <output for="mix-drumLevel"></output
+            ><input id="mix-drumLevel" data-mix="drumLevel" type="range" min="0" max="150"
           /></label>
           <label
             >Volume <output for="mix-masterVolume"></output
@@ -150,7 +179,20 @@
             Start with the original, then warp
           </label>
           <span id="play-status" class="badge accent-badge" role="status" aria-live="polite"></span>
-          <span id="seed-value" class="badge mono">seed —</span>
+          <div class="beat-code" role="group" aria-label="Beat code">
+            <label for="beat-code">Beat code</label>
+            <input
+              id="beat-code"
+              class="mono"
+              type="text"
+              spellcheck="false"
+              autocomplete="off"
+              placeholder="P1-0839031b-140-30271"
+              title="Share this code; anyone can load it to get the same beat, instruments and tempo"
+            />
+            <button id="btn-copy-code" class="btn small" type="button">Copy</button>
+            <button id="btn-load-code" class="btn small" type="button">Load</button>
+          </div>
           <span id="style-desc" class="muted"></span>
         </div>
         <div class="grid-scroll">

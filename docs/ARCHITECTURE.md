@@ -99,6 +99,26 @@ Chops join after the blowout clipper, so the beat can be smashed while the clip 
 intelligible on top. Loaded clips are normalised (`src/core/level.js`) before slicing.
 "Original" playback, and the clean first part of the intro, go straight to the master gain.
 
+The clip's level is its normalisation gain times the user's **input gain** (`clipLevel`), baked
+into the slice buffers, so it acts before every shaper. The **Melody**, **Bass** and **Drums**
+levels scale the melody bus, the gain after the 808 clipper and the drum bus, on top of **Beat**.
+
+## Auto-remix (`src/core/autoremix.js`)
+
+The transport calls `onLoop(loopsDone)` each time the song wraps, before scheduling the next
+loop, and then re-reads the song. The app remixes when `isRemixLoop(loopsDone, every)` is true,
+pinning the current tempo and keeping style, locks and mix, so the new song starts exactly on
+the loop boundary. The on/off state and interval are saved in `localStorage`.
+
+## Beat codes (`src/core/beatcode.js`)
+
+`encodeBeatCode(song)` writes style, code version, seed, BPM and the catalogue index of each
+voice and of the layer interval. `decodeBeatCode` validates and reverses it, and
+`settingsForCode` turns it into app settings, locking only the voices, interval and tempo that
+differ from what the seed would pick by itself. Generation draws the tempo even when it is
+overridden, so a code's BPM never changes its patterns. Because codes store indices, the voice
+and interval catalogues are append-only; a test pins known codes.
+
 ## Timing
 
 `Transport` uses the standard look-ahead pattern: a 25 ms timer schedules any steps that start

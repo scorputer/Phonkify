@@ -357,6 +357,18 @@ describe('generateSong', () => {
     ).toThrow(RangeError);
   });
 
+  it('keeps every pattern when only the tempo is overridden (regression)', () => {
+    // An override used to skip the tempo draw, shifting the random stream, so
+    // changing an instrument after a BPM nudge also changed the drums.
+    for (const style of ['phonk', 'funk']) {
+      const natural = generateSong({ style, sliceCount: 4, seed: 31 });
+      const nudged = generateSong({ style, sliceCount: 4, seed: 31, bpm: natural.bpm + 2 });
+      expect(nudged.lanes).toEqual(natural.lanes);
+      expect(nudged.voices).toEqual(natural.voices);
+      expect(nudged.bpm).toBe(natural.bpm + 2);
+    }
+  });
+
   it('throws for an unknown style', () => {
     expect(() => generateSong({ style: 'nope', sliceCount: 1, seed: 1 })).toThrow(RangeError);
   });

@@ -6,6 +6,25 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [7.4.0] - 2026-12-10
+
+### Added
+
+- **Input gain** for the clip (−12 to +12 dB), applied before chopping and distortion, with a
+  peak readout that turns red when the clip runs hot.
+- **Melody**, **Bass** and **Drums** channel levels (0–150 %) in the mix.
+- **Auto-remix** toggle: while playing, remix every 1, 2 or 4 loops, keeping the style, tempo,
+  locked instruments and mix. The new beat starts exactly on the loop boundary, and the setting
+  is remembered between visits.
+- **Beat codes** (e.g. `P1-0839031b-140-30271`) replace the seed badge. Copy one to share it;
+  loading one gives anyone the same beat, instruments and tempo over their own clip.
+
+### Fixed
+
+- Setting the tempo by hand no longer changes the pattern: generation skipped the tempo draw
+  when a BPM was set, so after a BPM nudge, changing an instrument also changed the drums,
+  bass line and melody.
+
 ## [7.3.0] - 2026-12-10
 
 ### Added
@@ -114,7 +133,8 @@ main instrument.
 
 - "Studio Smooth Jazz Warp" single-file prototype (see `legacy/`).
 
-[Unreleased]: https://github.com/scorputer/Phonkify/compare/v7.3.0...HEAD
+[Unreleased]: https://github.com/scorputer/Phonkify/compare/v7.4.0...HEAD
+[7.4.0]: https://github.com/scorputer/Phonkify/compare/v7.3.0...v7.4.0
 [7.3.0]: https://github.com/scorputer/Phonkify/compare/v7.2.0...v7.3.0
 [7.2.0]: https://github.com/scorputer/Phonkify/compare/v7.1.0...v7.2.0
 [7.1.0]: https://github.com/scorputer/Phonkify/compare/v7.0.0...v7.1.0

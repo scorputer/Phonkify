@@ -137,6 +137,7 @@ export class Transport {
    *   getIntro?: () => import('../core/intro.js').IntroPlan | null,
    *   onIntro?: (beatStartsInMs: number) => void,
    *   onStep?: (step: number) => void,
+   *   onLoop?: (loopsDone: number) => void,
    *   onStop?: () => void,
    *   lookahead?: number, intervalMs?: number,
    *   timers?: { setInterval: Function, clearInterval: Function, setTimeout: Function, clearTimeout: Function }
@@ -153,6 +154,7 @@ export class Transport {
     this.endTimer = null;
     this.wholeSource = null;
     this.intro = null;
+    this.loops = 0;
   }
 
   /** Start playback from step 0. */
@@ -160,6 +162,7 @@ export class Transport {
     if (this.playing) return;
     this.playing = true;
     this.step = 0;
+    this.loops = 0;
     this.nextTime = this.ctx.currentTime + 0.06;
     const song = this.opts.getSong();
     if (song.original) {
@@ -189,10 +192,14 @@ export class Transport {
     this.endTimer = this.timers.setTimeout(() => this.stop(), (source.duration + 0.1) * 1000);
   }
 
-  /** Schedule any steps that fall inside the look-ahead window. */
+  /**
+   * Schedule any steps that fall inside the look-ahead window. When the song
+   * wraps, `onLoop` runs before the next loop is scheduled, so it can swap in
+   * a new song (auto-remix) that starts exactly on the loop boundary.
+   */
   tick() {
     if (!this.playing) return;
-    const song = this.opts.getSong();
+    let song = this.opts.getSong();
     const g = this.opts.getGraph();
     const res = this.opts.getResources();
     const mix = this.opts.getMix();
@@ -205,6 +212,11 @@ export class Transport {
       }
       this.nextTime += sixteenthDuration(song.bpm);
       this.step = (this.step + 1) % song.steps;
+      if (this.step === 0) {
+        this.loops++;
+        this.opts.onLoop?.(this.loops);
+        song = this.opts.getSong();
+      }
     }
   }
 

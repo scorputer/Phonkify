@@ -55,19 +55,31 @@ Then open <http://localhost:5173>.
 | Load / drop file  | Any audio (or video) format your browser can decode. Short clips (2–10 s) work best. |
 | Record mic        | Up to 15 seconds from the microphone.                                                |
 | Slice sensitivity | Higher finds more slices. Steady sounds fall back to equal slices.                   |
+| Input gain        | −12 to +12 dB on the clip, before chopping and distortion. Shows the resulting peak. |
 | Intro toggle      | Plays the original clip, warps it (tape stop + falling stutter) and drops the beat.  |
 | Blowout           | Bass boost and hard clipping on the beat (the clip stays clear on top).              |
 | 808 drive         | Hard clipping on the 808 only.                                                       |
 | Tempo             | − / + nudge by 2 BPM; the preset list jumps to popular phonk and funk tempos.        |
+| Auto              | While playing, remix every 1, 2 or 4 loops, keeping style, tempo, locks and mix.     |
 | Instruments       | Pick the melody, layer, bass and percussion voice. Picking one locks it.             |
 | Layer interval    | Unison, octave up/down, third or fifth above the melody. Locks with the layer.       |
 | Lock              | A locked voice survives **Remix**; unlocked lanes are re-drawn each time.            |
 | Warp              | Pitch scoop, vibrato and detune on the brass, trumpet, accordion and siren.          |
 | Break FX          | Strength of the random pitch drift and distortion in the vocal break. 0 is clean.    |
 | Pump              | How much the melody (fully) and chops (partly) duck under each kick.                 |
+| Melody/Bass/Drums | Channel levels, 0–150 %, on top of Beat (bass after the 808 clipper).                |
+| Beat code         | The current beat as a short code. **Copy** it to share; paste one and **Load** it.   |
 | Pattern grid      | Click kick, snare, hat or percussion cells to edit. Kick edits add/remove the bass.  |
 
 Keyboard: <kbd>Space</kbd> play/stop, <kbd>R</kbd> remix, <kbd>1</kbd>/<kbd>2</kbd>/<kbd>3</kbd> style.
+
+### Sharing a beat
+
+Each Phonk/Funk beat has a **beat code** such as `P1-0839031b-140-30271` (style and code
+version, seed, BPM, then the melody, bass, percussion and layer instruments and the layer
+interval). Anyone who loads it gets the same drums, bass line, melody, instruments and tempo.
+The chops always come from their own clip, so the same code over a different recording gives
+the same beat with their voice on it. Mix settings are not part of the code.
 
 ## Development
 

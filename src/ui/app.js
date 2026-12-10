@@ -11,6 +11,15 @@ import { peakOf, normalizeGain } from '../core/level.js';
 import { planIntro } from '../core/intro.js';
 import { VOICES, VOICE_LANES, LAYER_INTERVALS } from '../core/voices.js';
 import { BPM_MIN, BPM_MAX, BPM_PRESETS, presetForBpm } from '../core/tempo.js';
+import { clipLevel, describeInputLevel } from '../core/level.js';
+import {
+  AUTO_REMIX_EVERY,
+  AUTO_REMIX_STORAGE_KEY,
+  isRemixLoop,
+  parseAutoRemix,
+  serializeAutoRemix,
+} from '../core/autoremix.js';
+import { encodeBeatCode, decodeBeatCode, settingsForCode } from '../core/beatcode.js';
 import { createGraph, applyMix, DEFAULT_MIX } from '../audio/graph.js';
 import { buildSliceBuffers } from '../audio/sampler.js';
 import { Transport } from '../audio/scheduler.js';
@@ -33,6 +42,12 @@ const app = {
   sliceBuffers: [],
   /** Gain that normalises the loaded clip (see core/level.js). */
   gain: 1,
+  /** Peak of the loaded clip before any gain. */
+  rawPeak: 0,
+  /** User input gain for the clip, in dB. */
+  inputDb: 0,
+  /** Auto-remix setting, remembered across visits. */
+  auto: parseAutoRemix(readStorage(AUTO_REMIX_STORAGE_KEY)),
   intro: true,
   /** Voices the user has locked, by lane; Remix keeps these. */
   lockedVoices: {},
@@ -66,6 +81,7 @@ function ensureAudio() {
         setStatus.timer = setTimeout(() => setStatus(''), ms);
       },
       onStep: handleStep,
+      onLoop: handleLoop,
       onStop: () => {
         clearTimeout(setStatus.timer);
         setStatus('');
@@ -87,7 +103,47 @@ const bufferFactory = {
 };
 
 function getResources() {
-  return { source: app.source, sliceBuffers: app.sliceBuffers, gain: app.gain };
+  return { source: app.source, sliceBuffers: app.sliceBuffers, gain: currentClipLevel() };
+}
+
+/** Normalisation times the user's input gain. */
+function currentClipLevel() {
+  return clipLevel(app.gain, app.inputDb);
+}
+
+/** Rebuild the slice buffers at the current clip level (slices unchanged). */
+function rebuildSliceBuffers() {
+  app.sliceBuffers = buildSliceBuffers(bufferFactory, app.source, app.slices, currentClipLevel());
+}
+
+function syncInputUI() {
+  const { text, hot } = describeInputLevel(app.inputDb, app.rawPeak * currentClipLevel());
+  $('input-gain').value = String(app.inputDb);
+  $('input-level').textContent = text;
+  $('input-level').classList.toggle('hot', hot);
+}
+
+function setInputGain(db) {
+  app.inputDb = db;
+  if (app.source) rebuildSliceBuffers();
+  syncInputUI();
+}
+
+/** localStorage access that tolerates private modes and blocked storage. */
+function readStorage(key) {
+  try {
+    return globalThis.localStorage?.getItem(key) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function writeStorage(key, value) {
+  try {
+    globalThis.localStorage?.setItem(key, value);
+  } catch {
+    // Storage unavailable: the setting just is not remembered.
+  }
 }
 
 /** The intro plan for the current song, or null when the intro is off. */
@@ -111,7 +167,7 @@ function toast(message) {
 /** Re-slice the current source and rebuild slice buffers. */
 function reslice() {
   app.slices = sliceAudio(app.mono, app.source.sampleRate, { sensitivity: app.sensitivity });
-  app.sliceBuffers = buildSliceBuffers(bufferFactory, app.source, app.slices, app.gain);
+  rebuildSliceBuffers();
   $('slice-count').textContent = `${app.slices.length} slice${app.slices.length === 1 ? '' : 's'}`;
   redrawWaveform();
 }
@@ -126,7 +182,9 @@ function setSource(buffer, name) {
   const channels = [];
   for (let ch = 0; ch < buffer.numberOfChannels; ch++) channels.push(buffer.getChannelData(ch));
   app.mono = toMono(channels);
-  app.gain = normalizeGain(peakOf(channels));
+  app.rawPeak = peakOf(channels);
+  app.gain = normalizeGain(app.rawPeak);
+  syncInputUI();
   $('source-name').textContent = name;
   reslice();
   regenerate();
@@ -145,7 +203,7 @@ function regenerate() {
   syncVoiceUI();
   renderGrid($('grid'), app.song, onToggleCell);
   syncBpmUI();
-  $('seed-value').textContent = `seed ${app.seed.toString(16).padStart(8, '0')}`;
+  syncBeatCodeUI();
   $('style-desc').textContent = getStyle(app.style).description;
   document.querySelectorAll('[data-style]').forEach((b) => {
     b.setAttribute('aria-checked', String(b.dataset.style === app.style));
@@ -155,12 +213,93 @@ function regenerate() {
   $('btn-bpm-down').disabled = original;
   $('btn-bpm-up').disabled = original;
   $('bpm-preset').disabled = original;
+  syncAutoUI();
   $('intro-toggle').disabled = original;
 }
 
 function onToggleCell(lane, step) {
   app.song = toggleDrumStep(app.song, lane, step);
   renderGrid($('grid'), app.song, onToggleCell);
+}
+
+/** Called by the transport each time the loop wraps. */
+function handleLoop(loopsDone) {
+  if (!app.auto.on || app.song.original || !isRemixLoop(loopsDone, app.auto.every)) return;
+  // Keep the tempo too, so the groove carries on; locks and mix are untouched.
+  app.bpmOverride = app.song.bpm;
+  app.seed = randomSeed();
+  regenerate();
+  toast(`Auto-remix: ${describeVoices(app.song)}`);
+}
+
+function buildAutoUI() {
+  for (const n of AUTO_REMIX_EVERY) {
+    $('auto-every').append(new Option(n === 1 ? 'every loop' : `every ${n} loops`, String(n)));
+  }
+}
+
+function syncAutoUI() {
+  const original = app.song?.original ?? false;
+  $('btn-auto').setAttribute('aria-pressed', String(app.auto.on));
+  $('btn-auto').disabled = original;
+  $('auto-every').value = String(app.auto.every);
+  $('auto-every').disabled = original;
+}
+
+function setAuto(next) {
+  app.auto = parseAutoRemix(serializeAutoRemix(next));
+  writeStorage(AUTO_REMIX_STORAGE_KEY, serializeAutoRemix(app.auto));
+  syncAutoUI();
+}
+
+function toggleAuto() {
+  setAuto({ ...app.auto, on: !app.auto.on });
+  const every = app.auto.every === 1 ? 'every loop' : `every ${app.auto.every} loops`;
+  toast(app.auto.on ? `Auto-remix on: new beat ${every}, keeping your settings` : 'Auto-remix off');
+}
+
+function syncBeatCodeUI() {
+  const input = $('beat-code');
+  const original = app.song.original;
+  input.value = original ? '' : encodeBeatCode(app.song);
+  $('btn-copy-code').disabled = original;
+}
+
+async function copyBeatCode() {
+  const code = $('beat-code').value;
+  try {
+    await navigator.clipboard.writeText(code);
+    toast(`Copied beat code ${code}`);
+  } catch {
+    $('beat-code').select();
+    toast('Press Ctrl+C to copy the beat code');
+  }
+}
+
+/** Load the beat code typed or pasted into the field. */
+function loadBeatCode() {
+  const text = $('beat-code').value;
+  let settings;
+  try {
+    settings = settingsForCode(decodeBeatCode(text), app.slices.length);
+  } catch (err) {
+    toast(err.message);
+    syncBeatCodeUI();
+    return;
+  }
+  const styleChanged = settings.style !== app.style;
+  app.style = settings.style;
+  app.seed = settings.seed;
+  app.bpmOverride = settings.bpmOverride;
+  app.lockedVoices = settings.lockedVoices;
+  app.layerInterval = settings.layerInterval;
+  regenerate();
+  if (styleChanged) restartIfPlaying();
+  const locked = Object.keys(settings.lockedVoices).length;
+  toast(
+    `Loaded ${encodeBeatCode(app.song)}` +
+      (locked ? ` (${locked} instrument${locked === 1 ? '' : 's'} locked to match)` : ''),
+  );
 }
 
 function handleStep(step) {
@@ -224,6 +363,8 @@ function setBpm(bpm) {
   app.bpmOverride = clamp(bpm, BPM_MIN, BPM_MAX);
   app.song = { ...app.song, bpm: app.bpmOverride };
   syncBpmUI();
+  // The tempo is part of the beat code.
+  syncBeatCodeUI();
 }
 
 function nudgeBpm(delta) {
@@ -380,6 +521,16 @@ function syncMixUI() {
 function bindEvents() {
   $('btn-play').addEventListener('click', togglePlay);
   $('btn-remix').addEventListener('click', remix);
+  $('btn-auto').addEventListener('click', toggleAuto);
+  $('auto-every').addEventListener('change', (e) => {
+    setAuto({ ...app.auto, every: Number(e.target.value) });
+  });
+  $('input-gain').addEventListener('input', (e) => setInputGain(Number(e.target.value)));
+  $('btn-copy-code').addEventListener('click', copyBeatCode);
+  $('btn-load-code').addEventListener('click', loadBeatCode);
+  $('beat-code').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') loadBeatCode();
+  });
   $('btn-export').addEventListener('click', exportWav);
   $('btn-bpm-down').addEventListener('click', () => nudgeBpm(-2));
   $('btn-bpm-up').addEventListener('click', () => nudgeBpm(2));
@@ -448,6 +599,8 @@ function init() {
   syncMixUI();
   buildVoiceUI();
   buildBpmUI();
+  buildAutoUI();
+  syncInputUI();
   bindEvents();
   useDemo();
 }

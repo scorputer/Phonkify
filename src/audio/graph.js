@@ -31,6 +31,10 @@ export const DEFAULT_MIX = Object.freeze({
   duck: 0.5,
   /** Strength of the random drift and distortion on vocal-break chops. */
   breakFx: 0.6,
+  /** Channel levels (1 = unchanged, up to 1.5), on top of Beat and 808 drive. */
+  melodyLevel: 1,
+  bassLevel: 1,
+  drumLevel: 1,
 });
 
 /** Chop bus gain at a chopLevel of 1. Above 1 so the clip can sit over the beat. */
@@ -145,6 +149,15 @@ export function createGraph(ctx, mix = DEFAULT_MIX) {
 }
 
 /**
+ * A channel level, defaulting to 1 for mixes saved before levels existed.
+ * @param {number | undefined} value
+ * @returns {number}
+ */
+function level(value) {
+  return value ?? 1;
+}
+
+/**
  * Apply mix settings to an existing graph.
  * @param {BaseAudioContext} ctx
  * @param {ReturnType<typeof createGraph>} g
@@ -160,10 +173,11 @@ export function applyMix(ctx, g, mix, immediate = false) {
   g.blowoutShaper.curve = makeHardClipCurve(blowoutDrive(mix.blowout));
   set(g.lowShelf.gain, blowoutBassBoost(mix.blowout));
   // Clipping raises loudness; pull the bass back a little as drive increases.
-  set(g.bassGain.gain, 0.9 - mix.bassDrive * 0.35);
-  set(g.drumBus.gain, mix.beatLevel);
+  // Bass level is applied after the clipper, so it changes loudness, not drive.
+  set(g.bassGain.gain, (0.9 - mix.bassDrive * 0.35) * level(mix.bassLevel));
+  set(g.drumBus.gain, mix.beatLevel * level(mix.drumLevel));
   set(g.chopBus.gain, mix.chopLevel * CHOP_BOOST);
-  set(g.melodyBus.gain, mix.beatLevel * 0.7);
+  set(g.melodyBus.gain, mix.beatLevel * 0.7 * level(mix.melodyLevel));
   set(g.preMaster.gain, 0.7);
   set(g.masterGain.gain, mix.masterVolume);
 }
