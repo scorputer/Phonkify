@@ -56,6 +56,10 @@ Run `npm start` and open <http://localhost:5173>. Check before each release:
    **K-pop** (Musinity only, <kbd>9</kbd>) bounces: a four-on-the-floor, dancehall or trap
    kick with the 808 on it, a clap, and a catchy hook that repeats and answers itself, often
    on the Whistle; its tempos read "K-pop" or "Custom" and its beat codes start with S.
+   **Jazz** (Musinity only, <kbd>0</kbd>) swings: a recorded ride with the and of each beat
+   late, brushes on 2 and 4, a soft kick that does not pump the mix, a walking upright bass,
+   and piano or vibraphone chords or a tenor sax line; its tempos read "Medium swing" or
+   "Custom", its beat codes start with J, and the shortcut hint reads 1–9, 0.
 4. With the **intro** ticked, Play gives: the clip, one loud hit, the clip again, the beat
    creeping in muffled halfway through it, then the full drop two bars later. The status shows
    the intro while it runs. Stop during the intro silences it at once, and the next Play is not

@@ -92,6 +92,31 @@ export const SAMPLED_INSTRUMENTS = Object.freeze({
       [96, 'c7'],
     ]),
   }),
+  'tenor-sax': Object.freeze({
+    label: 'Tenor saxophone (VCSL, non-vibrato)',
+    range: Object.freeze([53, 86]),
+    gain: 0.8,
+    zones: zonesIn('vcsl/tenor-sax', [
+      [60, 'c4'],
+      [66, 'fs4'],
+      [72, 'c5'],
+      [78, 'fs5'],
+      [84, 'c6'],
+    ]),
+  }),
+  vibraphone: Object.freeze({
+    label: 'Vibraphone (VCSL, soft mallets)',
+    range: Object.freeze([53, 89]),
+    gain: 0.8,
+    zones: zonesIn('vcsl/vibraphone', [
+      [53, 'f3'],
+      [60, 'c4'],
+      [67, 'g4'],
+      [74, 'd5'],
+      [81, 'a5'],
+      [88, 'e6'],
+    ]),
+  }),
   'double-bass': Object.freeze({
     label: 'Double bass, pizzicato (D. Smolken)',
     range: Object.freeze([24, 52]),

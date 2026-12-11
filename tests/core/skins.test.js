@@ -61,7 +61,7 @@ describe('skinForStyle', () => {
 
   it('finds a skin that offers it, or null', () => {
     expect(skinForStyle('polka', narrow)).toBe(SKINS.musinity);
-    expect(skinForStyle('jazz', narrow)).toBeNull();
+    expect(skinForStyle('opera', narrow)).toBeNull();
   });
 });
 
@@ -89,12 +89,14 @@ describe('skinProblems', () => {
   it('reports each kind of mistake', () => {
     expect(skinProblems({ ...good, name: '' })).toContain('missing name');
     expect(skinProblems({ ...good, styles: [] })).toContain('no styles');
-    expect(skinProblems({ ...good, styles: ['phonk', 'jazz'] })).toContain('unknown style "jazz"');
+    expect(skinProblems({ ...good, styles: ['phonk', 'opera'] })).toContain(
+      'unknown style "opera"',
+    );
     expect(skinProblems({ ...good, styles: ['phonk', 'phonk'] })).toContain('duplicate styles');
     expect(skinProblems({ ...good, defaultStyle: 'funk', styles: ['phonk'] })).toContain(
       'default style not offered',
     );
-    expect(skinProblems({ ...good, styles: Array(10).fill('phonk') })).toContain(
+    expect(skinProblems({ ...good, styles: Array(11).fill('phonk') })).toContain(
       'more styles than number keys',
     );
     expect(skinProblems({ ...good, theme: { ...good.theme, accent: 'red' } })).toContain(

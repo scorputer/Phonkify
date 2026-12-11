@@ -40,6 +40,7 @@ describe('styles', () => {
       'deathmetal',
       'trance',
       'kpop',
+      'jazz',
     ]);
   });
 

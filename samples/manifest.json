@@ -118,16 +118,18 @@
     },
     {
       "id": "virtuosity-drums",
-      "name": "Virtuosity Drums, house kit (mid mics), kick and closed hi-hat, trimmed mono",
+      "name": "Virtuosity Drums, house kit (mid mics), kick, closed hi-hat and ride, trimmed mono",
       "author": "Virtuosity Musical Instruments (Austin McMahon, drums)",
       "license": "CC0-1.0",
       "source": "https://github.com/sfzinstruments/virtuosity_drums/tree/master/Samples/mid",
-      "notes": "Source files mid_kick_snoff_vl{3,4}_rr1.flac and mid_hh_closed_vl{3,4}_rr1.flac (soft, hard), mixed to mono and resampled to 44.1 kHz; hard hits peak at -1 dBFS, soft ones at -5 dBFS.",
+      "notes": "Source files mid_kick_snoff_vl{3,4}_rr1.flac and mid_hh_closed_vl{3,4}_rr1.flac (soft, hard), mixed to mono and resampled to 44.1 kHz; hard hits peak at -1 dBFS, soft ones at -5 dBFS. The ride is mid_ride_ride_vl{2,3}_rr1.flac (soft, hard), trimmed to 1 s.",
       "files": [
         "virtuosity/kick-soft.wav",
         "virtuosity/kick-hard.wav",
         "virtuosity/hat-soft.wav",
-        "virtuosity/hat-hard.wav"
+        "virtuosity/hat-hard.wav",
+        "virtuosity/ride-soft.wav",
+        "virtuosity/ride-hard.wav"
       ]
     },
     {
@@ -151,6 +153,37 @@
         "karoryfer/swirly/snare-hard.wav",
         "karoryfer/swirly/hat-soft.wav",
         "karoryfer/swirly/hat-hard.wav"
+      ]
+    },
+    {
+      "id": "vcsl-tenor-sax",
+      "name": "VCSL Tenor Saxophone (non-vibrato, vl2), trimmed to 1.2 s mono",
+      "author": "Versilian Studios LLC (Versilian Community Sample Library)",
+      "license": "CC0-1.0",
+      "source": "https://github.com/sgossner/VCSL/tree/master/Aerophones/Reed%20Aerophones/Tenor%20Saxophone/Non-Vibrato",
+      "notes": "Source files BrettTenor_NV_Main_{C3,F#3,C4,F#4,C5}_vl2_rr1.wav, which sound an octave above their names; named here by measured pitch (C4 = MIDI 60) and tuned to within 1 cent.",
+      "files": [
+        "vcsl/tenor-sax/c4.wav",
+        "vcsl/tenor-sax/fs4.wav",
+        "vcsl/tenor-sax/c5.wav",
+        "vcsl/tenor-sax/fs5.wav",
+        "vcsl/tenor-sax/c6.wav"
+      ]
+    },
+    {
+      "id": "vcsl-vibraphone",
+      "name": "VCSL Vibraphone (soft mallets, v1), trimmed to 1.5 s mono",
+      "author": "Versilian Studios LLC (Versilian Community Sample Library)",
+      "license": "CC0-1.0",
+      "source": "https://github.com/sgossner/VCSL/tree/master/Idiophones/Struck%20Idiophones/Vibraphone/Soft%20Mallets",
+      "notes": "Source files Vibes_soft_{F2,C3,G3,D4,A4,E5}_v1_*_Main.wav, which sound an octave above their names; named here by measured pitch and tuned to within 1 cent (the low F was 10 cents flat).",
+      "files": [
+        "vcsl/vibraphone/f3.wav",
+        "vcsl/vibraphone/c4.wav",
+        "vcsl/vibraphone/g4.wav",
+        "vcsl/vibraphone/d5.wav",
+        "vcsl/vibraphone/a5.wav",
+        "vcsl/vibraphone/e6.wav"
       ]
     }
   ]

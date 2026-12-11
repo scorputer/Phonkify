@@ -381,6 +381,8 @@ export const MELODY_PLAYERS = Object.freeze({
   metalguitar: playStab,
   supersaw: playSupersaw,
   whistle: playWhistle,
+  sax: playTrumpet,
+  vibes: playMarimba,
 });
 
 // ---------------------------------------------------------------------------

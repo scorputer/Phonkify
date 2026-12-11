@@ -42,6 +42,8 @@ describe('voice catalog', () => {
       'banjo',
       'harmonica',
       'metalguitar',
+      'sax',
+      'vibes',
       'upright',
       'metalbass',
     ]);
@@ -52,13 +54,26 @@ describe('voice catalog', () => {
     for (const id of ['piano', 'fmkeys'])
       expect(getVoice('melody', id).weights.house).toBeGreaterThan(0);
     const metal = ['metalguitar', 'metalbass'];
-    for (const v of recorded.filter((r) => !['piano', 'fmkeys', ...metal].includes(r.id))) {
+    const jazz = ['sax', 'vibes'];
+    for (const v of recorded.filter(
+      (r) => !['piano', 'fmkeys', ...metal, ...jazz].includes(r.id),
+    )) {
       expect(v.weights.house, v.id).toBe(0);
       expect(v.weights.country, v.id).toBeGreaterThan(0);
     }
     for (const v of recorded.filter((r) => metal.includes(r.id))) {
       for (const style of ['house', 'country']) expect(v.weights[style], v.id).toBe(0);
       expect(v.weights.deathmetal, v.id).toBeGreaterThan(0);
+    }
+  });
+
+  it('never draws the sax or vibraphone in the genres before Jazz', () => {
+    for (const id of ['sax', 'vibes']) {
+      const { weights } = getVoice('melody', id);
+      for (const style of BEAT_STYLES.filter((s) => s !== 'jazz')) {
+        expect(weights[style], `${id}/${style}`).toBe(0);
+      }
+      expect(weights.jazz, id).toBeGreaterThan(0);
     }
   });
 
@@ -191,7 +206,7 @@ describe('pickVoice', () => {
   });
 
   it('weighs all voices equally for an unknown style', () => {
-    const counts = tally('bass', 'jazz', 4000);
+    const counts = tally('bass', 'opera', 4000);
     for (const n of Object.values(counts)) expect(n / 4000).toBeCloseTo(1 / VOICES.bass.length, 1);
   });
 

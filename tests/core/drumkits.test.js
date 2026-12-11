@@ -44,7 +44,8 @@ describe('drum kits', () => {
         const { channels, rate, seconds } = wavInfo(url);
         expect(channels, url).toBe(1);
         expect(rate, url).toBe(44100);
-        expect(seconds, url).toBeLessThanOrEqual(0.5);
+        // Drum hits are short; the ride rings for up to a second.
+        expect(seconds, url).toBeLessThanOrEqual(1);
       }
     }
   });
@@ -55,9 +56,9 @@ describe('drum kits', () => {
     expect(() => getDrumKit('cowbell')).toThrow(RangeError);
   });
 
-  it('go only to Country and Death metal; the other genres keep synth drums', () => {
+  it('go only to Country, Death metal and Jazz; the other genres keep synth drums', () => {
     const withKit = STYLE_IDS.filter((s) => getStyle(s).drumKit);
-    expect(withKit.sort()).toEqual(['country', 'deathmetal']);
+    expect(withKit.sort()).toEqual(['country', 'deathmetal', 'jazz']);
   });
 
   it('leave the Death metal kick to the click-kick synth', () => {

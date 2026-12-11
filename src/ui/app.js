@@ -3,7 +3,15 @@
  */
 import { generateSong, toggleDrumStep } from '../core/pattern.js';
 import { getStyle, ORIGINAL_STYLE } from '../core/styles.js';
-import { skinFromSearch, skinForStyle, skinUrl, themeVariables, SKINS } from '../core/skins.js';
+import {
+  skinFromSearch,
+  skinForStyle,
+  skinUrl,
+  styleForKey,
+  styleKeysHtml,
+  themeVariables,
+  SKINS,
+} from '../core/skins.js';
 import { sliceAudio, toMono } from '../core/slicer.js';
 import { randomSeed } from '../core/random.js';
 import { clamp } from '../core/music.js';
@@ -750,8 +758,8 @@ function bindEvents() {
       togglePlay();
     } else if (e.key === 'r' || e.key === 'R') {
       remix();
-    } else if (/^[1-9]$/.test(e.key) && Number(e.key) <= skin.styles.length) {
-      setStyle(skin.styles[Number(e.key) - 1]);
+    } else if (styleForKey(skin, e.key)) {
+      setStyle(styleForKey(skin, e.key));
     }
   });
 
@@ -776,8 +784,7 @@ function applySkin() {
       return b;
     }),
   );
-  const n = skin.styles.length;
-  $('style-keys').innerHTML = n > 1 ? `<kbd>1</kbd>–<kbd>${n}</kbd>` : '<kbd>1</kbd>';
+  $('style-keys').innerHTML = styleKeysHtml(skin.styles.length);
   const other = Object.values(SKINS).find((s) => s !== skin);
   if (other) {
     $('skin-link').href = skinUrl(other);

@@ -92,6 +92,19 @@ and an answer that lands on the root on bar 4. It does not follow the chords, so
 `motif` and `offbeat` in `MELODY_PATTERNS`. The `whistle` voice (`playWhistle`) is a sine an
 octave up that scoops into the pitch, with a quiet second partial and a delayed vibrato.
 
+**Jazz** swings eighths: with `swingEighths`, `swingOffset` delays only the and of each beat,
+two thirds of a sixteenth late at full swing (the last triplet), instead of every odd
+sixteenth. Its bass walks (`walkingBass`, `generateWalkingBass`): a quarter note on every beat
+from the chord's root through two chord or scale tones into a scale step above or below the
+next bar's root, so toggling a kick leaves it alone. The hat lane carries the ride's
+"spang-a-lang" with no rolls (`noHatRoll`, still drawn so seeds are unchanged), played by the
+`jazz` kit's ride recording; `duck: false` stops the feathered kick pumping the mix. Its
+`'comp'` melody (`generateComp`) puts each bar's seventh on one of `COMP_RHYTHMS` (Charleston
+first); a chord voice stacks the fifth and third under it, a rootless voicing. Its `'line'`
+melody (`generateLine`) is a stepwise eighth-note phrase that breathes every two bars. The
+tenor sax and vibraphone are recorded. Jazz is the tenth genre, so number keys map through
+`styleForKey` (1-9, then 0) and `styleKeysHtml` writes the hint.
+
 Generation is deterministic: `generateSong({ style, sliceCount, seed })` always returns the same
 song, which is why the seed is shown in the UI. Bars follow `SECTIONS`: **hook** (a one-bar motif
 from up to four slices), **groove** (a varied repeat), **break** (the beat drops to a single kick
@@ -226,7 +239,7 @@ starts loading a song's recorded voices as soon as it is generated, and waits fo
 Export WAV.
 
 **Recorded drum kits** (`src/core/drumkits.js`, `src/audio/drumkit.js`). A style may name a
-kit with `drumKit` (Country and Death metal do); the others keep the synth drums. `DRUM_KITS`
+kit with `drumKit` (Country, Death metal and Jazz do); the others keep the synth drums. `DRUM_KITS`
 gives each kit a soft and a hard file per drum, and a gain matched to the synth drum it replaces.
 `drumHit` picks the hard hit on the beat and the soft one between beats; a drum the kit leaves
 out (the Death metal kick, which keeps its click) returns `null`. `scheduleStep` tries

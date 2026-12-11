@@ -50,6 +50,15 @@ export const DRUM_KITS = Object.freeze({
       hat: piece('karoryfer/swirly/hat', 0.5),
     }),
   }),
+  // The hat lane plays the ride here: Jazz keeps time on the ride cymbal.
+  jazz: Object.freeze({
+    label: 'Ride, brushes and a feathered kick (Virtuosity Drums, Karoryfer Frankensnare)',
+    pieces: Object.freeze({
+      kick: piece('virtuosity/kick', 0.12),
+      snare: piece('karoryfer/brush-snare/snare', 0.6),
+      hat: piece('virtuosity/ride', 0.25),
+    }),
+  }),
 });
 
 /**

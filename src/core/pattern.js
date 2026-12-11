@@ -122,10 +122,12 @@ export function generateDrums(style, rng) {
   const kickBar = pick(rng, style.kickPatterns);
   const snareBar = pick(rng, style.snarePatterns);
   const hatBar = pick(rng, style.hatPatterns);
+  // Always draw, so styles without rolls (Jazz) leave the stream unchanged.
+  const roll = chance(rng, 0.7) && !style.noHatRoll;
   return {
     kick: repeatBar(kickBar),
     snare: repeatBar(snareBar),
-    hat: repeatBar(hatBar, chance(rng, 0.7) ? hatRoll(hatBar) : null),
+    hat: repeatBar(hatBar, roll ? hatRoll(hatBar) : null),
   };
 }
 
@@ -140,6 +142,7 @@ export function generateDrums(style, rng) {
  * @returns {(BassEvent | null)[]}
  */
 export function generateBass(style, kick, rng, progression = pick(rng, style.progressions)) {
+  if (style.walkingBass) return generateWalkingBass(style, progression, rng);
   const offsets = style.bassStepDegrees ?? {};
   // A style's own bass rhythm (House's offbeats), else a note on every kick.
   const positions = style.bassPattern ? repeatBar(style.bassPattern) : kick;
@@ -152,6 +155,36 @@ export function generateBass(style, kick, rng, progression = pick(rng, style.pro
       glide: chance(rng, style.glideChance ?? 0.3),
     };
   });
+}
+
+/**
+ * Walking bass (Jazz): a quarter note on every beat. Each bar starts on its
+ * chord's root, passes through two chord or scale tones, and steps into the
+ * next bar's root from a scale step above or below.
+ * @param {ReturnType<typeof getStyle>} style
+ * @param {number[]} progression - Scale degrees per bar.
+ * @param {() => number} rng
+ * @returns {(BassEvent | null)[]}
+ */
+export function generateWalkingBass(style, progression, rng) {
+  const out = emptyLane(null);
+  for (let bar = 0; bar < BARS; bar++) {
+    const root = progression[bar % progression.length];
+    const next = progression[(bar + 1) % progression.length];
+    const degrees = [
+      root,
+      root + pick(rng, [1, 2]),
+      root + pick(rng, [2, 4]),
+      next + pick(rng, [-1, 1]),
+    ];
+    degrees.forEach((degree, beat) => {
+      out[bar * STEPS_PER_BAR + beat * 4] = {
+        note: BASS_ROOT_MIDI + scaleDegree(style.scale, degree),
+        glide: false,
+      };
+    });
+  }
+  return out;
 }
 
 /**
@@ -193,6 +226,28 @@ export function generateOffbeat(style, rng) {
       degree += pick(rng, [-1, 1, 1, 2]);
       if (degree > 7 || degree < -2) degree = randInt(rng, 0, 2);
     }
+  }
+  return out;
+}
+
+/**
+ * Swung eighth-note line (Jazz): a phrase stepping through the scale, mostly
+ * by step, breathing at the end of every second bar. MIDI notes.
+ * @param {ReturnType<typeof getStyle>} style
+ * @param {() => number} rng
+ * @returns {(number | null)[]}
+ */
+export function generateLine(style, rng) {
+  const out = emptyLane(null);
+  let degree = randInt(rng, 2, 4);
+  for (let step = 0; step < SONG_STEPS; step += 2) {
+    const pos = step % (STEPS_PER_BAR * 2);
+    // Rest over the last beat of each two-bar phrase.
+    if (pos >= 28) continue;
+    if (!chance(rng, step % 4 === 0 ? 0.85 : 0.7)) continue;
+    out[step] = MELODY_ROOT_MIDI + scaleDegree(style.scale, degree);
+    degree += pick(rng, [-1, -1, 1, 1, 2, -2]);
+    if (degree > 9 || degree < -2) degree = randInt(rng, 2, 4);
   }
   return out;
 }
@@ -408,11 +463,43 @@ export function generateArp(style, progression, rng) {
   return out;
 }
 
+/** Comping rhythms (Jazz): steps of the bar, Charleston first. */
+export const COMP_RHYTHMS = Object.freeze(
+  [
+    [0, 6],
+    [2, 8],
+    [6, 14],
+    [0, 6, 12],
+  ].map((r) => Object.freeze(r)),
+);
+
+/**
+ * Comping (Jazz): each bar's seventh in one repeating rhythm. A chord voice
+ * stacks the fifth and third under it (`chordSteps`), the rootless voicing
+ * a jazz pianist leaves the root to the bass for.
+ * @param {ReturnType<typeof getStyle>} style
+ * @param {number[]} progression - Scale degrees per bar, shared with the bass.
+ * @param {() => number} rng
+ * @returns {(number | null)[]}
+ */
+export function generateComp(style, progression, rng) {
+  const rhythm = pick(rng, COMP_RHYTHMS);
+  const out = emptyLane(null);
+  for (let bar = 0; bar < BARS; bar++) {
+    const seventh = progression[bar % progression.length] + 6;
+    for (const step of rhythm) {
+      out[bar * STEPS_PER_BAR + step] = MELODY_ROOT_MIDI + scaleDegree(style.scale, seventh);
+    }
+  }
+  return out;
+}
+
 /** Melody rhythms that do not follow the chords. */
 const MELODY_PATTERNS = Object.freeze({
   motif: generateMotif,
   offbeat: generateOffbeat,
   hook: generateHook,
+  line: generateLine,
 });
 
 /** Melody rhythms built on the song's chords; they draw the progression first. */
@@ -422,6 +509,7 @@ const CHORD_PATTERNS = Object.freeze({
   roll: generateRolls,
   riff: generateRiff,
   arp: generateArp,
+  comp: generateComp,
 });
 
 /**
@@ -429,7 +517,8 @@ const CHORD_PATTERNS = Object.freeze({
  * Uses exactly one random draw, so existing seeds keep their patterns.
  * @param {ReturnType<typeof getStyle>} style
  * @param {() => number} rng
- * @returns {'motif' | 'offbeat' | 'hook' | 'oompah' | 'stab' | 'roll' | 'riff' | 'arp'}
+ * @returns {'motif' | 'offbeat' | 'hook' | 'line' | 'oompah' | 'stab' | 'roll' | 'riff'
+ *   | 'arp' | 'comp'}
  */
 export function pickMelodyPattern(style, rng) {
   const entries = Object.entries(style.melodyPatterns);
@@ -736,7 +825,8 @@ export function toggleDrumStep(song, lane, step) {
   lanes[lane][step] = lanes[lane][step] ? 0 : 1;
 
   // The bass follows the kick, unless the style has its own bass rhythm.
-  if (lane === 'kick' && !getStyle(song.style).bassPattern) {
+  const style = getStyle(song.style);
+  if (lane === 'kick' && !style.bassPattern && !style.walkingBass) {
     lanes.bass = song.lanes.bass.slice();
     if (lanes.kick[step]) {
       const prev = lanes.bass.slice(0, step).reverse().find(Boolean);

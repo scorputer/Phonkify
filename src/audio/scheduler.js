@@ -113,10 +113,11 @@ export function melodySpanSteps(melody, step) {
  */
 export function scheduleStep(ctx, g, song, step, time, res, mix) {
   const stepDur = sixteenthDuration(song.bpm);
-  const t = time + swingOffset(step, stepDur, song.swing);
+  const style = getStyle(song.style);
+  const t = time + swingOffset(step, stepDur, song.swing, Boolean(style.swingEighths));
   const { lanes, voices } = song;
   // A recorded kit, when the style has one and it is loaded; else synth drums.
-  const kit = getStyle(song.style).drumKit;
+  const kit = style.drumKit;
   const recorded = (drum, vol) => playDrumHit(ctx, g.drumBus, t, res.samples, kit, drum, step, vol);
 
   if (lanes.kick[step]) {
@@ -124,7 +125,8 @@ export function scheduleStep(ctx, g, song, step, time, res, mix) {
       playKick(ctx, g.drumBus, t, 0.9, song.clickKick ? g.noiseBuffer : null);
     }
     // A double kick ducks only on the beat, or the mix would pump at sixteenths.
-    if (!song.clickKick || step % 4 === 0) duckAt(g, t, mix.duck);
+    // Jazz's feathered kick does not pump the mix at all.
+    if (style.duck !== false && (!song.clickKick || step % 4 === 0)) duckAt(g, t, mix.duck);
     // Polka: a blown-out 808 boom under the tuba on beat 1 of each bar.
     if (song.boomOnOne && step % 16 === 0) {
       const span = Math.min(MAX_BOOM_STEPS, stepsUntilNextBass(lanes.kick, step));

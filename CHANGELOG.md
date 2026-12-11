@@ -6,6 +6,26 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [8.7.0] - 2026-12-10
+
+### Added
+
+- **Jazz** genre (Musinity only, button and <kbd>0</kbd>): swung eighths, a walking upright
+  bass stepping into each chord, a recorded ride cymbal's spang-a-lang with brushes on 2 and 4
+  and a feathered kick, and ii-V-I turnarounds in a major key at 112-168 BPM. Its beat codes
+  start with `J`, and it has a 132 BPM "Medium swing" tempo preset.
+- **Comping** (rootless seventh chords in the Charleston and other rhythms) and swung
+  eighth-note **lines**.
+- **Recorded jazz instruments**, CC0: _Tenor sax_ and _Vibraphone_ (VCSL, both an octave above
+  their file names, tuned to within 1 cent) and a ride cymbal (Virtuosity Drums). About 1.6 MB,
+  loaded only when used.
+
+### Changed
+
+- <kbd>0</kbd> picks the tenth genre, and the shortcut hint reads 1–9, 0.
+- The new voices are never drawn in the other genres, so their seeds and beat codes play
+  exactly as before.
+
 ## [8.6.0] - 2026-12-10
 
 ### Added
@@ -318,7 +338,8 @@ main instrument.
 
 - "Studio Smooth Jazz Warp" single-file prototype (see `legacy/`).
 
-[Unreleased]: https://github.com/scorputer/Phonkify/compare/v8.6.0...HEAD
+[Unreleased]: https://github.com/scorputer/Phonkify/compare/v8.7.0...HEAD
+[8.7.0]: https://github.com/scorputer/Phonkify/compare/v8.6.0...v8.7.0
 [8.6.0]: https://github.com/scorputer/Phonkify/compare/v8.5.0...v8.6.0
 [8.5.0]: https://github.com/scorputer/Phonkify/compare/v8.4.0...v8.5.0
 [8.4.0]: https://github.com/scorputer/Phonkify/compare/v8.3.0...v8.4.0

@@ -33,6 +33,7 @@ export const SKINS = Object.freeze({
       'deathmetal',
       'trance',
       'kpop',
+      'jazz',
     ]),
     defaultStyle: 'phonk',
     theme: Object.freeze({ accent: '#06b6d4', accent2: '#f59e0b', accentText: '#fde68a' }),
@@ -125,10 +126,34 @@ export function skinProblems(skin) {
     for (const id of skin.styles) if (!STYLES[id]) problems.push(`unknown style "${id}"`);
     if (new Set(skin.styles).size !== skin.styles.length) problems.push('duplicate styles');
     if (!skin.styles.includes(skin.defaultStyle)) problems.push('default style not offered');
-    if (skin.styles.length > 9) problems.push('more styles than number keys');
+    // Keys 1-9 and 0 pick the genres.
+    if (skin.styles.length > 10) problems.push('more styles than number keys');
   }
   for (const key of ['accent', 'accent2', 'accentText']) {
     if (!/^#[0-9a-f]{6}$/i.test(skin.theme?.[key] ?? '')) problems.push(`bad theme ${key}`);
   }
   return problems;
+}
+
+/**
+ * The genre a number key picks: 1-9 for the first nine, 0 for the tenth.
+ * @param {Skin} skin
+ * @param {string} key - KeyboardEvent.key.
+ * @returns {string | null} Style id, or null when the key picks none.
+ */
+export function styleForKey(skin, key) {
+  if (!/^[0-9]$/.test(key)) return null;
+  const index = key === '0' ? 9 : Number(key) - 1;
+  return skin.styles[index] ?? null;
+}
+
+/**
+ * The genre shortcut keys, as HTML: "1-7", or "1-9, 0" with ten genres.
+ * @param {number} count - Number of genres.
+ * @returns {string}
+ */
+export function styleKeysHtml(count) {
+  if (count <= 1) return '<kbd>1</kbd>';
+  if (count <= 9) return `<kbd>1</kbd>–<kbd>${count}</kbd>`;
+  return '<kbd>1</kbd>–<kbd>9</kbd>, <kbd>0</kbd>';
 }

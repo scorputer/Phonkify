@@ -98,7 +98,10 @@ export function sixteenthDuration(bpm) {
  * @param {number} swing - 0..1 (0 = straight, 1 = full triplet-ish push).
  * @returns {number} Seconds to delay this step.
  */
-export function swingOffset(step, stepDuration, swing) {
+export function swingOffset(step, stepDuration, swing, eighths = false) {
+  // Swung eighths (jazz): the and of each beat moves towards the last
+  // triplet, two thirds of a step late at full swing.
+  if (eighths) return step % 4 === 2 ? clamp(swing, 0, 1) * stepDuration * (2 / 3) : 0;
   if (step % 2 === 0) return 0;
   return clamp(swing, 0, 1) * stepDuration * 0.5;
 }

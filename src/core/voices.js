@@ -36,6 +36,7 @@ const MELODY_VOICES = Object.freeze([
       deathmetal: 0.1,
       trance: 0.1,
       kpop: 0.2,
+      jazz: 0.1,
     },
   },
   {
@@ -50,6 +51,7 @@ const MELODY_VOICES = Object.freeze([
       deathmetal: 0.3,
       trance: 0.3,
       kpop: 2,
+      jazz: 0.5,
     },
   },
   {
@@ -64,6 +66,7 @@ const MELODY_VOICES = Object.freeze([
       deathmetal: 0.1,
       trance: 0.1,
       kpop: 0.1,
+      jazz: 0.1,
     },
   },
   {
@@ -78,6 +81,7 @@ const MELODY_VOICES = Object.freeze([
       deathmetal: 0.1,
       trance: 0.1,
       kpop: 0.3,
+      jazz: 1,
     },
   },
   {
@@ -92,6 +96,7 @@ const MELODY_VOICES = Object.freeze([
       deathmetal: 0.1,
       trance: 0.3,
       kpop: 1,
+      jazz: 0.5,
     },
   },
   {
@@ -106,6 +111,7 @@ const MELODY_VOICES = Object.freeze([
       deathmetal: 0.5,
       trance: 0.5,
       kpop: 0.5,
+      jazz: 0,
     },
   },
   {
@@ -120,6 +126,7 @@ const MELODY_VOICES = Object.freeze([
       deathmetal: 0.2,
       trance: 0.5,
       kpop: 1,
+      jazz: 0.2,
     },
   },
   {
@@ -134,6 +141,7 @@ const MELODY_VOICES = Object.freeze([
       deathmetal: 0.1,
       trance: 0.5,
       kpop: 0.5,
+      jazz: 0.3,
     },
   },
   {
@@ -148,6 +156,7 @@ const MELODY_VOICES = Object.freeze([
       deathmetal: 0.3,
       trance: 4,
       kpop: 3,
+      jazz: 0.3,
     },
   },
   {
@@ -162,6 +171,7 @@ const MELODY_VOICES = Object.freeze([
       deathmetal: 0.1,
       trance: 0.3,
       kpop: 1,
+      jazz: 0.2,
     },
   },
   {
@@ -176,6 +186,7 @@ const MELODY_VOICES = Object.freeze([
       deathmetal: 1,
       trance: 1.5,
       kpop: 1,
+      jazz: 0.3,
     },
   },
   // Recorded instruments (see core/sampled.js), playing triads: the note and
@@ -195,6 +206,7 @@ const MELODY_VOICES = Object.freeze([
       deathmetal: 0.2,
       trance: 1,
       kpop: 2,
+      jazz: 6,
     },
   },
   {
@@ -211,6 +223,7 @@ const MELODY_VOICES = Object.freeze([
       deathmetal: 0.1,
       trance: 1,
       kpop: 2,
+      jazz: 1,
     },
   },
   {
@@ -226,6 +239,7 @@ const MELODY_VOICES = Object.freeze([
       deathmetal: 0.3,
       trance: 0,
       kpop: 0.3,
+      jazz: 0.5,
     },
   },
   {
@@ -241,6 +255,7 @@ const MELODY_VOICES = Object.freeze([
       deathmetal: 0.1,
       trance: 0,
       kpop: 0,
+      jazz: 0,
     },
   },
   {
@@ -256,6 +271,7 @@ const MELODY_VOICES = Object.freeze([
       deathmetal: 0.1,
       trance: 0,
       kpop: 0,
+      jazz: 0.3,
     },
   },
   // Distorted power chords: the note and a fifth above.
@@ -273,6 +289,7 @@ const MELODY_VOICES = Object.freeze([
       deathmetal: 14,
       trance: 0,
       kpop: 0,
+      jazz: 0,
     },
   },
   // Seven detuned saws: the trance lead. Weight 0 in the older genres keeps
@@ -289,6 +306,7 @@ const MELODY_VOICES = Object.freeze([
       deathmetal: 0,
       trance: 12,
       kpop: 2,
+      jazz: 0,
     },
   },
   // A whistled hook (K-pop). Weight 0 in the older genres keeps their seeds.
@@ -304,6 +322,42 @@ const MELODY_VOICES = Object.freeze([
       deathmetal: 0,
       trance: 0,
       kpop: 6,
+      jazz: 0.3,
+    },
+  },
+  // Recorded jazz voices (see core/sampled.js). Weight 0 in the older
+  // genres keeps their seeds and beat codes unchanged.
+  {
+    id: 'sax',
+    label: 'Tenor sax',
+    sampled: 'tenor-sax',
+    weights: {
+      phonk: 0,
+      funk: 0,
+      polka: 0,
+      house: 0,
+      country: 0,
+      deathmetal: 0,
+      trance: 0,
+      kpop: 0,
+      jazz: 8,
+    },
+  },
+  {
+    id: 'vibes',
+    label: 'Vibraphone',
+    sampled: 'vibraphone',
+    chordSteps: [0, -2, -4],
+    weights: {
+      phonk: 0,
+      funk: 0,
+      polka: 0,
+      house: 0,
+      country: 0,
+      deathmetal: 0,
+      trance: 0,
+      kpop: 0,
+      jazz: 5,
     },
   },
 ]);
@@ -323,6 +377,7 @@ export const VOICES = Object.freeze({
         deathmetal: 1,
         trance: 0.3,
         kpop: 4,
+        jazz: 0.1,
       },
     },
     {
@@ -337,6 +392,7 @@ export const VOICES = Object.freeze({
         deathmetal: 0.1,
         trance: 0.1,
         kpop: 0.1,
+        jazz: 0.2,
       },
     },
     {
@@ -351,6 +407,7 @@ export const VOICES = Object.freeze({
         deathmetal: 1.5,
         trance: 2,
         kpop: 1,
+        jazz: 0,
       },
     },
     {
@@ -365,6 +422,7 @@ export const VOICES = Object.freeze({
         deathmetal: 2,
         trance: 4,
         kpop: 1,
+        jazz: 0,
       },
     },
     {
@@ -379,6 +437,7 @@ export const VOICES = Object.freeze({
         deathmetal: 0.5,
         trance: 3,
         kpop: 2,
+        jazz: 0.3,
       },
     },
     {
@@ -393,6 +452,7 @@ export const VOICES = Object.freeze({
         deathmetal: 0.5,
         trance: 0.5,
         kpop: 0.5,
+        jazz: 0,
       },
     },
     {
@@ -407,6 +467,7 @@ export const VOICES = Object.freeze({
         deathmetal: 0.2,
         trance: 0.2,
         kpop: 1,
+        jazz: 0.5,
       },
     },
     {
@@ -422,6 +483,7 @@ export const VOICES = Object.freeze({
         deathmetal: 0.2,
         trance: 0,
         kpop: 0,
+        jazz: 12,
       },
     },
     {
@@ -437,6 +499,7 @@ export const VOICES = Object.freeze({
         deathmetal: 10,
         trance: 0,
         kpop: 0,
+        jazz: 0,
       },
     },
   ]),
@@ -455,6 +518,7 @@ export const VOICES = Object.freeze({
         deathmetal: 30,
         trance: 4,
         kpop: 3,
+        jazz: 8,
       },
     },
     ...MELODY_VOICES,
@@ -472,6 +536,7 @@ export const VOICES = Object.freeze({
         deathmetal: 6,
         trance: 2,
         kpop: 1.5,
+        jazz: 4,
       },
       pattern: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
     },
@@ -487,6 +552,7 @@ export const VOICES = Object.freeze({
         deathmetal: 0.1,
         trance: 0.1,
         kpop: 0.3,
+        jazz: 0.3,
       },
       // Son clave, 3-2.
       pattern: [1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 0],
@@ -503,6 +569,7 @@ export const VOICES = Object.freeze({
         deathmetal: 0.1,
         trance: 1,
         kpop: 2,
+        jazz: 0.5,
       },
       pattern: [0.5, 0.3, 1, 0.3, 0.5, 0.3, 1, 0.3, 0.5, 0.3, 1, 0.3, 0.5, 0.3, 1, 0.3],
     },
@@ -518,6 +585,7 @@ export const VOICES = Object.freeze({
         deathmetal: 0.1,
         trance: 0.1,
         kpop: 0.3,
+        jazz: 0.5,
       },
       // Tumbao: slap on 2-and-a, open tones on the 4.
       pattern: [0, 0, 0.6, 1, 0, 0, 0.8, 0.8, 0, 0, 0.6, 1, 0, 0, 0.8, 0.8],
@@ -534,6 +602,7 @@ export const VOICES = Object.freeze({
         deathmetal: 0.5,
         trance: 4,
         kpop: 2,
+        jazz: 0.1,
       },
       pattern: [0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0],
     },
@@ -549,6 +618,7 @@ export const VOICES = Object.freeze({
         deathmetal: 0.1,
         trance: 0.1,
         kpop: 0.1,
+        jazz: 0.1,
       },
       // Long-short-short scrapes.
       pattern: [1, 0, 0.6, 0.6, 1, 0, 0.6, 0.6, 1, 0, 0.6, 0.6, 1, 0, 0.6, 0.6],
@@ -565,6 +635,7 @@ export const VOICES = Object.freeze({
         deathmetal: 0.1,
         trance: 1,
         kpop: 1,
+        jazz: 0.2,
       },
       pattern: [0, 0, 1, 0.4, 0, 0, 1, 0, 0, 0, 1, 0.4, 0, 0, 1, 0.6],
     },
@@ -580,6 +651,7 @@ export const VOICES = Object.freeze({
         deathmetal: 0.5,
         trance: 0.1,
         kpop: 0.2,
+        jazz: 0.3,
       },
       // A hit on the one and a fill into the next bar.
       pattern: [1, 0, 0, 0, 0, 0, 0.6, 0, 0, 0, 0, 0, 1, 0.6, 0.8, 0.6],
@@ -596,6 +668,7 @@ export const VOICES = Object.freeze({
         deathmetal: 0.1,
         trance: 0.2,
         kpop: 3,
+        jazz: 2,
       },
       pattern: [0, 0, 0, 0, 1, 0, 0, 0.6, 0, 0, 0, 0, 1, 0, 0, 0],
     },

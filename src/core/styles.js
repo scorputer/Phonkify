@@ -1,6 +1,6 @@
 /**
  * Style (genre) definitions: Original, Phonk, Funk, Polka, House, Country, Death metal,
- * Trance and K-pop.
+ * Trance, K-pop and Jazz.
  *
  * Drum patterns are one bar of 16 sixteenth-note steps (1 = hit, 0 = rest).
  *
@@ -20,7 +20,7 @@ import {
 
 /**
  * @typedef {'original' | 'phonk' | 'funk' | 'polka' | 'house' | 'country' | 'deathmetal'
- *   | 'trance' | 'kpop'} StyleId
+ *   | 'trance' | 'kpop' | 'jazz'} StyleId
  */
 
 export const STEPS_PER_BAR = 16;
@@ -353,6 +353,47 @@ export const STYLES = Object.freeze({
     chopPitches: [0, 0, 12, 7, 5, -12],
     stutterChance: 0.35,
     reverseChance: 0.1,
+  }),
+  jazz: Object.freeze({
+    id: 'jazz',
+    label: 'Jazz',
+    codeLetter: 'J',
+    description:
+      'Jazz: swung ride and brushes, walking upright bass, piano or vibes comping and tenor sax lines over ii-V-I.',
+    bpmRange: [112, 168],
+    // Swung eighths, a little lighter than full triplets.
+    swing: 0.8,
+    swingEighths: true,
+    scale: MAJOR_SCALE,
+    // ii-V-I, I-vi-ii-V and iii-vi-ii-V turnarounds.
+    progressions: [
+      [1, 4, 0, 0],
+      [0, 5, 1, 4],
+      [2, 5, 1, 4],
+      [1, 4, 0, 5],
+    ],
+    // A feathered kick on every beat, too soft to pump the mix.
+    kickPatterns: [[1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0]],
+    duck: false,
+    // Quarter notes walking through each chord to the next (see generateBass).
+    walkingBass: true,
+    glideChance: 0,
+    // Brushes on 2 and 4, sometimes a comp on the and of 4.
+    snarePatterns: [
+      [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0],
+      [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0],
+    ],
+    // The ride's "spang-a-lang", played on the hat lane by the jazz kit; no rolls.
+    hatPatterns: [[1, 0, 0, 0, 1, 0, 1, 0, 1, 0, 0, 0, 1, 0, 1, 0]],
+    noHatRoll: true,
+    drumKit: 'jazz',
+    // Rootless seventh-chord comping, or a swung eighth-note line.
+    melodyPatterns: { comp: 2, line: 2 },
+    chopSteps: [0, 4, 8, 12],
+    chopDensity: 0.4,
+    chopPitches: [0, 0, 7, 12, -5, 5],
+    stutterChance: 0.15,
+    reverseChance: 0.05,
   }),
 });
 
