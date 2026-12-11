@@ -6,6 +6,16 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [8.1.1] - 2026-12-10
+
+### Fixed
+
+- CI and Pages deploy used GitHub Actions that run on the deprecated Node 20 (a warning on
+  every run, and a failure once runners drop it). They are now on their Node 24 majors:
+  `checkout` and `setup-node` v7, `configure-pages` v6, `upload-pages-artifact` v5 and
+  `deploy-pages` v5. A test keeps every workflow at these majors or newer, and checks CI
+  tests the lowest Node version `package.json` supports.
+
 ## [8.1.0] - 2026-12-10
 
 The first new Musinity genre, and the first real instruments.
@@ -219,7 +229,8 @@ main instrument.
 
 - "Studio Smooth Jazz Warp" single-file prototype (see `legacy/`).
 
-[Unreleased]: https://github.com/scorputer/Phonkify/compare/v8.1.0...HEAD
+[Unreleased]: https://github.com/scorputer/Phonkify/compare/v8.1.1...HEAD
+[8.1.1]: https://github.com/scorputer/Phonkify/compare/v8.1.0...v8.1.1
 [8.1.0]: https://github.com/scorputer/Phonkify/compare/v8.0.0...v8.1.0
 [8.0.0]: https://github.com/scorputer/Phonkify/compare/v7.6.0...v8.0.0
 [7.6.0]: https://github.com/scorputer/Phonkify/compare/v7.5.0...v7.6.0
