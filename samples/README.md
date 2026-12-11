@@ -16,3 +16,9 @@ To add a pack:
    real pitch (C4 = MIDI 60), noting any of this in the pack's `notes`.
 4. Put them in `samples/<pack-id>/` and add the pack to `manifest.json`, then the instrument to
    `src/core/sampled.js` with zones whose stretch stays within 7 semitones over its range.
+
+Drum hits need no pitch. Keep a soft and a hard hit per drum, start each 1 ms before its onset
+(some libraries leave 10 ms of silence first, which would make the drum late), cut it short
+with a fade, and peak the hard hit at -1 dBFS and the soft one at -5 dBFS. Add them to a kit in
+`src/core/drumkits.js` and match its gain to the synth drum by rendering a song with and without
+the kit.

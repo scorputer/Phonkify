@@ -208,6 +208,8 @@ export const STYLES = Object.freeze({
     // Root on 1, fifth on 3, the third on the walk-up (scale steps).
     bassStepDegrees: Object.freeze({ 8: 4, 14: 2 }),
     glideChance: 0,
+    // Recorded club kit with a brush snare (see core/drumkits.js).
+    drumKit: 'country',
     // The "chick": a brush snare on 2 and 4.
     snarePatterns: [
       [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0],
@@ -250,6 +252,8 @@ export const STYLES = Object.freeze({
     ],
     // A short, clicky kick that stays clear at sixteenths.
     clickKick: true,
+    // Recorded snare and tight hat; the click kick stays synthesised.
+    drumKit: 'metal',
     // Eighth-note bass on the bar's root, under the riff, not on every kick.
     bassPattern: Object.freeze([1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0]),
     glideChance: 0,

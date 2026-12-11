@@ -10,6 +10,7 @@ import { duckAt, muffleBeat, openBeat, DEFAULT_MIX } from './graph.js';
 import { creepSong } from '../core/intro.js';
 import { playKick, playSnare, playHat, play808 } from './instruments.js';
 import { playMelody, playBass, playPerc } from './voices.js';
+import { playDrumHit } from './drumkit.js';
 import { playChop, playWhole } from './sampler.js';
 import { scheduleIntro } from './intro.js';
 
@@ -114,9 +115,14 @@ export function scheduleStep(ctx, g, song, step, time, res, mix) {
   const stepDur = sixteenthDuration(song.bpm);
   const t = time + swingOffset(step, stepDur, song.swing);
   const { lanes, voices } = song;
+  // A recorded kit, when the style has one and it is loaded; else synth drums.
+  const kit = getStyle(song.style).drumKit;
+  const recorded = (drum, vol) => playDrumHit(ctx, g.drumBus, t, res.samples, kit, drum, step, vol);
 
   if (lanes.kick[step]) {
-    playKick(ctx, g.drumBus, t, 0.9, song.clickKick ? g.noiseBuffer : null);
+    if (!recorded('kick', 0.9)) {
+      playKick(ctx, g.drumBus, t, 0.9, song.clickKick ? g.noiseBuffer : null);
+    }
     // A double kick ducks only on the beat, or the mix would pump at sixteenths.
     if (!song.clickKick || step % 4 === 0) duckAt(g, t, mix.duck);
     // Polka: a blown-out 808 boom under the tuba on beat 1 of each bar.
@@ -141,12 +147,15 @@ export function scheduleStep(ctx, g, song, step, time, res, mix) {
       samples: res.samples,
     });
   }
-  if (lanes.snare[step])
+  if (lanes.snare[step] && !recorded('snare', 0.8))
     playSnare(ctx, g.drumBus, g.noiseBuffer, t, {
       vol: 0.8,
       clap: Boolean(song.clapSnare),
     });
-  if (lanes.hat[step]) playHat(ctx, g.drumBus, g.noiseBuffer, t, step % 4 === 0 ? 0.5 : 0.32);
+  if (lanes.hat[step]) {
+    const vol = step % 4 === 0 ? 0.5 : 0.32;
+    if (!recorded('hat', vol)) playHat(ctx, g.drumBus, g.noiseBuffer, t, vol);
+  }
   if (lanes.perc[step]) {
     playPerc(ctx, g.drumBus, g.noiseBuffer, t, voices.perc, {
       vol: 0.45 * lanes.perc[step],

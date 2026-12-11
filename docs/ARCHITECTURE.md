@@ -210,6 +210,15 @@ The app keeps one bank, decoding in an `OfflineAudioContext` so no user gesture 
 starts loading a song's recorded voices as soon as it is generated, and waits for them before
 Export WAV.
 
+**Recorded drum kits** (`src/core/drumkits.js`, `src/audio/drumkit.js`). A style may name a
+kit with `drumKit` (Country and Death metal do); the others keep the synth drums. `DRUM_KITS`
+gives each kit a soft and a hard file per drum, and a gain matched to the synth drum it replaces.
+`drumHit` picks the hard hit on the beat and the soft one between beats; a drum the kit leaves
+out (the Death metal kick, which keeps its click) returns `null`. `scheduleStep` tries
+`playDrumHit` first and plays the synth drum when it returns `false`: no kit, no bank, or the
+file not loaded yet. The kit is a property of the style, not the song, so songs and beat codes
+are unchanged, and the app preloads it with the song's recorded voices.
+
 Every shipped file must be listed in `samples/manifest.json` with its pack's author, source
 address and licence. Only `CC0-1.0` is allowed (`ALLOWED_SAMPLE_LICENSES`). A test fails if a
 file in `samples/` is not listed, a listed file is missing, or a pack is incomplete.

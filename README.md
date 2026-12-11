@@ -47,6 +47,10 @@ no layer). Every voice can be picked by hand in any
 genre, because the edits that go viral mix genres freely; each recorded instrument is only
 _drawn_ by the genre it was added for, so older beats sound exactly as they did.
 
+**Drums** are synthesised, except in two genres that play recorded kits: Country a club kit with
+a brushed snare, and Death metal a rock snare and tight hat over its synth click kick. Each drum
+has a soft and a hard hit, the hard one on the beat.
+
 **Try it:** <https://scorputer.github.io/Phonkify/>
 
 Each loop is four bars: **Hook**, **Groove**, a **Vocal break** where the beat drops out and
@@ -175,6 +179,12 @@ by its author. Thank you to:
   (Metal guitar, recorded clean; the app adds the distortion) and
   [Black And Blue Basses](https://github.com/sfzinstruments/karoryfer.black-and-blue-basses)
   (Metal bass).
+- **Virtuosity Musical Instruments** (drums by Austin McMahon),
+  [Virtuosity Drums](https://github.com/sfzinstruments/virtuosity_drums): the Country kick and
+  hi-hat.
+- **Karoryfer Samples**: [Frankensnare](https://github.com/sfzinstruments/karoryfer.frankensnare)
+  (Country brush snare) and [Swirly Drums](https://github.com/sfzinstruments/karoryfer.swirly-drums)
+  (Death metal snare and hi-hat).
 
 Each pack, its source files and licence are listed in
 [`samples/manifest.json`](samples/manifest.json).

@@ -115,6 +115,43 @@
         "karoryfer/dark-bass/cs2.wav",
         "karoryfer/dark-bass/gs2.wav"
       ]
+    },
+    {
+      "id": "virtuosity-drums",
+      "name": "Virtuosity Drums, house kit (mid mics), kick and closed hi-hat, trimmed mono",
+      "author": "Virtuosity Musical Instruments (Austin McMahon, drums)",
+      "license": "CC0-1.0",
+      "source": "https://github.com/sfzinstruments/virtuosity_drums/tree/master/Samples/mid",
+      "notes": "Source files mid_kick_snoff_vl{3,4}_rr1.flac and mid_hh_closed_vl{3,4}_rr1.flac (soft, hard), mixed to mono and resampled to 44.1 kHz; hard hits peak at -1 dBFS, soft ones at -5 dBFS.",
+      "files": [
+        "virtuosity/kick-soft.wav",
+        "virtuosity/kick-hard.wav",
+        "virtuosity/hat-soft.wav",
+        "virtuosity/hat-hard.wav"
+      ]
+    },
+    {
+      "id": "karoryfer-frankensnare",
+      "name": "Karoryfer Frankensnare, 14\" brush snare (top mic), trimmed to 0.4 s mono",
+      "author": "Karoryfer Samples",
+      "license": "CC0-1.0",
+      "source": "https://github.com/sfzinstruments/karoryfer.frankensnare/tree/main/Samples/14d_brush/top",
+      "notes": "Source files sb_vl{3,5}_rr1.flac (soft, hard); hard hits peak at -1 dBFS, soft ones at -5 dBFS.",
+      "files": ["karoryfer/brush-snare/snare-soft.wav", "karoryfer/brush-snare/snare-hard.wav"]
+    },
+    {
+      "id": "karoryfer-swirly-drums",
+      "name": "Karoryfer Swirly Drums, snare (top mic) and tight hi-hat, trimmed mono",
+      "author": "Karoryfer Samples",
+      "license": "CC0-1.0",
+      "source": "https://github.com/sfzinstruments/karoryfer.swirly-drums/tree/main/Samples",
+      "notes": "Source files snare_main/snare_hit_vl{10,12}_rr1_top.wav and hat_tight/hh_tight_vl{4,12}_rr1.wav (soft, hard); hard hits peak at -1 dBFS, soft ones at -5 dBFS.",
+      "files": [
+        "karoryfer/swirly/snare-soft.wav",
+        "karoryfer/swirly/snare-hard.wav",
+        "karoryfer/swirly/hat-soft.wav",
+        "karoryfer/swirly/hat-hard.wav"
+      ]
     }
   ]
 }

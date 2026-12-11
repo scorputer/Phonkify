@@ -6,6 +6,21 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [8.4.0] - 2026-12-10
+
+### Added
+
+- **Recorded drum kits**, CC0, for two genres. Country plays a club kit (Virtuosity Drums kick
+  and hi-hat) with a brushed snare (Karoryfer Frankensnare). Death metal plays a rock snare and
+  tight hi-hat (Karoryfer Swirly Drums) over its synth click kick, which no CC0 kit matched.
+  Each drum has a soft and a hard hit: hard on the beat, soft between. About 0.3 MB, loaded
+  only when one of the two genres plays.
+
+### Changed
+
+- Phonk, Funk, Polka and House keep their synth drums, and every genre's seeds and beat codes
+  produce the same songs as in 8.3. Until a kit has loaded, the synth drums stand in.
+
 ## [8.3.0] - 2026-12-10
 
 All three genres planned for Musinity are now in.
@@ -278,7 +293,8 @@ main instrument.
 
 - "Studio Smooth Jazz Warp" single-file prototype (see `legacy/`).
 
-[Unreleased]: https://github.com/scorputer/Phonkify/compare/v8.3.0...HEAD
+[Unreleased]: https://github.com/scorputer/Phonkify/compare/v8.4.0...HEAD
+[8.4.0]: https://github.com/scorputer/Phonkify/compare/v8.3.0...v8.4.0
 [8.3.0]: https://github.com/scorputer/Phonkify/compare/v8.2.0...v8.3.0
 [8.2.0]: https://github.com/scorputer/Phonkify/compare/v8.1.1...v8.2.0
 [8.1.1]: https://github.com/scorputer/Phonkify/compare/v8.1.0...v8.1.1

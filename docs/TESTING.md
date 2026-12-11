@@ -42,9 +42,14 @@ Run `npm start` and open <http://localhost:5173>. Check before each release:
    (root, then fifth), brush snare on 2 and 4, a banjo, twang guitar or harmonica rolling through
    the chords; its beat codes start with C, and its tempos read "Country" or "Custom", never
    another genre's preset. The recordings sound in tune with each other and with the synths.
+   Its drums are recorded (a real kick, brushed snare and hi-hat; the Network panel shows the
+   `samples/virtuosity/...` and `samples/karoryfer/brush-snare/...` files) and sit at about
+   the level of the synth drums, the hits between beats softer.
    **Death metal** (Musinity only, <kbd>7</kbd>) hammers: double kick, gallop or blast beats with
    a clicky kick, a distorted guitar chugging low power chords, a gritty bass on eighths and a
-   growled-down vocal; it rarely adds a layer, and its beat codes start with D.
+   growled-down vocal; it rarely adds a layer, and its beat codes start with D. Its snare and
+   hi-hat are recorded (`samples/karoryfer/swirly/...`); the kick stays the synth click kick.
+   Phonk, Funk, Polka and House load no drum files and sound exactly as before.
 4. With the **intro** ticked, Play gives: the clip, one loud hit, the clip again, the beat
    creeping in muffled halfway through it, then the full drop two bars later. The status shows
    the intro while it runs. Stop during the intro silences it at once, and the next Play is not

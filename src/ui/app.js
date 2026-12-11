@@ -35,6 +35,7 @@ import { createGraph, applyMix, DEFAULT_MIX } from '../audio/graph.js';
 import { buildSliceBuffers } from '../audio/sampler.js';
 import { SampleBank } from '../audio/samplebank.js';
 import { getSampledInstrument } from '../core/sampled.js';
+import { drumKitUrls } from '../core/drumkits.js';
 import { getVoice } from '../core/voices.js';
 import { Transport } from '../audio/scheduler.js';
 import { renderSongToWav } from '../audio/render.js';
@@ -159,6 +160,8 @@ function preloadSamples(song) {
       .filter(Boolean),
   );
   const jobs = [...ids].map((id) => sampleBank.loadZones(getSampledInstrument(id).zones));
+  // The genre's recorded drum kit, if it has one.
+  for (const url of drumKitUrls(getStyle(song.style).drumKit)) jobs.push(sampleBank.load(url));
   return Promise.all(jobs).then(
     () => undefined,
     (err) => {
