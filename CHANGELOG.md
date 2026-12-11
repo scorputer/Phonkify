@@ -6,6 +6,19 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [8.6.0] - 2026-12-10
+
+### Added
+
+- **K-pop** genre (Musinity only, button and <kbd>9</kbd>): dance-pop, dancehall or trap kicks
+  with the bass and a sliding 808 on them, a clap, and the pop progressions (vi-IV-I-V and the
+  "royal road" IV-V-iii-vi) in a major key at 112-128 BPM. Its beat codes start with `S` (for
+  Seoul; `K` is Polka's), and it has a 124 BPM "K-pop" tempo preset.
+- **Hooks**: a pentatonic call that repeats with a new ending, comes back, and is answered on
+  the root, the way a K-pop chorus does.
+- **Whistle** melody voice, never drawn in the older genres, so their seeds and beat codes play
+  exactly as before.
+
 ## [8.5.0] - 2026-12-10
 
 ### Added
@@ -305,7 +318,8 @@ main instrument.
 
 - "Studio Smooth Jazz Warp" single-file prototype (see `legacy/`).
 
-[Unreleased]: https://github.com/scorputer/Phonkify/compare/v8.5.0...HEAD
+[Unreleased]: https://github.com/scorputer/Phonkify/compare/v8.6.0...HEAD
+[8.6.0]: https://github.com/scorputer/Phonkify/compare/v8.5.0...v8.6.0
 [8.5.0]: https://github.com/scorputer/Phonkify/compare/v8.4.0...v8.5.0
 [8.4.0]: https://github.com/scorputer/Phonkify/compare/v8.3.0...v8.4.0
 [8.3.0]: https://github.com/scorputer/Phonkify/compare/v8.2.0...v8.3.0

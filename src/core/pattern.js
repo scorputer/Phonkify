@@ -197,6 +197,53 @@ export function generateOffbeat(style, rng) {
   return out;
 }
 
+/** One-bar hook rhythms (K-pop): eighth notes with a syncopation or two. */
+export const HOOK_RHYTHMS = Object.freeze(
+  [
+    [1, 0, 1, 0, 0, 0, 1, 0, 1, 0, 1, 0, 0, 0, 0, 0],
+    [1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 0],
+    [0, 0, 1, 0, 1, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 0],
+    [1, 0, 1, 0, 1, 0, 1, 0, 0, 0, 0, 0, 1, 0, 1, 0],
+  ].map((r) => Object.freeze(r)),
+);
+
+/** The hook's notes: the major pentatonic, in scale steps (do re mi sol la do). */
+export const HOOK_STEPS = Object.freeze([0, 1, 2, 4, 5, 7]);
+
+/**
+ * Hook (K-pop): a catchy pentatonic call, repeated, then answered. Bars 1 and
+ * 3 play the call; bar 2 repeats it with a new ending; bar 4 answers and
+ * comes home to the key's root. MIDI notes.
+ * @param {ReturnType<typeof getStyle>} style
+ * @param {() => number} rng
+ * @returns {(number | null)[]}
+ */
+export function generateHook(style, rng) {
+  const rhythm = pick(rng, HOOK_RHYTHMS);
+  const hits = rhythm.flatMap((hit, step) => (hit ? [step] : []));
+  const walk = (start) => {
+    const out = [];
+    let i = start;
+    for (let n = 0; n < hits.length; n++) {
+      out.push(i);
+      i = Math.min(HOOK_STEPS.length - 1, Math.max(0, i + pick(rng, [-1, 0, 1, 1, 2, -2])));
+    }
+    return out;
+  };
+  const call = walk(randInt(rng, 1, 3));
+  // A new ending for the repeat, and an answer that lands on the root.
+  const repeat = [...call.slice(0, -2), ...walk(call.at(-2)).slice(0, 2)];
+  const answer = [...call.slice(0, -1), 0];
+  const out = emptyLane(null);
+  [call, repeat, call, answer].forEach((bar, b) => {
+    hits.forEach((step, n) => {
+      out[b * STEPS_PER_BAR + step] =
+        MELODY_ROOT_MIDI + scaleDegree(style.scale, HOOK_STEPS[bar[n]]);
+    });
+  });
+  return out;
+}
+
 /** Steps of the bar where the Polka accordion plays: beats 2 and 4, and the and of 4. */
 export const OOMPAH_STEPS = Object.freeze([4, 12, 14]);
 
@@ -361,6 +408,13 @@ export function generateArp(style, progression, rng) {
   return out;
 }
 
+/** Melody rhythms that do not follow the chords. */
+const MELODY_PATTERNS = Object.freeze({
+  motif: generateMotif,
+  offbeat: generateOffbeat,
+  hook: generateHook,
+});
+
 /** Melody rhythms built on the song's chords; they draw the progression first. */
 const CHORD_PATTERNS = Object.freeze({
   oompah: generateOompah,
@@ -375,7 +429,7 @@ const CHORD_PATTERNS = Object.freeze({
  * Uses exactly one random draw, so existing seeds keep their patterns.
  * @param {ReturnType<typeof getStyle>} style
  * @param {() => number} rng
- * @returns {'motif' | 'offbeat' | 'oompah' | 'stab' | 'roll' | 'riff' | 'arp'}
+ * @returns {'motif' | 'offbeat' | 'hook' | 'oompah' | 'stab' | 'roll' | 'riff' | 'arp'}
  */
 export function pickMelodyPattern(style, rng) {
   const entries = Object.entries(style.melodyPatterns);
@@ -617,7 +671,7 @@ export function generateSong({
     progression = pick(rng, style.progressions);
     melody = CHORD_PATTERNS[melodyPattern](style, progression, rng);
   } else {
-    melody = melodyPattern === 'motif' ? generateMotif(style, rng) : generateOffbeat(style, rng);
+    melody = MELODY_PATTERNS[melodyPattern](style, rng);
   }
   const layerInterval = chooseLayerInterval(seed, voices, fixedInterval);
   const built = {

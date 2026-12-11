@@ -39,6 +39,7 @@ describe('styles', () => {
       'country',
       'deathmetal',
       'trance',
+      'kpop',
     ]);
   });
 

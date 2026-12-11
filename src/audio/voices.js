@@ -328,6 +328,37 @@ export function playSupersaw(ctx, dest, time, { note, duration, warp = 0.5, vol 
   wire(ctx, dest, time, length, { oscs, filter, amp });
 }
 
+/**
+ * Whistle: a pure tone an octave up with a breathy second partial, sliding
+ * up a little into the note, and a vibrato that comes in as it is held.
+ */
+export function playWhistle(ctx, dest, time, { note, duration, warp = 0.5, vol = 0.45 }) {
+  const f = midiToFreq(note + 12);
+  const length = Math.max(0.1, duration) + 0.06;
+  const amp = ctx.createGain();
+  amp.gain.setValueAtTime(FLOOR, time);
+  amp.gain.linearRampToValueAtTime(vol, time + 0.03);
+  amp.gain.setValueAtTime(vol, time + length - 0.06);
+  amp.gain.linearRampToValueAtTime(0, time + length);
+  const tone = osc(ctx, 'sine', f);
+  // Scoop up a quarter-tone into the pitch, the way a whistler does.
+  tone.frequency.setValueAtTime(f * 0.97, time);
+  tone.frequency.exponentialRampToValueAtTime(f, time + 0.05);
+  const breath = osc(ctx, 'sine', f * 2);
+  const breathGain = ctx.createGain();
+  breathGain.gain.value = 0.06;
+  breath.connect(breathGain);
+  breathGain.connect(amp);
+  breath.start(time);
+  breath.stop(time + length + 0.02);
+  lfo(ctx, tone.frequency, time, length, {
+    rate: 5.5,
+    depth: f * 0.006 * (0.5 + warp),
+    delay: 0.12,
+  });
+  wire(ctx, dest, time, length, { oscs: [tone], amp });
+}
+
 export const MELODY_PLAYERS = Object.freeze({
   cowbell: (ctx, dest, time, { note, vol }) =>
     playCowbell(ctx, dest, time, { semitones: note - MELODY_ROOT_MIDI, vol: vol * 1.2 }),
@@ -349,6 +380,7 @@ export const MELODY_PLAYERS = Object.freeze({
   harmonica: playPanFlute,
   metalguitar: playStab,
   supersaw: playSupersaw,
+  whistle: playWhistle,
 });
 
 // ---------------------------------------------------------------------------

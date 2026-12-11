@@ -53,6 +53,9 @@ Run `npm start` and open <http://localhost:5173>. Check before each release:
    **Trance** (Musinity only, <kbd>8</kbd>) builds: four-on-the-floor kick with a clap on 2
    and 4, a bass rolling between the kicks, and sixteenth-note arpeggios, mostly on the wide
    Supersaw; its tempos read "Trance" or "Custom" and its beat codes start with T.
+   **K-pop** (Musinity only, <kbd>9</kbd>) bounces: a four-on-the-floor, dancehall or trap
+   kick with the 808 on it, a clap, and a catchy hook that repeats and answers itself, often
+   on the Whistle; its tempos read "K-pop" or "Custom" and its beat codes start with S.
 4. With the **intro** ticked, Play gives: the clip, one loud hit, the clip again, the beat
    creeping in muffled halfway through it, then the full drop two bars later. The status shows
    the intro while it runs. Stop during the intro silences it at once, and the next Play is not

@@ -10,6 +10,7 @@ import {
   playPerc,
   playAccordion,
   playSupersaw,
+  playWhistle,
   SUPERSAW_DETUNE,
   playTrumpet,
   playMarimba,
@@ -239,6 +240,49 @@ describe('supersaw', () => {
 
   it('is the player for the supersaw voice', () => {
     expect(MELODY_PLAYERS.supersaw).toBe(playSupersaw);
+  });
+});
+
+describe('whistle', () => {
+  const play = (params) => {
+    const ctx = new FakeAudioContext();
+    playWhistle(ctx, ctx.createGain(), 0, { note: 69, duration: 0.3, ...params });
+    return ctx;
+  };
+
+  it('whistles an octave up, scooping into the pitch', () => {
+    const [tone] = play({}).ofKind('oscillator');
+    expect(tone.type).toBe('sine');
+    expect(tone.frequency.value).toBe(880);
+    const [scoop, land] = tone.frequency.events;
+    expect(scoop[1]).toBeLessThan(880);
+    expect(land).toEqual(['exp', 880, 0.05]);
+  });
+
+  it('brings its vibrato in after the attack, deeper with warp', () => {
+    const depth = (warp) => {
+      const lfoGain = play({ warp })
+        .ofKind('gain')
+        .find((g) => g.gain.events.length === 2 && g.gain.events[0][1] === 0);
+      // It fades in from 0 after the delay.
+      expect(lfoGain.gain.events[1][2]).toBeGreaterThan(0.12);
+      return lfoGain.gain.events[1][1];
+    };
+    expect(depth(1)).toBeGreaterThan(depth(0));
+  });
+
+  it('holds for the note', () => {
+    const stopOf = (duration) =>
+      Math.max(
+        ...play({ duration })
+          .ofKind('oscillator')
+          .map((o) => o.stopped[0]),
+      );
+    expect(stopOf(1)).toBeGreaterThan(stopOf(0.2));
+  });
+
+  it('is the player for the whistle voice', () => {
+    expect(MELODY_PLAYERS.whistle).toBe(playWhistle);
   });
 });
 

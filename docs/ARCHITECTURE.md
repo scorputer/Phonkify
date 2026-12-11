@@ -84,6 +84,14 @@ each bar's chord tones (root, third, fifth, octave) in one of `ARP_ORDERS`. The 
 voice (`playSupersaw`) stacks seven saws detuned by `SUPERSAW_DETUNE`, widened by warp and
 scaled by the square root of seven so it is about as loud as a single voice.
 
+**K-pop** is in major over the pop progressions (vi-IV-I-V, and the "royal road" IV-V-iii-vi),
+with the bass on a four-on-the-floor, tresillo or hip-hop kick and a sliding 808. Its `'hook'`
+melody (`generateHook`) picks one of `HOOK_RHYTHMS` and walks the major pentatonic
+(`HOOK_STEPS`) in small steps: the call on bars 1 and 3, the call with a new ending on bar 2,
+and an answer that lands on the root on bar 4. It does not follow the chords, so it sits with
+`motif` and `offbeat` in `MELODY_PATTERNS`. The `whistle` voice (`playWhistle`) is a sine an
+octave up that scoops into the pitch, with a quiet second partial and a delayed vibrato.
+
 Generation is deterministic: `generateSong({ style, sliceCount, seed })` always returns the same
 song, which is why the seed is shown in the UI. Bars follow `SECTIONS`: **hook** (a one-bar motif
 from up to four slices), **groove** (a varied repeat), **break** (the beat drops to a single kick

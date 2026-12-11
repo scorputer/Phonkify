@@ -1,6 +1,6 @@
 /**
- * Style (genre) definitions: Original, Phonk, Funk, Polka, House, Country, Death metal
- * and Trance.
+ * Style (genre) definitions: Original, Phonk, Funk, Polka, House, Country, Death metal,
+ * Trance and K-pop.
  *
  * Drum patterns are one bar of 16 sixteenth-note steps (1 = hit, 0 = rest).
  *
@@ -20,7 +20,7 @@ import {
 
 /**
  * @typedef {'original' | 'phonk' | 'funk' | 'polka' | 'house' | 'country' | 'deathmetal'
- *   | 'trance'} StyleId
+ *   | 'trance' | 'kpop'} StyleId
  */
 
 export const STEPS_PER_BAR = 16;
@@ -312,6 +312,47 @@ export const STYLES = Object.freeze({
     chopPitches: [0, 0, 12, 7, -5, 0],
     stutterChance: 0.4,
     reverseChance: 0.15,
+  }),
+  kpop: Object.freeze({
+    id: 'kpop',
+    label: 'K-pop',
+    // K is Polka's; S for Seoul.
+    codeLetter: 'S',
+    clapSnare: true,
+    description:
+      'K-pop: dance-pop or trap beats, sliding 808, catchy whistle and synth hooks over the pop chords.',
+    bpmRange: [112, 128],
+    swing: 0.04,
+    scale: MAJOR_SCALE,
+    // vi-IV-I-V, I-V-vi-IV, the "royal road" IV-V-iii-vi, and vi-IV-V-I.
+    progressions: [
+      [5, 3, 0, 4],
+      [0, 4, 5, 3],
+      [3, 4, 2, 5],
+      [5, 3, 4, 0],
+    ],
+    // Four on the floor, a dancehall tresillo, or a half-time hip-hop kick.
+    kickPatterns: [
+      [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
+      [1, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1, 0, 0, 1, 0],
+      [1, 0, 0, 0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 0, 0, 0],
+    ],
+    glideChance: 0.2,
+    snarePatterns: [
+      [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0],
+      [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0],
+    ],
+    hatPatterns: [
+      [1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0],
+      [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    ],
+    // Call-and-response hooks, piano stabs or a busy synth motif.
+    melodyPatterns: { hook: 3, stab: 1, motif: 1 },
+    chopSteps: [0, 4, 6, 8, 12, 14],
+    chopDensity: 0.55,
+    chopPitches: [0, 0, 12, 7, 5, -12],
+    stutterChance: 0.35,
+    reverseChance: 0.1,
   }),
 });
 
