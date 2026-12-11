@@ -6,6 +6,16 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [8.7.1] - 2026-12-10
+
+### Fixed
+
+- A unit test that checks every recorded chord stays in range timed out on CI (Node 24). It
+  made one assertion per note across 150 songs of every genre, so each new genre slowed it,
+  and it was already at 4.5-4.8 s of its 5 s budget. It now collects any problems and asserts
+  once (about 3x faster, with a clearer failure listing) and has a 15 s budget. No change to
+  the app.
+
 ## [8.7.0] - 2026-12-10
 
 ### Added
@@ -338,7 +348,8 @@ main instrument.
 
 - "Studio Smooth Jazz Warp" single-file prototype (see `legacy/`).
 
-[Unreleased]: https://github.com/scorputer/Phonkify/compare/v8.7.0...HEAD
+[Unreleased]: https://github.com/scorputer/Phonkify/compare/v8.7.1...HEAD
+[8.7.1]: https://github.com/scorputer/Phonkify/compare/v8.7.0...v8.7.1
 [8.7.0]: https://github.com/scorputer/Phonkify/compare/v8.6.0...v8.7.0
 [8.6.0]: https://github.com/scorputer/Phonkify/compare/v8.5.0...v8.6.0
 [8.5.0]: https://github.com/scorputer/Phonkify/compare/v8.4.0...v8.5.0

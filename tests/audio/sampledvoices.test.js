@@ -55,6 +55,13 @@ describe('sampled instruments', () => {
   });
 
   it('keep every recorded chord in range, moved by whole octaves as one', () => {
+    // Collect problems and assert once: one expect per note made this
+    // loop slow enough to time out on CI as genres were added. It still
+    // generates 150 songs per genre, so it gets a larger time budget.
+    const chordVoices = VOICES.melody.filter(
+      (v) => v.sampled && (v.chordSteps || v.chordSemitones),
+    );
+    const problems = [];
     for (const style of STYLE_IDS.filter((s) => s !== 'original')) {
       for (let seed = 0; seed < 150; seed++) {
         const song = generateSong({
@@ -63,29 +70,29 @@ describe('sampled instruments', () => {
           seed,
           lockedVoices: { melody: 'piano' },
         });
-        const chordVoices = VOICES.melody.filter(
-          (v) => v.sampled && (v.chordSteps || v.chordSemitones),
-        );
+        const notes = song.lanes.melody.filter((x) => x != null);
         for (const voice of chordVoices) {
           const [low, high] = getSampledInstrument(voice.sampled).range;
-          for (const n of song.lanes.melody.filter((x) => x != null)) {
+          const shape = voice.chordSemitones?.map((c) => c - voice.chordSemitones[0]);
+          for (const n of notes) {
             const chord = voicedNotes(voice.id, n, style);
             const where = `${style}/${seed}/${voice.id}/${n}`;
-            expect(Math.min(...chord), where).toBeGreaterThanOrEqual(low);
-            expect(Math.max(...chord), where).toBeLessThanOrEqual(high);
+            if (Math.min(...chord) < low) problems.push(`${where}: below ${low}`);
+            if (Math.max(...chord) > high) problems.push(`${where}: above ${high}`);
             // Moved as a whole: the chord's shape is the voice's own.
-            if (voice.chordSemitones) {
-              expect(
-                chord.map((c) => c - chord[0]),
-                where,
-              ).toEqual(voice.chordSemitones.map((c) => c - voice.chordSemitones[0]));
+            if (
+              shape &&
+              (chord.length !== shape.length || chord.some((c, i) => c - chord[0] !== shape[i]))
+            ) {
+              problems.push(`${where}: shape ${chord}`);
             }
-            expect(Math.abs(chord[0] - n) % 12, where).toBe(0);
+            if (Math.abs(chord[0] - n) % 12 !== 0) problems.push(`${where}: not by octaves`);
           }
         }
       }
     }
-  });
+    expect(problems).toEqual([]);
+  }, 15000);
 
   it('fold layer notes by octaves into range (octave layers reach 49-98)', () => {
     for (const inst of Object.values(SAMPLED_INSTRUMENTS)) {
