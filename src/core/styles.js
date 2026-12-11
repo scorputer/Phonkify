@@ -1,5 +1,6 @@
 /**
- * Style (genre) definitions: Original, Phonk, Funk, Polka, House, Country and Death metal.
+ * Style (genre) definitions: Original, Phonk, Funk, Polka, House, Country, Death metal
+ * and Trance.
  *
  * Drum patterns are one bar of 16 sixteenth-note steps (1 = hit, 0 = rest).
  *
@@ -18,7 +19,8 @@ import {
 } from './music.js';
 
 /**
- * @typedef {'original' | 'phonk' | 'funk' | 'polka' | 'house' | 'country' | 'deathmetal'} StyleId
+ * @typedef {'original' | 'phonk' | 'funk' | 'polka' | 'house' | 'country' | 'deathmetal'
+ *   | 'trance'} StyleId
  */
 
 export const STEPS_PER_BAR = 16;
@@ -271,6 +273,43 @@ export const STYLES = Object.freeze({
     chopDensity: 0.5,
     // Pitched down for a growl.
     chopPitches: [0, -12, -12, -7, -5, 0],
+    stutterChance: 0.4,
+    reverseChance: 0.15,
+  }),
+  trance: Object.freeze({
+    id: 'trance',
+    label: 'Trance',
+    codeLetter: 'T',
+    clapSnare: true,
+    description:
+      'Trance: four-on-the-floor kick, rolling offbeat bass, supersaw arpeggios through minor chords.',
+    bpmRange: [134, 142],
+    swing: 0,
+    scale: MINOR_SCALE,
+    // i-VI-III-VII and friends: the epic minor loops.
+    progressions: [
+      [0, 5, 2, 6],
+      [0, 5, 3, 6],
+      [0, 3, 5, 4],
+      [0, 6, 5, 6],
+    ],
+    kickPatterns: [[1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0]],
+    // The rolling bass: three sixteenths after each kick, never on it.
+    bassPattern: Object.freeze([0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1]),
+    glideChance: 0,
+    snarePatterns: [
+      [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0],
+      [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1],
+    ],
+    hatPatterns: [
+      [0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0],
+      [0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1],
+    ],
+    // Sixteenth-note arpeggios through each bar's chord, sometimes a lead motif.
+    melodyPatterns: { arp: 3, motif: 1 },
+    chopSteps: [0, 4, 8, 12],
+    chopDensity: 0.45,
+    chopPitches: [0, 0, 12, 7, -5, 0],
     stutterChance: 0.4,
     reverseChance: 0.15,
   }),

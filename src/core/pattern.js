@@ -323,12 +323,51 @@ export function generateRiff(style, progression, rng) {
   return out;
 }
 
+/**
+ * Trance arpeggio orders: one bar of sixteenths, each an index into a
+ * chord's tones (root, third, fifth, octave; see ROLL_TONES).
+ */
+export const ARP_ORDERS = Object.freeze(
+  [
+    // Up.
+    [0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3],
+    // Up and down.
+    [0, 1, 2, 3, 2, 1, 0, 1, 2, 3, 2, 1, 0, 1, 2, 3],
+    // Down.
+    [3, 2, 1, 0, 3, 2, 1, 0, 3, 2, 1, 0, 3, 2, 1, 0],
+    // Against an octave pedal.
+    [0, 3, 1, 3, 2, 3, 1, 3, 0, 3, 1, 3, 2, 3, 1, 3],
+  ].map((order) => Object.freeze(order)),
+);
+
+/**
+ * Arpeggios (Trance): sixteenth notes running through each bar's chord in
+ * one repeating order.
+ * @param {ReturnType<typeof getStyle>} style
+ * @param {number[]} progression - Scale degrees per bar, shared with the bass.
+ * @param {() => number} rng
+ * @returns {(number | null)[]}
+ */
+export function generateArp(style, progression, rng) {
+  const order = pick(rng, ARP_ORDERS);
+  const out = emptyLane(null);
+  for (let bar = 0; bar < BARS; bar++) {
+    const root = progression[bar % progression.length];
+    order.forEach((tone, i) => {
+      const degree = root + ROLL_TONES[tone];
+      out[bar * STEPS_PER_BAR + i] = MELODY_ROOT_MIDI + scaleDegree(style.scale, degree);
+    });
+  }
+  return out;
+}
+
 /** Melody rhythms built on the song's chords; they draw the progression first. */
 const CHORD_PATTERNS = Object.freeze({
   oompah: generateOompah,
   stab: generateStabs,
   roll: generateRolls,
   riff: generateRiff,
+  arp: generateArp,
 });
 
 /**
@@ -336,7 +375,7 @@ const CHORD_PATTERNS = Object.freeze({
  * Uses exactly one random draw, so existing seeds keep their patterns.
  * @param {ReturnType<typeof getStyle>} style
  * @param {() => number} rng
- * @returns {'motif' | 'offbeat' | 'oompah' | 'stab' | 'roll' | 'riff'}
+ * @returns {'motif' | 'offbeat' | 'oompah' | 'stab' | 'roll' | 'riff' | 'arp'}
  */
 export function pickMelodyPattern(style, rng) {
   const entries = Object.entries(style.melodyPatterns);

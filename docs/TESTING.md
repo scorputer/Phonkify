@@ -50,6 +50,9 @@ Run `npm start` and open <http://localhost:5173>. Check before each release:
    growled-down vocal; it rarely adds a layer, and its beat codes start with D. Its snare and
    hi-hat are recorded (`samples/karoryfer/swirly/...`); the kick stays the synth click kick.
    Phonk, Funk, Polka and House load no drum files and sound exactly as before.
+   **Trance** (Musinity only, <kbd>8</kbd>) builds: four-on-the-floor kick with a clap on 2
+   and 4, a bass rolling between the kicks, and sixteenth-note arpeggios, mostly on the wide
+   Supersaw; its tempos read "Trance" or "Custom" and its beat codes start with T.
 4. With the **intro** ticked, Play gives: the clip, one loud hit, the clip again, the beat
    creeping in muffled halfway through it, then the full drop two bars later. The status shows
    the intro while it runs. Stop during the intro silences it at once, and the next Play is not

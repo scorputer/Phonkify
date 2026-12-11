@@ -38,6 +38,7 @@ describe('styles', () => {
       'house',
       'country',
       'deathmetal',
+      'trance',
     ]);
   });
 

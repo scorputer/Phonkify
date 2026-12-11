@@ -77,6 +77,13 @@ beat. The bass has its own eighth-note `bassPattern` on the bar's root. Its `'ri
 below the melody: chugs on the root with dark accents, which the metal guitar plays as power
 chords.
 
+**Trance** is in natural minor over epic loops (i-VI-III-VII and friends). The kick is four on
+the floor with a clap on 2 and 4, and the bass rolls on the three sixteenths after each kick
+(`bassPattern`), never on it. Its `'arp'` melody (`generateArp`) runs sixteenth notes through
+each bar's chord tones (root, third, fifth, octave) in one of `ARP_ORDERS`. The `supersaw`
+voice (`playSupersaw`) stacks seven saws detuned by `SUPERSAW_DETUNE`, widened by warp and
+scaled by the square root of seven so it is about as loud as a single voice.
+
 Generation is deterministic: `generateSong({ style, sliceCount, seed })` always returns the same
 song, which is why the seed is shown in the UI. Bars follow `SECTIONS`: **hook** (a one-bar motif
 from up to four slices), **groove** (a varied repeat), **break** (the beat drops to a single kick

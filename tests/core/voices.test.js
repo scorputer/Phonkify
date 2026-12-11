@@ -11,7 +11,10 @@ import {
   pickLayerInterval,
 } from '../../src/core/voices.js';
 import { createRng } from '../../src/core/random.js';
-import { STEPS_PER_BAR } from '../../src/core/styles.js';
+import { STEPS_PER_BAR, STYLE_IDS } from '../../src/core/styles.js';
+
+/** Every genre with a beat (all but Original). */
+const BEAT_STYLES = STYLE_IDS.filter((s) => s !== 'original');
 
 describe('voice catalog', () => {
   it('covers the voice lanes, appending new lanes so old seeds keep their picks', () => {
@@ -57,6 +60,14 @@ describe('voice catalog', () => {
       for (const style of ['house', 'country']) expect(v.weights[style], v.id).toBe(0);
       expect(v.weights.deathmetal, v.id).toBeGreaterThan(0);
     }
+  });
+
+  it('never draws the supersaw in the genres before Trance', () => {
+    const saw = getVoice('melody', 'supersaw');
+    for (const style of ['phonk', 'funk', 'polka', 'house', 'country', 'deathmetal']) {
+      expect(saw.weights[style], style).toBe(0);
+    }
+    expect(saw.weights.trance).toBeGreaterThan(0);
   });
 
   it('gives every percussion voice a one-bar velocity pattern', () => {
@@ -151,7 +162,7 @@ describe('pickVoice', () => {
   });
 
   it('reaches every voice a genre weights (crossover sounds stay in play)', () => {
-    for (const style of ['phonk', 'funk', 'polka', 'house', 'country', 'deathmetal']) {
+    for (const style of BEAT_STYLES) {
       for (const lane of VOICE_LANES) {
         expect(Object.keys(tally(lane, style)).sort()).toEqual(
           VOICES[lane]

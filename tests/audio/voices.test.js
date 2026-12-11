@@ -9,6 +9,8 @@ import {
   playBass,
   playPerc,
   playAccordion,
+  playSupersaw,
+  SUPERSAW_DETUNE,
   playTrumpet,
   playMarimba,
   playSiren,
@@ -187,6 +189,56 @@ describe('new melody voices', () => {
     playChoir(ctx, ctx.createGain(), 0, { note: 60, duration: 0.3, warp: 1 });
     const formants = ctx.ofKind('biquad').filter((b) => b.type === 'bandpass');
     expect(formants.map((f) => f.frequency.value)).toEqual([750, 1150]);
+  });
+});
+
+describe('supersaw', () => {
+  const play = (params) => {
+    const ctx = new FakeAudioContext();
+    playSupersaw(ctx, ctx.createGain(), 0, { note: 69, duration: 0.2, ...params });
+    return ctx;
+  };
+
+  it('stacks seven saws, detuned symmetrically around the note', () => {
+    const oscs = play({ warp: 0.5 }).ofKind('oscillator');
+    expect(oscs).toHaveLength(7);
+    expect(oscs.every((o) => o.type === 'sawtooth' && o.frequency.value === 440)).toBe(true);
+    const cents = oscs.map((o) => o.detune.value);
+    expect(cents).toEqual(SUPERSAW_DETUNE.map((c) => c * 1));
+    expect(cents.reduce((a, b) => a + b, 0)).toBeCloseTo(0, 9);
+  });
+
+  it('widens the detune with warp', () => {
+    const spread = (warp) =>
+      Math.max(
+        ...play({ warp })
+          .ofKind('oscillator')
+          .map((o) => Math.abs(o.detune.value)),
+      );
+    expect(spread(1)).toBeGreaterThan(spread(0));
+  });
+
+  it('holds for the note, then releases', () => {
+    const stopOf = (duration) =>
+      Math.max(
+        ...play({ duration })
+          .ofKind('oscillator')
+          .map((o) => o.stopped[0]),
+      );
+    expect(stopOf(1)).toBeGreaterThan(stopOf(0.2));
+    expect(stopOf(0.2)).toBeLessThan(0.4);
+  });
+
+  it('keeps the stack about as loud as one voice', () => {
+    const [amp] = play({ vol: 0.5 })
+      .ofKind('gain')
+      .filter((g) => g.gain.events.length);
+    const peak = Math.max(...amp.gain.events.map((e) => e[1]));
+    expect(peak).toBeCloseTo((0.5 * 0.9) / Math.sqrt(7), 6);
+  });
+
+  it('is the player for the supersaw voice', () => {
+    expect(MELODY_PLAYERS.supersaw).toBe(playSupersaw);
   });
 });
 

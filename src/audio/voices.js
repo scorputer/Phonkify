@@ -298,6 +298,36 @@ export function playChoir(ctx, dest, time, { note, duration, warp = 0.5, vol = 0
 }
 
 /** @type {Record<string, (ctx: BaseAudioContext, dest: AudioNode, time: number, p: object) => void>} */
+/** Detune of the supersaw's seven saws, in cents: a wide, shimmering stack. */
+export const SUPERSAW_DETUNE = Object.freeze([-30, -19, -9, 0, 9, 19, 30]);
+
+/** Seconds the supersaw takes to fade after its note. */
+const SUPERSAW_RELEASE = 0.12;
+
+/**
+ * Supersaw: seven detuned saws through a bright low-pass, held for the note
+ * with a short release (the trance lead). `warp` widens the detune.
+ */
+export function playSupersaw(ctx, dest, time, { note, duration, warp = 0.5, vol = 0.5 }) {
+  const f = midiToFreq(note);
+  const hold = Math.max(0.08, duration);
+  const length = hold + SUPERSAW_RELEASE;
+  const filter = ctx.createBiquadFilter();
+  filter.type = 'lowpass';
+  filter.Q.value = 0.7;
+  filter.frequency.value = 6000;
+  const amp = ctx.createGain();
+  // Seven saws add up: scale so the stack is about as loud as one voice.
+  const level = (vol * 0.9) / Math.sqrt(SUPERSAW_DETUNE.length);
+  amp.gain.setValueAtTime(FLOOR, time);
+  amp.gain.linearRampToValueAtTime(level, time + 0.005);
+  amp.gain.setValueAtTime(level, time + hold);
+  amp.gain.exponentialRampToValueAtTime(FLOOR, time + length);
+  const spread = 0.5 + warp;
+  const oscs = SUPERSAW_DETUNE.map((c) => osc(ctx, 'sawtooth', f, c * spread));
+  wire(ctx, dest, time, length, { oscs, filter, amp });
+}
+
 export const MELODY_PLAYERS = Object.freeze({
   cowbell: (ctx, dest, time, { note, vol }) =>
     playCowbell(ctx, dest, time, { semitones: note - MELODY_ROOT_MIDI, vol: vol * 1.2 }),
@@ -318,6 +348,7 @@ export const MELODY_PLAYERS = Object.freeze({
   banjo: playPluck,
   harmonica: playPanFlute,
   metalguitar: playStab,
+  supersaw: playSupersaw,
 });
 
 // ---------------------------------------------------------------------------

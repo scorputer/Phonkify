@@ -6,6 +6,18 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [8.5.0] - 2026-12-10
+
+### Added
+
+- **Trance** genre (Musinity only, button and <kbd>8</kbd>): four-on-the-floor kick with a
+  clap on 2 and 4, a bass rolling on the three sixteenths between kicks, and sixteenth-note
+  arpeggios through epic minor chords at 134-142 BPM. Its beat codes start with `T`, and it
+  has a 138 BPM "Trance" tempo preset.
+- **Supersaw** melody voice: seven detuned saws, the trance lead. It is never drawn in the
+  older genres, so their seeds and beat codes play exactly as before; it can be picked by hand
+  in any genre.
+
 ## [8.4.0] - 2026-12-10
 
 ### Added
@@ -293,7 +305,8 @@ main instrument.
 
 - "Studio Smooth Jazz Warp" single-file prototype (see `legacy/`).
 
-[Unreleased]: https://github.com/scorputer/Phonkify/compare/v8.4.0...HEAD
+[Unreleased]: https://github.com/scorputer/Phonkify/compare/v8.5.0...HEAD
+[8.5.0]: https://github.com/scorputer/Phonkify/compare/v8.4.0...v8.5.0
 [8.4.0]: https://github.com/scorputer/Phonkify/compare/v8.3.0...v8.4.0
 [8.3.0]: https://github.com/scorputer/Phonkify/compare/v8.2.0...v8.3.0
 [8.2.0]: https://github.com/scorputer/Phonkify/compare/v8.1.1...v8.2.0

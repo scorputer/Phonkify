@@ -31,6 +31,7 @@ export const SKINS = Object.freeze({
       'house',
       'country',
       'deathmetal',
+      'trance',
     ]),
     defaultStyle: 'phonk',
     theme: Object.freeze({ accent: '#06b6d4', accent2: '#f59e0b', accentText: '#fde68a' }),

@@ -11,12 +11,16 @@ import {
   STEPS_PER_BAR,
   BASS_ROOT_MIDI,
   MELODY_ROOT_MIDI,
+  STYLE_IDS,
 } from '../../src/core/styles.js';
 import { HARMONIC_MINOR, scaleDegree } from '../../src/core/music.js';
 import { VOICES, VOICE_LANES, pickVoice } from '../../src/core/voices.js';
 import { createRng } from '../../src/core/random.js';
 import { encodeBeatCode, decodeBeatCode, settingsForCode } from '../../src/core/beatcode.js';
 import { rowLabel, GRID_ROWS } from '../../src/ui/grid.js';
+
+/** Every genre with a beat (all but Original). */
+const BEAT_STYLES = STYLE_IDS.filter((s) => s !== 'original');
 
 const polka = getStyle('polka');
 const song = generateSong({ style: 'polka', sliceCount: 4, seed: 0x1234 });
@@ -114,7 +118,7 @@ describe('Polka style', () => {
   it('gives every voice a weight for every beat style', () => {
     for (const lane of VOICE_LANES) {
       for (const voice of VOICES[lane]) {
-        for (const style of ['phonk', 'funk', 'polka', 'house', 'country', 'deathmetal']) {
+        for (const style of BEAT_STYLES) {
           // 0 is allowed: the voice is never drawn there, but can be picked by hand.
           expect(voice.weights[style], `${lane}/${voice.id}/${style}`).toBeGreaterThanOrEqual(0);
         }

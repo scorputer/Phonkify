@@ -25,6 +25,7 @@ export const BPM_PRESETS = Object.freeze(
     { bpm: 120, label: 'Classic house', styles: ['house'] },
     { bpm: 124, label: 'House', styles: ['house'] },
     { bpm: 130, label: 'Brazilian funk', styles: MEME_STYLES },
+    { bpm: 138, label: 'Trance', styles: ['trance'] },
     { bpm: 140, label: 'Drift phonk', styles: MEME_STYLES },
     { bpm: 150, label: 'Hard drift', styles: MEME_STYLES },
     { bpm: 160, label: 'Sped up' },
