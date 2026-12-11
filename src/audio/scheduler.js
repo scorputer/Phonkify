@@ -5,6 +5,7 @@ import { sixteenthDuration, swingOffset, transposeInScale } from '../core/music.
 import { stepsUntilNextBass } from '../core/pattern.js';
 import { BASS_ROOT_MIDI, MELODY_ROOT_MIDI, getStyle } from '../core/styles.js';
 import { getVoice } from '../core/voices.js';
+import { foldChordIntoRange, getSampledInstrument } from '../core/sampled.js';
 import { duckAt, muffleBeat, openBeat, DEFAULT_MIX } from './graph.js';
 import { creepSong } from '../core/intro.js';
 import { playKick, playSnare, playHat, play808 } from './instruments.js';
@@ -52,17 +53,28 @@ export const CHORD_NOTE_VOL = 0.6;
 
 /**
  * The notes a melody voice plays for one melody note: the note alone, or a
- * chord built down the style's scale for voices with `chordSteps`.
+ * chord: down the style's scale for voices with `chordSteps`, or fixed
+ * intervals for `chordSemitones` (a power chord).
  * @param {string} voiceId
  * @param {number} note
  * @param {string} styleId
  * @returns {number[]}
  */
 export function voicedNotes(voiceId, note, styleId) {
-  const steps = getVoice('melody', voiceId).chordSteps;
-  if (!steps) return [note];
-  const { scale } = getStyle(styleId);
-  return steps.map((s) => transposeInScale(note, MELODY_ROOT_MIDI, scale, s));
+  const voice = getVoice('melody', voiceId);
+  let notes;
+  if (voice.chordSemitones) {
+    notes = voice.chordSemitones.map((s) => note + s);
+  } else if (voice.chordSteps) {
+    const { scale } = getStyle(styleId);
+    notes = voice.chordSteps.map((s) => transposeInScale(note, MELODY_ROOT_MIDI, scale, s));
+  } else {
+    return [note];
+  }
+  // A recorded chord moves into its instrument's range as a whole.
+  return voice.sampled
+    ? foldChordIntoRange(notes, getSampledInstrument(voice.sampled).range)
+    : notes;
 }
 
 /** Melody note level. */
@@ -104,8 +116,9 @@ export function scheduleStep(ctx, g, song, step, time, res, mix) {
   const { lanes, voices } = song;
 
   if (lanes.kick[step]) {
-    playKick(ctx, g.drumBus, t, 0.9);
-    duckAt(g, t, mix.duck);
+    playKick(ctx, g.drumBus, t, 0.9, song.clickKick ? g.noiseBuffer : null);
+    // A double kick ducks only on the beat, or the mix would pump at sixteenths.
+    if (!song.clickKick || step % 4 === 0) duckAt(g, t, mix.duck);
     // Polka: a blown-out 808 boom under the tuba on beat 1 of each bar.
     if (song.boomOnOne && step % 16 === 0) {
       const span = Math.min(MAX_BOOM_STEPS, stepsUntilNextBass(lanes.kick, step));

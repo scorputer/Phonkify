@@ -286,11 +286,49 @@ export function generateRolls(style, progression, rng) {
   return out;
 }
 
+/** The riff's low root: two octaves under the melody, the guitar's bottom strings. */
+export const RIFF_ROOT_MIDI = MELODY_ROOT_MIDI - 24;
+
+/**
+ * One-bar riff cells: per sixteenth, scale steps above the bar's root (0 is
+ * the chug on the root) or null for a rest.
+ */
+export const RIFF_CELLS = Object.freeze(
+  [
+    [0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 4, 3],
+    [0, null, 0, 0, 0, null, 0, 0, 0, null, 1, null, 4, null, 3, null],
+    [0, 0, null, 0, 0, null, 0, 0, 1, 0, null, 1, 0, null, 7, null],
+    [0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0, 5, 5, 4, 4],
+  ].map((cell) => Object.freeze(cell)),
+);
+
+/**
+ * Riffs (Death metal): one cell of chugs and dark accents, repeated on each
+ * bar's root, low on the guitar.
+ * @param {ReturnType<typeof getStyle>} style
+ * @param {number[]} progression - Scale degrees per bar, shared with the bass.
+ * @param {() => number} rng
+ * @returns {(number | null)[]}
+ */
+export function generateRiff(style, progression, rng) {
+  const cell = pick(rng, RIFF_CELLS);
+  const out = emptyLane(null);
+  for (let bar = 0; bar < BARS; bar++) {
+    const root = progression[bar % progression.length];
+    cell.forEach((steps, s) => {
+      if (steps == null) return;
+      out[bar * STEPS_PER_BAR + s] = RIFF_ROOT_MIDI + scaleDegree(style.scale, root + steps);
+    });
+  }
+  return out;
+}
+
 /** Melody rhythms built on the song's chords; they draw the progression first. */
 const CHORD_PATTERNS = Object.freeze({
   oompah: generateOompah,
   stab: generateStabs,
   roll: generateRolls,
+  riff: generateRiff,
 });
 
 /**
@@ -298,7 +336,7 @@ const CHORD_PATTERNS = Object.freeze({
  * Uses exactly one random draw, so existing seeds keep their patterns.
  * @param {ReturnType<typeof getStyle>} style
  * @param {() => number} rng
- * @returns {'motif' | 'offbeat' | 'oompah' | 'stab' | 'roll'}
+ * @returns {'motif' | 'offbeat' | 'oompah' | 'stab' | 'roll' | 'riff'}
  */
 export function pickMelodyPattern(style, rng) {
   const entries = Object.entries(style.melodyPatterns);
@@ -565,6 +603,7 @@ export function generateSong({
     original: false,
     boomOnOne: Boolean(style.boomOnOne),
     clapSnare: Boolean(style.clapSnare),
+    clickKick: Boolean(style.clickKick),
     sliceCount,
     sections: [...SECTIONS],
     voices,

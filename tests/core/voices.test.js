@@ -38,7 +38,9 @@ describe('voice catalog', () => {
       'twang',
       'banjo',
       'harmonica',
+      'metalguitar',
       'upright',
+      'metalbass',
     ]);
     for (const v of recorded) {
       for (const style of ['phonk', 'funk', 'polka']) expect(v.weights[style], v.id).toBe(0);
@@ -46,9 +48,14 @@ describe('voice catalog', () => {
     // Each is drawn in the genre it was added for, and the country ones not in House.
     for (const id of ['piano', 'fmkeys'])
       expect(getVoice('melody', id).weights.house).toBeGreaterThan(0);
-    for (const v of recorded.filter((r) => !['piano', 'fmkeys'].includes(r.id))) {
+    const metal = ['metalguitar', 'metalbass'];
+    for (const v of recorded.filter((r) => !['piano', 'fmkeys', ...metal].includes(r.id))) {
       expect(v.weights.house, v.id).toBe(0);
       expect(v.weights.country, v.id).toBeGreaterThan(0);
+    }
+    for (const v of recorded.filter((r) => metal.includes(r.id))) {
+      for (const style of ['house', 'country']) expect(v.weights[style], v.id).toBe(0);
+      expect(v.weights.deathmetal, v.id).toBeGreaterThan(0);
     }
   });
 
@@ -144,7 +151,7 @@ describe('pickVoice', () => {
   });
 
   it('reaches every voice a genre weights (crossover sounds stay in play)', () => {
-    for (const style of ['phonk', 'funk', 'polka', 'house', 'country']) {
+    for (const style of ['phonk', 'funk', 'polka', 'house', 'country', 'deathmetal']) {
       for (const lane of VOICE_LANES) {
         expect(Object.keys(tally(lane, style)).sort()).toEqual(
           VOICES[lane]

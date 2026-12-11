@@ -16,7 +16,7 @@ import { MAJOR_SCALE, scaleDegree } from '../../src/core/music.js';
 import { createRng } from '../../src/core/random.js';
 import { encodeBeatCode, decodeBeatCode, settingsForCode } from '../../src/core/beatcode.js';
 import { getSkin } from '../../src/core/skins.js';
-import { BPM_PRESETS, presetForBpm } from '../../src/core/tempo.js';
+import { presetForBpm, presetsForStyle } from '../../src/core/tempo.js';
 
 const country = getStyle('country');
 /** Bars outside the vocal break (bar 3), where the beat plays in full. */
@@ -164,9 +164,9 @@ describe('Country style', () => {
   });
 
   it('has its own tempo preset, and no other genre preset, inside its range', () => {
-    expect(presetForBpm(112)).toEqual({ bpm: 112, label: 'Country' });
+    expect(presetForBpm(112, 'country').label).toBe('Country');
     const [lo, hi] = country.bpmRange;
-    const inRange = BPM_PRESETS.filter((p) => p.bpm >= lo && p.bpm <= hi);
+    const inRange = presetsForStyle('country').filter((p) => p.bpm >= lo && p.bpm <= hi);
     expect(inRange.map((p) => p.label)).toEqual(['Country']);
   });
 });

@@ -11,6 +11,9 @@ export const PHRYGIAN_DOMINANT = Object.freeze([0, 1, 4, 5, 7, 8, 10]);
 /** Major (Ionian): the bright, plain scale of country and folk. */
 export const MAJOR_SCALE = Object.freeze([0, 2, 4, 5, 7, 9, 11]);
 
+/** Phrygian: minor with a flat 2nd, the dark half-step of death metal riffs. */
+export const PHRYGIAN = Object.freeze([0, 1, 3, 5, 7, 8, 10]);
+
 /** Dorian: minor with a bright 6th, the soulful sound of house chords. */
 export const DORIAN = Object.freeze([0, 2, 3, 5, 7, 9, 10]);
 

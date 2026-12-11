@@ -14,7 +14,8 @@ export const VOICE_LANES = Object.freeze(['melody', 'bass', 'perc', 'layer']);
 
 /**
  * @typedef {{ id: string, label: string, weights: Record<string, number>, pattern?: readonly number[],
- *   sampled?: string, chordSteps?: readonly number[] }} Voice
+ *   sampled?: string, chordSteps?: readonly number[],
+ *   chordSemitones?: readonly number[] }} Voice
  */
 
 /**
@@ -26,57 +27,57 @@ const MELODY_VOICES = Object.freeze([
   {
     id: 'cowbell',
     label: 'Cowbell',
-    weights: { phonk: 3, funk: 1, polka: 0.5, house: 0.3, country: 0.2 },
+    weights: { phonk: 3, funk: 1, polka: 0.5, house: 0.3, country: 0.2, deathmetal: 0.1 },
   },
   {
     id: 'brass',
     label: 'Warp brass',
-    weights: { phonk: 1, funk: 3, polka: 0.5, house: 0.3, country: 0.2 },
+    weights: { phonk: 1, funk: 3, polka: 0.5, house: 0.3, country: 0.2, deathmetal: 0.3 },
   },
   {
     id: 'accordion',
     label: 'Accordion',
-    weights: { phonk: 2, funk: 2.5, polka: 12, house: 0.2, country: 0.5 },
+    weights: { phonk: 2, funk: 2.5, polka: 12, house: 0.2, country: 0.5, deathmetal: 0.1 },
   },
   {
     id: 'trumpet',
     label: 'Mariachi trumpet',
-    weights: { phonk: 1.5, funk: 2.5, polka: 1, house: 0.3, country: 0.3 },
+    weights: { phonk: 1.5, funk: 2.5, polka: 1, house: 0.3, country: 0.3, deathmetal: 0.1 },
   },
   {
     id: 'marimba',
     label: 'Marimba',
-    weights: { phonk: 2, funk: 1.5, polka: 0.3, house: 0.5, country: 0.3 },
+    weights: { phonk: 2, funk: 1.5, polka: 0.3, house: 0.5, country: 0.3, deathmetal: 0.1 },
   },
   {
     id: 'siren',
     label: 'Siren lead',
-    weights: { phonk: 1.5, funk: 2, polka: 0.3, house: 0.2, country: 0.1 },
+    weights: { phonk: 1.5, funk: 2, polka: 0.3, house: 0.2, country: 0.1, deathmetal: 0.5 },
   },
   {
     id: 'musicbox',
     label: 'Music box',
-    weights: { phonk: 2, funk: 1, polka: 0.3, house: 0.3, country: 0.2 },
+    weights: { phonk: 2, funk: 1, polka: 0.3, house: 0.3, country: 0.2, deathmetal: 0.2 },
   },
   {
     id: 'panflute',
     label: 'Pan flute',
-    weights: { phonk: 1.5, funk: 2, polka: 0.3, house: 0.3, country: 0.5 },
+    weights: { phonk: 1.5, funk: 2, polka: 0.3, house: 0.3, country: 0.5, deathmetal: 0.1 },
   },
   {
     id: 'pluck',
     label: 'Synth pluck',
-    weights: { phonk: 2, funk: 1.5, polka: 0.3, house: 1.5, country: 1 },
+    weights: { phonk: 2, funk: 1.5, polka: 0.3, house: 1.5, country: 1, deathmetal: 0.3 },
   },
   {
     id: 'kalimba',
     label: 'Kalimba',
-    weights: { phonk: 1.5, funk: 1.5, polka: 0.3, house: 0.5, country: 0.3 },
+    weights: { phonk: 1.5, funk: 1.5, polka: 0.3, house: 0.5, country: 0.3, deathmetal: 0.1 },
   },
   {
     id: 'choir',
     label: 'Choir',
-    weights: { phonk: 2, funk: 1.5, polka: 0.5, house: 1, country: 0.3 },
+    weights: { phonk: 2, funk: 1.5, polka: 0.5, house: 1, country: 0.3, deathmetal: 1 },
   },
   // Recorded instruments (see core/sampled.js), playing triads: the note and
   // the scale steps below it. Weight 0 in the older genres keeps their seeds
@@ -86,32 +87,40 @@ const MELODY_VOICES = Object.freeze([
     label: 'House piano',
     sampled: 'upright-piano',
     chordSteps: [0, -2, -4],
-    weights: { phonk: 0, funk: 0, polka: 0, house: 10, country: 1 },
+    weights: { phonk: 0, funk: 0, polka: 0, house: 10, country: 1, deathmetal: 0.2 },
   },
   {
     id: 'fmkeys',
     label: 'FM stab',
     sampled: 'fm-piano',
     chordSteps: [0, -2, -4],
-    weights: { phonk: 0, funk: 0, polka: 0, house: 6, country: 0.2 },
+    weights: { phonk: 0, funk: 0, polka: 0, house: 6, country: 0.2, deathmetal: 0.1 },
   },
   {
     id: 'twang',
     label: 'Twang guitar',
     sampled: 'electric-guitar',
-    weights: { phonk: 0, funk: 0, polka: 0, house: 0, country: 8 },
+    weights: { phonk: 0, funk: 0, polka: 0, house: 0, country: 8, deathmetal: 0.3 },
   },
   {
     id: 'banjo',
     label: 'Banjo',
     sampled: 'banjo',
-    weights: { phonk: 0, funk: 0, polka: 0, house: 0, country: 8 },
+    weights: { phonk: 0, funk: 0, polka: 0, house: 0, country: 8, deathmetal: 0.1 },
   },
   {
     id: 'harmonica',
     label: 'Harmonica',
     sampled: 'harmonica',
-    weights: { phonk: 0, funk: 0, polka: 0, house: 0, country: 4 },
+    weights: { phonk: 0, funk: 0, polka: 0, house: 0, country: 4, deathmetal: 0.1 },
+  },
+  // Distorted power chords: the note and a fifth above.
+  {
+    id: 'metalguitar',
+    label: 'Metal guitar',
+    sampled: 'black-guitar',
+    chordSemitones: [0, 7],
+    weights: { phonk: 0, funk: 0, polka: 0, house: 0, country: 0, deathmetal: 14 },
   },
 ]);
 
@@ -121,108 +130,118 @@ export const VOICES = Object.freeze({
     {
       id: '808',
       label: '808',
-      weights: { phonk: 3, funk: 2.5, polka: 0.5, house: 1.5, country: 0.3 },
+      weights: { phonk: 3, funk: 2.5, polka: 0.5, house: 1.5, country: 0.3, deathmetal: 1 },
     },
     {
       id: 'tuba',
       label: 'Tuba oom-pah',
-      weights: { phonk: 1.5, funk: 2.5, polka: 12, house: 0.2, country: 0.5 },
+      weights: { phonk: 1.5, funk: 2.5, polka: 12, house: 0.2, country: 0.5, deathmetal: 0.1 },
     },
     {
       id: 'reese',
       label: 'Reese',
-      weights: { phonk: 2, funk: 1.5, polka: 0.2, house: 2, country: 0.1 },
+      weights: { phonk: 2, funk: 1.5, polka: 0.2, house: 2, country: 0.1, deathmetal: 1.5 },
     },
     {
       id: 'saw',
       label: 'Distorted saw',
-      weights: { phonk: 1.5, funk: 2, polka: 0.3, house: 1, country: 0.2 },
+      weights: { phonk: 1.5, funk: 2, polka: 0.3, house: 1, country: 0.2, deathmetal: 2 },
     },
     {
       id: 'sub',
       label: 'Sub sine',
-      weights: { phonk: 2.5, funk: 1.5, polka: 0.3, house: 5, country: 1 },
+      weights: { phonk: 2.5, funk: 1.5, polka: 0.3, house: 5, country: 1, deathmetal: 0.5 },
     },
     {
       id: 'wobble',
       label: 'Wobble',
-      weights: { phonk: 1.5, funk: 1.5, polka: 0.2, house: 1, country: 0.1 },
+      weights: { phonk: 1.5, funk: 1.5, polka: 0.2, house: 1, country: 0.1, deathmetal: 0.5 },
     },
     {
       id: 'slap',
       label: 'Slap bass',
-      weights: { phonk: 1, funk: 2.5, polka: 0.5, house: 1.5, country: 2 },
+      weights: { phonk: 1, funk: 2.5, polka: 0.5, house: 1.5, country: 2, deathmetal: 0.2 },
     },
     {
       id: 'upright',
       label: 'Upright bass',
       sampled: 'double-bass',
-      weights: { phonk: 0, funk: 0, polka: 0, house: 0, country: 10 },
+      weights: { phonk: 0, funk: 0, polka: 0, house: 0, country: 10, deathmetal: 0.2 },
+    },
+    {
+      id: 'metalbass',
+      label: 'Metal bass',
+      sampled: 'dark-bass',
+      weights: { phonk: 0, funk: 0, polka: 0, house: 0, country: 0, deathmetal: 10 },
     },
   ]),
   // A second melody voice playing the same notes (at an interval); any melody
   // voice, or none.
   layer: Object.freeze([
-    { id: 'none', label: 'None', weights: { phonk: 3, funk: 3, polka: 10, house: 8, country: 6 } },
+    {
+      id: 'none',
+      label: 'None',
+      weights: { phonk: 3, funk: 3, polka: 10, house: 8, country: 6, deathmetal: 30 },
+    },
     ...MELODY_VOICES,
   ]),
   perc: Object.freeze([
     {
       id: 'none',
       label: 'None',
-      weights: { phonk: 1, funk: 0.5, polka: 3, house: 1, country: 2 },
+      weights: { phonk: 1, funk: 0.5, polka: 3, house: 1, country: 2, deathmetal: 6 },
       pattern: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
     },
     {
       id: 'clave',
       label: 'Clave',
-      weights: { phonk: 1.5, funk: 2.5, polka: 0.3, house: 0.5, country: 0.5 },
+      weights: { phonk: 1.5, funk: 2.5, polka: 0.3, house: 0.5, country: 0.5, deathmetal: 0.1 },
       // Son clave, 3-2.
       pattern: [1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 0],
     },
     {
       id: 'shaker',
       label: 'Shaker',
-      weights: { phonk: 2, funk: 2, polka: 1, house: 3, country: 2 },
+      weights: { phonk: 2, funk: 2, polka: 1, house: 3, country: 2, deathmetal: 0.1 },
       pattern: [0.5, 0.3, 1, 0.3, 0.5, 0.3, 1, 0.3, 0.5, 0.3, 1, 0.3, 0.5, 0.3, 1, 0.3],
     },
     {
       id: 'conga',
       label: 'Conga',
-      weights: { phonk: 1, funk: 2.5, polka: 0.2, house: 1, country: 0.3 },
+      weights: { phonk: 1, funk: 2.5, polka: 0.2, house: 1, country: 0.3, deathmetal: 0.1 },
       // Tumbao: slap on 2-and-a, open tones on the 4.
       pattern: [0, 0, 0.6, 1, 0, 0, 0.8, 0.8, 0, 0, 0.6, 1, 0, 0, 0.8, 0.8],
     },
     {
       id: 'openhat',
       label: 'Open hat',
-      weights: { phonk: 2.5, funk: 1.5, polka: 0.5, house: 3, country: 0.5 },
+      weights: { phonk: 2.5, funk: 1.5, polka: 0.5, house: 3, country: 0.5, deathmetal: 0.5 },
       pattern: [0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0],
     },
     {
       id: 'guiro',
       label: 'Güiro',
-      weights: { phonk: 1, funk: 2, polka: 0.3, house: 0.3, country: 0.3 },
+      weights: { phonk: 1, funk: 2, polka: 0.3, house: 0.3, country: 0.3, deathmetal: 0.1 },
       // Long-short-short scrapes.
       pattern: [1, 0, 0.6, 0.6, 1, 0, 0.6, 0.6, 1, 0, 0.6, 0.6, 1, 0, 0.6, 0.6],
     },
     {
       id: 'tambourine',
       label: 'Tambourine',
-      weights: { phonk: 1.5, funk: 2.5, polka: 2, house: 2, country: 2 },
+      weights: { phonk: 1.5, funk: 2.5, polka: 2, house: 2, country: 2, deathmetal: 0.1 },
       pattern: [0, 0, 1, 0.4, 0, 0, 1, 0, 0, 0, 1, 0.4, 0, 0, 1, 0.6],
     },
     {
       id: 'timbales',
       label: 'Timbales',
-      weights: { phonk: 1, funk: 2.5, polka: 0.3, house: 0.3, country: 0.2 },
+      weights: { phonk: 1, funk: 2.5, polka: 0.3, house: 0.3, country: 0.2, deathmetal: 0.5 },
       // A hit on the one and a fill into the next bar.
       pattern: [1, 0, 0, 0, 0, 0, 0.6, 0, 0, 0, 0, 0, 1, 0.6, 0.8, 0.6],
     },
     {
       id: 'snap',
       label: 'Finger snap',
-      weights: { phonk: 2, funk: 1.5, polka: 1, house: 0.5, country: 1 },
+      weights: { phonk: 2, funk: 1.5, polka: 1, house: 0.5, country: 1, deathmetal: 0.1 },
       pattern: [0, 0, 0, 0, 1, 0, 0, 0.6, 0, 0, 0, 0, 1, 0, 0, 0],
     },
   ]),

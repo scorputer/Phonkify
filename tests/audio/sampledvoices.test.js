@@ -7,7 +7,8 @@ import {
   CHORD_NOTE_VOL,
   MELODY_VOL,
 } from '../../src/audio/scheduler.js';
-import { playBass, playMelody } from '../../src/audio/voices.js';
+import { driveCurve, playBass, playMelody } from '../../src/audio/voices.js';
+import { KICK_CLICK_SECONDS } from '../../src/audio/instruments.js';
 import { SampleBank } from '../../src/audio/samplebank.js';
 import { generateSong } from '../../src/core/pattern.js';
 import { MELODY_ROOT_MIDI, STYLE_IDS, getStyle } from '../../src/core/styles.js';
@@ -19,6 +20,14 @@ import {
   getSampledInstrument,
 } from '../../src/core/sampled.js';
 import { uncoveredNotes, nearestZone } from '../../src/core/samplemap.js';
+
+/** True when `node` can reach `target` through connections. */
+function reachesNode(node, target, seen = new Set()) {
+  if (node === target) return true;
+  if (seen.has(node)) return false;
+  seen.add(node);
+  return node.outputs.some((o) => reachesNode(o, target, seen));
+}
 
 /** A bank with every zone of the given instruments loaded (fake fetch). */
 async function loadedBank(...ids) {
@@ -45,7 +54,7 @@ describe('sampled instruments', () => {
     expect(() => getSampledInstrument('kazoo')).toThrow(RangeError);
   });
 
-  it('play every chord voice note in range, so chords are never folded', () => {
+  it('keep every recorded chord in range, moved by whole octaves as one', () => {
     for (const style of STYLE_IDS.filter((s) => s !== 'original')) {
       for (let seed = 0; seed < 150; seed++) {
         const song = generateSong({
@@ -54,14 +63,24 @@ describe('sampled instruments', () => {
           seed,
           lockedVoices: { melody: 'piano' },
         });
-        for (const voice of VOICES.melody.filter((v) => v.sampled && v.chordSteps)) {
+        const chordVoices = VOICES.melody.filter(
+          (v) => v.sampled && (v.chordSteps || v.chordSemitones),
+        );
+        for (const voice of chordVoices) {
           const [low, high] = getSampledInstrument(voice.sampled).range;
-          const notes = song.lanes.melody
-            .filter((n) => n != null)
-            .flatMap((n) => voicedNotes(voice.id, n, style));
-          for (const n of notes) {
-            expect(n, `${style}/${seed}/${voice.id}`).toBeGreaterThanOrEqual(low);
-            expect(n, `${style}/${seed}/${voice.id}`).toBeLessThanOrEqual(high);
+          for (const n of song.lanes.melody.filter((x) => x != null)) {
+            const chord = voicedNotes(voice.id, n, style);
+            const where = `${style}/${seed}/${voice.id}/${n}`;
+            expect(Math.min(...chord), where).toBeGreaterThanOrEqual(low);
+            expect(Math.max(...chord), where).toBeLessThanOrEqual(high);
+            // Moved as a whole: the chord's shape is the voice's own.
+            if (voice.chordSemitones) {
+              expect(
+                chord.map((c) => c - chord[0]),
+                where,
+              ).toEqual(voice.chordSemitones.map((c) => c - voice.chordSemitones[0]));
+            }
+            expect(Math.abs(chord[0] - n) % 12, where).toBe(0);
           }
         }
       }
@@ -197,5 +216,91 @@ describe('playBass with a recorded voice', () => {
     const g = createGraph(ctx);
     scheduleStep(ctx, g, song, 0, 0, { sliceBuffers: [], samples: bank }, DEFAULT_MIX);
     expect(ctx.ofKind('bufferSource').some((s) => s.buffer?.length === 44100)).toBe(true);
+  });
+});
+
+describe('distorted recorded voices', () => {
+  it('route the metal guitar through one shared high-pass, clipper and cabinet chain', async () => {
+    const bank = await loadedBank('black-guitar');
+    const ctx = new FakeAudioContext();
+    const dest = ctx.createGain();
+    for (const note of voicedNotes('metalguitar', 41, 'deathmetal')) {
+      playMelody(ctx, dest, 0, 'metalguitar', { note, duration: 0.1, samples: bank });
+    }
+    const shapers = ctx.ofKind('waveshaper');
+    expect(shapers).toHaveLength(1);
+    expect(shapers[0].curve).toBeInstanceOf(Float32Array);
+    expect(shapers[0].oversample).toBe('4x');
+    const filters = ctx.ofKind('biquad').map((f) => f.type);
+    expect(filters).toEqual(expect.arrayContaining(['highpass', 'lowpass']));
+    expect(ctx.ofKind('bufferSource').filter((s) => s.buffer?.length === 44100)).toHaveLength(2);
+    expect(reachesNode(shapers[0], dest)).toBe(true);
+  });
+
+  it('does not build the chain until the recording has loaded', () => {
+    const ctx = new FakeAudioContext();
+    const empty = new SampleBank(new FakeAudioContext(), { fetch: vi.fn() });
+    playMelody(ctx, ctx.createGain(), 0, 'metalguitar', {
+      note: 41,
+      duration: 0.1,
+      samples: empty,
+    });
+    expect(ctx.ofKind('waveshaper')).toHaveLength(0);
+  });
+
+  it('leaves clean instruments clean', async () => {
+    const bank = await loadedBank('upright-piano');
+    const ctx = new FakeAudioContext();
+    playMelody(ctx, ctx.createGain(), 0, 'piano', { note: 64, duration: 0.1, samples: bank });
+    expect(ctx.ofKind('waveshaper')).toHaveLength(0);
+  });
+
+  it('clips with an odd, bounded curve that is steeper for more drive', () => {
+    const soft = driveCurve(2, 101);
+    const hard = driveCurve(60, 101);
+    expect(soft[0]).toBeCloseTo(-1, 6);
+    expect(soft[100]).toBeCloseTo(1, 6);
+    expect(soft[50]).toBeCloseTo(0, 6);
+    expect(hard[55]).toBeGreaterThan(soft[55]);
+    for (const v of hard) expect(Math.abs(v)).toBeLessThanOrEqual(1);
+  });
+});
+
+describe('the Death metal kick', () => {
+  const song = generateSong({
+    style: 'deathmetal',
+    sliceCount: 0,
+    seed: 1,
+    lockedVoices: { layer: 'none', perc: 'none' },
+  });
+  const run = (s, step) => {
+    const ctx = new FakeAudioContext();
+    const g = createGraph(ctx);
+    scheduleStep(ctx, g, s, step, 0, { sliceBuffers: [] }, DEFAULT_MIX);
+    ctx.graph = g;
+    return ctx;
+  };
+  const kickStep = (s, offBeat) =>
+    s.lanes.kick.findIndex((v, i) => v && (offBeat ? i % 4 !== 0 : i % 4 === 0) && i < 48);
+
+  it('adds a short high-passed click to each kick', () => {
+    const step = kickStep(song, false);
+    const withClick = run(song, step)
+      .ofKind('biquad')
+      .filter((f) => f.type === 'highpass');
+    const without = run({ ...song, clickKick: false }, step)
+      .ofKind('biquad')
+      .filter((f) => f.type === 'highpass');
+    expect(withClick.length).toBe(without.length + 1);
+    expect(KICK_CLICK_SECONDS).toBeLessThan(0.02);
+  });
+
+  it('ducks the mix only on the beat, not on every sixteenth', () => {
+    const off = kickStep(song, true);
+    if (off < 0) return;
+    const ducked = (s) => run(s, off).graph.duck.gain.events.length > 0;
+    expect(ducked(song)).toBe(false);
+    expect(ducked({ ...song, clickKick: false })).toBe(true);
+    expect(run(song, kickStep(song, false)).graph.duck.gain.events.length).toBeGreaterThan(0);
   });
 });

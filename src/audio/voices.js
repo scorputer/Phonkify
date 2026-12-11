@@ -317,6 +317,7 @@ export const MELODY_PLAYERS = Object.freeze({
   twang: playPluck,
   banjo: playPluck,
   harmonica: playPanFlute,
+  metalguitar: playStab,
 });
 
 // ---------------------------------------------------------------------------
@@ -458,6 +459,7 @@ export const BASS_PLAYERS = Object.freeze({
   slap: playSlapBass,
   // Recorded: the slap bass stands in until the recording has loaded.
   upright: playSlapBass,
+  metalbass: playSawBass,
 });
 
 // ---------------------------------------------------------------------------
@@ -615,6 +617,61 @@ function player(table, id, lane) {
   return fn;
 }
 
+/** Low-pass of the speaker-cabinet filter after distortion. */
+export const CAB_CUTOFF_HZ = 4500;
+
+/** Distortion chains, one per destination and instrument, built on first use. */
+const driveChains = new WeakMap();
+
+/**
+ * A soft-clipping curve: tanh with the given drive, normalised to +-1.
+ * @param {number} drive
+ * @param {number} [size]
+ * @returns {Float32Array}
+ */
+export function driveCurve(drive, size = 1024) {
+  const curve = new Float32Array(size);
+  const norm = Math.tanh(drive);
+  for (let i = 0; i < size; i++) {
+    const x = (i / (size - 1)) * 2 - 1;
+    curve[i] = Math.tanh(drive * x) / norm;
+  }
+  return curve;
+}
+
+/**
+ * The input of a shared distortion chain into `dest`: a high-pass to keep
+ * the low end tight, the clipper, then a speaker-like low-pass. Notes of one
+ * instrument share a chain, so a power chord distorts as one sound.
+ * @returns {AudioNode}
+ */
+export function driveInput(ctx, dest, instId, drive) {
+  let byInst = driveChains.get(dest);
+  if (!byInst) driveChains.set(dest, (byInst = new Map()));
+  let input = byInst.get(instId);
+  if (!input) {
+    const tight = ctx.createBiquadFilter();
+    tight.type = 'highpass';
+    tight.frequency.value = 70;
+    const shaper = ctx.createWaveShaper();
+    shaper.curve = driveCurve(drive);
+    shaper.oversample = '4x';
+    const cab = ctx.createBiquadFilter();
+    cab.type = 'lowpass';
+    cab.frequency.value = CAB_CUTOFF_HZ;
+    const level = ctx.createGain();
+    // Clipping makes everything loud; bring it back near one clean note.
+    level.gain.value = 0.35;
+    tight.connect(shaper);
+    shaper.connect(cab);
+    cab.connect(level);
+    level.connect(dest);
+    input = tight;
+    byInst.set(instId, input);
+  }
+  return input;
+}
+
 /**
  * Play a voice's recording, if it has one and `params.samples` (a SampleBank)
  * has it loaded. Notes outside the instrument's range move by octaves into it.
@@ -624,7 +681,9 @@ function playRecorded(ctx, dest, time, lane, voiceId, params) {
   const { sampled } = getVoice(lane, voiceId);
   if (!sampled || !params.samples) return false;
   const inst = getSampledInstrument(sampled);
-  return params.samples.playNote(ctx, dest, time, inst.zones, {
+  if (!params.samples.hasZones(inst.zones)) return false;
+  const out = inst.drive ? driveInput(ctx, dest, sampled, inst.drive) : dest;
+  return params.samples.playNote(ctx, out, time, inst.zones, {
     note: foldIntoRange(params.note, inst.range),
     duration: params.duration ?? 0.5,
     vol: (params.vol ?? 0.5) * inst.gain,

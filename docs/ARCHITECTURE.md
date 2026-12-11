@@ -70,6 +70,13 @@ a brush snare on 2 and 4 and eighth-note or train-beat hats. Its `'roll'` melody
 chord pattern: `generateRolls` picks eighth notes through each bar's chord (root, third, fifth,
 octave) in one of `ROLL_ORDERS`, the way a banjo rolls.
 
+**Death metal** is Phrygian. Its kick is a sixteenth-note double kick, a gallop or blast
+eighths, with `clickKick` adding a beater click (`playKickClick`) and ducking the mix only on the
+beat. The bass has its own eighth-note `bassPattern` on the bar's root. Its `'riff'` melody
+(`generateRiff`) repeats one of `RIFF_CELLS` on each bar's root at `RIFF_ROOT_MIDI`, two octaves
+below the melody: chugs on the root with dark accents, which the metal guitar plays as power
+chords.
+
 Generation is deterministic: `generateSong({ style, sliceCount, seed })` always returns the same
 song, which is why the seed is shown in the UI. Bars follow `SECTIONS`: **hook** (a one-bar motif
 from up to four slices), **groove** (a varied repeat), **break** (the beat drops to a single kick
@@ -88,9 +95,11 @@ distorted break sound 1–2 dB denser than a clean one, while staying below the 
 a one-bar velocity pattern. A weight of 0 means Remix never draws the voice in that genre
 (it can still be picked by hand); `pickVoice` never returns one. New voices go at the end of
 their list with weight 0 in the existing genres, so old seeds and beat codes keep their picks.
-A melody or bass voice may be `sampled` (a `SAMPLED_INSTRUMENTS` id); a melody voice may also have `chordSteps`
-(scale steps from the note, `[0, -2, -4]` for a triad; `voicedNotes` in the scheduler builds
-the chord, each note at `CHORD_NOTE_VOL`). `pickVoices(style, rng, locked)` makes a weighted draw for every
+A melody or bass voice may be `sampled` (a `SAMPLED_INSTRUMENTS` id); a melody voice may also
+play chords: `chordSteps` (scale steps from the note, `[0, -2, -4]` for a triad) or
+`chordSemitones` (fixed intervals, `[0, 7]` for a power chord). `voicedNotes` in the scheduler
+builds the chord, each note at `CHORD_NOTE_VOL`, and moves a recorded chord into its
+instrument's range by whole octaves as one (`foldChordIntoRange`), so its shape never changes. `pickVoices(style, rng, locked)` makes a weighted draw for every
 lane and then applies locks. It always draws every lane, so a lock never shifts the others, and
 new lanes are appended to `VOICE_LANES` so existing seeds keep their earlier picks.
 
@@ -193,7 +202,10 @@ play the synth instead.
 measured pitch of each file. `foldIntoRange` moves any other note by octaves into the range,
 so an octave layer never stretches a recording. `playMelody` and `playBass` play a `sampled` voice through
 the `SampleBank` passed as `res.samples` when its zones are loaded, and its synth otherwise
-(a recorded bass note does not slide).
+(a recorded bass note does not slide). An instrument with `drive` plays through a shared
+chain per destination (`driveInput` in `audio/voices.js`): a high-pass to keep the low end
+tight, a `tanh` clipper (`driveCurve`), a speaker-like low-pass and a level trim. The Black And
+Green guitar is recorded clean and gets its metal sound this way.
 The app keeps one bank, decoding in an `OfflineAudioContext` so no user gesture is needed,
 starts loading a song's recorded voices as soon as it is generated, and waits for them before
 Export WAV.
@@ -210,6 +222,13 @@ voice and of the layer interval. `decodeBeatCode` validates and reverses it, and
 differ from what the seed would pick by itself. Generation draws the tempo even when it is
 overridden, so a code's BPM never changes its patterns. Because codes store indices, the voice
 and interval catalogues are append-only; a test pins known codes.
+
+## Tempo presets (`src/core/tempo.js`)
+
+`BPM_PRESETS` are named tempos; one with `styles` is offered only in those genres, one without
+in all (Slowed, Sped up, Nightcore). `presetsForStyle` lists a genre's presets and
+`presetForBpm(bpm, style)` finds the one the header shows, so a genre never shows another
+genre's name. Phonk, Funk and Polka share theirs, keeping Phonkify's list as it was.
 
 ## Timing
 

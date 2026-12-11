@@ -1,5 +1,5 @@
 /**
- * Style (genre) definitions: Original, Phonk, Funk, Polka, House and Country.
+ * Style (genre) definitions: Original, Phonk, Funk, Polka, House, Country and Death metal.
  *
  * Drum patterns are one bar of 16 sixteenth-note steps (1 = hit, 0 = rest).
  *
@@ -8,9 +8,18 @@
  * played as a clap (`clapSnare`) and so on. Adding a genre means adding an
  * entry here (plus voice weights in voices.js) and listing it in a skin.
  */
-import { DORIAN, HARMONIC_MINOR, MAJOR_SCALE, MINOR_SCALE, PHRYGIAN_DOMINANT } from './music.js';
+import {
+  DORIAN,
+  HARMONIC_MINOR,
+  MAJOR_SCALE,
+  MINOR_SCALE,
+  PHRYGIAN,
+  PHRYGIAN_DOMINANT,
+} from './music.js';
 
-/** @typedef {'original' | 'phonk' | 'funk' | 'polka' | 'house' | 'country'} StyleId */
+/**
+ * @typedef {'original' | 'phonk' | 'funk' | 'polka' | 'house' | 'country' | 'deathmetal'} StyleId
+ */
 
 export const STEPS_PER_BAR = 16;
 export const BARS = 4;
@@ -216,6 +225,50 @@ export const STYLES = Object.freeze({
     chopPitches: [0, 0, 0, 12, -12, 7],
     stutterChance: 0.2,
     reverseChance: 0.05,
+  }),
+  deathmetal: Object.freeze({
+    id: 'deathmetal',
+    label: 'Death metal',
+    codeLetter: 'D',
+    description:
+      'Death metal: double-kick or blast beats, chugging power-chord riffs, a growled-down vocal.',
+    bpmRange: [140, 180],
+    swing: 0,
+    scale: PHRYGIAN,
+    // Root, flat 2nd, flat 6th and 5th: the dark moves.
+    progressions: [
+      [0, 0, 1, 0],
+      [0, 5, 1, 0],
+      [0, 0, 5, 4],
+      [0, 1, 0, 5],
+    ],
+    // Double kick, gallop, or the eighths of a blast beat.
+    kickPatterns: [
+      [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+      [1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1],
+      [1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0],
+    ],
+    // A short, clicky kick that stays clear at sixteenths.
+    clickKick: true,
+    // Eighth-note bass on the bar's root, under the riff, not on every kick.
+    bassPattern: Object.freeze([1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0]),
+    glideChance: 0,
+    snarePatterns: [
+      [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0],
+      [0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0],
+    ],
+    hatPatterns: [
+      [1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0],
+      [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
+    ],
+    // Low chugging riffs; the guitar voice adds the power chord's fifth.
+    melodyPatterns: { riff: 1 },
+    chopSteps: [0, 4, 8, 12, 14],
+    chopDensity: 0.5,
+    // Pitched down for a growl.
+    chopPitches: [0, -12, -12, -7, -5, 0],
+    stutterChance: 0.4,
+    reverseChance: 0.15,
   }),
 });
 

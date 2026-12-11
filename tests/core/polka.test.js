@@ -114,7 +114,7 @@ describe('Polka style', () => {
   it('gives every voice a weight for every beat style', () => {
     for (const lane of VOICE_LANES) {
       for (const voice of VOICES[lane]) {
-        for (const style of ['phonk', 'funk', 'polka', 'house', 'country']) {
+        for (const style of ['phonk', 'funk', 'polka', 'house', 'country', 'deathmetal']) {
           // 0 is allowed: the voice is never drawn there, but can be picked by hand.
           expect(voice.weights[style], `${lane}/${voice.id}/${style}`).toBeGreaterThanOrEqual(0);
         }

@@ -6,6 +6,31 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [8.3.0] - 2026-12-10
+
+All three genres planned for Musinity are now in.
+
+### Added
+
+- **Death metal** genre (Musinity only, button and <kbd>7</kbd>): sixteenth-note double kick,
+  gallop or blast beats with a clicky kick, chugging riffs on a low Phrygian root, an
+  eighth-note bass on the root and a vocal pitched down to a growl, at 140-180 BPM. Its beat
+  codes start with `D`.
+- **Recorded metal instruments**, CC0: _Metal guitar_ (Karoryfer Black And Green Guitars,
+  staccato notes recorded clean, played as power chords through the app's own distortion and
+  speaker filter) and _Metal bass_ (Karoryfer Black And Blue Basses, picked). About 0.5 MB.
+- Voices can play fixed-interval chords (`chordSemitones`), and recorded instruments can have
+  drive.
+
+### Changed
+
+- Tempo presets belong to genres: each genre lists its own plus Slowed, Sped up and
+  Nightcore, so no genre shows another's name. Phonkify's list is the same as in 7.6 again
+  (8.1 and 8.2 had added House and Country presets to it).
+- A recorded chord moves into its instrument's range by whole octaves as one, keeping its shape.
+- The new voices are never drawn in the other genres, so their seeds and beat codes play
+  exactly as before.
+
 ## [8.2.0] - 2026-12-10
 
 ### Added
@@ -253,7 +278,8 @@ main instrument.
 
 - "Studio Smooth Jazz Warp" single-file prototype (see `legacy/`).
 
-[Unreleased]: https://github.com/scorputer/Phonkify/compare/v8.2.0...HEAD
+[Unreleased]: https://github.com/scorputer/Phonkify/compare/v8.3.0...HEAD
+[8.3.0]: https://github.com/scorputer/Phonkify/compare/v8.2.0...v8.3.0
 [8.2.0]: https://github.com/scorputer/Phonkify/compare/v8.1.1...v8.2.0
 [8.1.1]: https://github.com/scorputer/Phonkify/compare/v8.1.0...v8.1.1
 [8.1.0]: https://github.com/scorputer/Phonkify/compare/v8.0.0...v8.1.0

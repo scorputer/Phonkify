@@ -46,7 +46,8 @@ export function play808(ctx, dest, time, { note, duration, glideTo = null, vol =
  * @param {number} time
  * @param {number} [vol=1]
  */
-export function playKick(ctx, dest, time, vol = 1) {
+export function playKick(ctx, dest, time, vol = 1, click = null) {
+  if (click) playKickClick(ctx, dest, time, vol, click);
   const osc = ctx.createOscillator();
   const amp = ctx.createGain();
   osc.type = 'sine';
@@ -58,6 +59,34 @@ export function playKick(ctx, dest, time, vol = 1) {
   amp.connect(dest);
   osc.start(time);
   osc.stop(time + 0.1);
+}
+
+/** Length of the beater click of a metal kick, in seconds. */
+export const KICK_CLICK_SECONDS = 0.012;
+
+/**
+ * The beater click that keeps a fast double kick audible: a very short burst
+ * of high-passed noise.
+ * @param {BaseAudioContext} ctx
+ * @param {AudioNode} dest
+ * @param {number} time
+ * @param {number} vol
+ * @param {AudioBuffer} noise
+ */
+export function playKickClick(ctx, dest, time, vol, noise) {
+  const src = ctx.createBufferSource();
+  const filter = ctx.createBiquadFilter();
+  const amp = ctx.createGain();
+  src.buffer = noise;
+  filter.type = 'highpass';
+  filter.frequency.value = 3000;
+  amp.gain.setValueAtTime(vol * 0.6, time);
+  amp.gain.exponentialRampToValueAtTime(FLOOR, time + KICK_CLICK_SECONDS);
+  src.connect(filter);
+  filter.connect(amp);
+  amp.connect(dest);
+  src.start(time);
+  src.stop(time + KICK_CLICK_SECONDS + 0.005);
 }
 
 /**

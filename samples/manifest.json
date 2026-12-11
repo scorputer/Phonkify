@@ -85,6 +85,36 @@
         "smolken/double-bass/d2.wav",
         "smolken/double-bass/a2.wav"
       ]
+    },
+    {
+      "id": "karoryfer-black-guitar",
+      "name": "Karoryfer Black And Green Guitars, black Hofner Club (staccato rr1), trimmed to 0.5 s mono",
+      "author": "Brian Wood (Karoryfer Samples)",
+      "license": "CC0-1.0",
+      "source": "https://github.com/sfzinstruments/karoryfer.black-and-green-guitars/tree/main/Samples/black/stac",
+      "notes": "Source files staccato_{e3,b3,gb4,db5,ab5,eb6}_rr1.wav, which the library maps one octave lower than their names; named here by that pitch and tuned to within 1 cent. Recorded clean; the app adds the distortion.",
+      "files": [
+        "karoryfer/black-guitar/e2.wav",
+        "karoryfer/black-guitar/b2.wav",
+        "karoryfer/black-guitar/fs3.wav",
+        "karoryfer/black-guitar/cs4.wav",
+        "karoryfer/black-guitar/gs4.wav",
+        "karoryfer/black-guitar/ds5.wav"
+      ]
+    },
+    {
+      "id": "karoryfer-dark-bass",
+      "name": "Karoryfer Black And Blue Basses, Dark Black (staccato rr1), trimmed to 0.6 s mono",
+      "author": "Karoryfer Samples",
+      "license": "CC0-1.0",
+      "source": "https://github.com/sfzinstruments/karoryfer.black-and-blue-basses/tree/main/Samples/darkblack/stac",
+      "notes": "Source files darkblack_{b1,gb2,db3,ab3}_stac_rr1.wav. Bass is written an octave above where it sounds; the files here are named by sounding pitch (b0 is the low B of a five-string, 31 Hz).",
+      "files": [
+        "karoryfer/dark-bass/b0.wav",
+        "karoryfer/dark-bass/fs1.wav",
+        "karoryfer/dark-bass/cs2.wav",
+        "karoryfer/dark-bass/gs2.wav"
+      ]
     }
   ]
 }

@@ -7,10 +7,10 @@ Turn any short recording into a track in the genre of your choice, right in the 
 **Musinity** is the app; **Phonkify** is one of its _skins_: the same engine, configured to make
 the **Original vs Phonk vs Funk** (plus **Polka**) meme loops, with its own name and colours.
 
-| Skin     | Address                                     | Genres                                                     |
-| -------- | ------------------------------------------- | ---------------------------------------------------------- |
-| Musinity | `index.html` (the site root)                | Every genre: so far Phonk, Funk, Polka, House and Country. |
-| Phonkify | `phonkify/` (redirects to `?skin=phonkify`) | Original, Phonk, Funk, Polka.                              |
+| Skin     | Address                                     | Genres                                                                  |
+| -------- | ------------------------------------------- | ----------------------------------------------------------------------- |
+| Musinity | `index.html` (the site root)                | Every genre: so far Phonk, Funk, Polka, House, Country and Death metal. |
+| Phonkify | `phonkify/` (redirects to `?skin=phonkify`) | Original, Phonk, Funk, Polka.                                           |
 
 Skins are plain data in `src/core/skins.js`. A link with `?code=<beat code>` opens a shared
 beat directly.
@@ -18,30 +18,32 @@ beat directly.
 Load a clip (or record one), and the app slices it at each syllable or hit, then rearranges the
 slices over a generated beat:
 
-| Style        | What you get                                                                                                       |
-| ------------ | ------------------------------------------------------------------------------------------------------------------ |
-| **Original** | The clip as recorded, no beat.                                                                                     |
-| **Phonk**    | Drift phonk: busy 16th-note melody, sliding bass, the hook chopped and pitched, a stutter climb in the last bar.   |
-| **Funk**     | Brazilian funk: tresillo kick, blown-out bass, off-beat melody stabs, stutter chops.                               |
-| **Polka**    | Polka phonk: tuba "oom" on beats 1 and 3, accordion "pah" on 2 and 4 with a pickup, a blown-out 808 boom on the 1. |
-| **House**    | Musinity only: four-on-the-floor kick, clap on 2 and 4, offbeat hats and bass, recorded piano chord stabs.         |
-| **Country**  | Musinity only: boom-chick upright bass on 1 and 3, brush snare on 2 and 4, banjo and guitar rolls, harmonica.      |
+| Style           | What you get                                                                                                                |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| **Original**    | The clip as recorded, no beat.                                                                                              |
+| **Phonk**       | Drift phonk: busy 16th-note melody, sliding bass, the hook chopped and pitched, a stutter climb in the last bar.            |
+| **Funk**        | Brazilian funk: tresillo kick, blown-out bass, off-beat melody stabs, stutter chops.                                        |
+| **Polka**       | Polka phonk: tuba "oom" on beats 1 and 3, accordion "pah" on 2 and 4 with a pickup, a blown-out 808 boom on the 1.          |
+| **House**       | Musinity only: four-on-the-floor kick, clap on 2 and 4, offbeat hats and bass, recorded piano chord stabs.                  |
+| **Country**     | Musinity only: boom-chick upright bass on 1 and 3, brush snare on 2 and 4, banjo and guitar rolls, harmonica.               |
+| **Death metal** | Musinity only: double-kick or blast beats, distorted power-chord riffs chugging on a low Phrygian root, growled-down vocal. |
 
 Every remix also draws its **instruments** from a pool, so the combinations keep changing:
 
-| Lane       | Voices                                                                                                                                                                                   |
-| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Melody     | Cowbell, Warp brass, Accordion, Mariachi trumpet, Marimba, Siren lead, Music box, Pan flute, Synth pluck, Kalimba, Choir, House piano\*, FM stab\*, Twang guitar\*, Banjo\*, Harmonica\* |
-| Bass       | 808, Tuba oom-pah, Reese, Distorted saw, Sub sine, Wobble, Slap bass, Upright bass\*                                                                                                     |
-| Percussion | None, Clave, Shaker, Conga, Open hat, Güiro, Tambourine, Timbales, Finger snap                                                                                                           |
-| Layer      | None, or any melody voice, doubling the melody at an interval                                                                                                                            |
+| Lane       | Voices                                                                                                                                                                                                   |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Melody     | Cowbell, Warp brass, Accordion, Mariachi trumpet, Marimba, Siren lead, Music box, Pan flute, Synth pluck, Kalimba, Choir, House piano\*, FM stab\*, Twang guitar\*, Banjo\*, Harmonica\*, Metal guitar\* |
+| Bass       | 808, Tuba oom-pah, Reese, Distorted saw, Sub sine, Wobble, Slap bass, Upright bass\*, Metal bass\*                                                                                                       |
+| Percussion | None, Clave, Shaker, Conga, Open hat, Güiro, Tambourine, Timbales, Finger snap                                                                                                                           |
+| Layer      | None, or any melody voice, doubling the melody at an interval                                                                                                                                            |
 
 \* Recorded instruments (real CC0 recordings, see [Credits](#credits)); the pianos play chords.
 They load the first time a beat uses them; until then a synth stands in.
 
 The style only _weights_ the draw (Phonk leans to cowbell and 808, Funk to brass, trumpet and
 tuba, Polka strongly to accordion and tuba, House to the pianos, sub bass and shaker, Country
-to the guitar, banjo, harmonica and upright bass). Every voice can be picked by hand in any
+to the guitar, banjo, harmonica and upright bass, Death metal to the metal guitar and bass and
+no layer). Every voice can be picked by hand in any
 genre, because the edits that go viral mix genres freely; each recorded instrument is only
 _drawn_ by the genre it was added for, so older beats sound exactly as they did.
 
@@ -95,12 +97,12 @@ Then open <http://localhost:5173>.
 | Pattern grid      | Click kick, snare, hat or percussion cells to edit. Kick edits add/remove the bass.  |
 
 Keyboard: <kbd>Space</kbd> play/stop, <kbd>R</kbd> remix, <kbd>1</kbd> up to the number of
-genres the skin offers (<kbd>6</kbd> in Musinity) picks a genre.
+genres the skin offers (<kbd>7</kbd> in Musinity) picks a genre.
 
 ### Sharing a beat
 
-Each Phonk, Funk, Polka, House or Country beat has a **beat code** such as
-`P1-0839031b-140-30271` (style letter `P`, `F`, `K`, `H` or `C` and code version, seed, BPM, then the melody, bass, percussion and layer instruments and the layer
+Each beat has a **beat code** such as `P1-0839031b-140-30271` (style letter: `P` Phonk, `F`
+Funk, `K` Polka, `H` House, `C` Country or `D` Death metal; then code version, seed, BPM, then the melody, bass, percussion and layer instruments and the layer
 interval). Anyone who loads it gets the same drums, bass line, melody, instruments and tempo.
 The chops always come from their own clip, so the same code over a different recording gives
 the same beat with their voice on it. Mix settings are not part of the code.
@@ -168,6 +170,11 @@ by its author. Thank you to:
   [Emilyguitar](https://github.com/sfzinstruments/karoryfer.emilyguitar) (Twang guitar) and the
   [double bass](https://github.com/sfzinstruments/dsmolken.double-bass) (Upright bass).
 - **itsclipping**, [Ganjo](https://github.com/sfzinstruments/ganjo): Banjo.
+- **Brian Wood** and **Karoryfer Samples**:
+  [Black And Green Guitars](https://github.com/sfzinstruments/karoryfer.black-and-green-guitars)
+  (Metal guitar, recorded clean; the app adds the distortion) and
+  [Black And Blue Basses](https://github.com/sfzinstruments/karoryfer.black-and-blue-basses)
+  (Metal bass).
 
 Each pack, its source files and licence are listed in
 [`samples/manifest.json`](samples/manifest.json).

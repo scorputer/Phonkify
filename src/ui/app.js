@@ -11,7 +11,7 @@ import { generateDemoClip } from '../core/demo.js';
 import { peakOf, normalizeGain } from '../core/level.js';
 import { planIntro } from '../core/intro.js';
 import { VOICES, VOICE_LANES, LAYER_INTERVALS } from '../core/voices.js';
-import { BPM_MIN, BPM_MAX, BPM_PRESETS, presetForBpm } from '../core/tempo.js';
+import { BPM_MIN, BPM_MAX, presetForBpm, presetsForStyle } from '../core/tempo.js';
 import { clipLevel, describeInputLevel } from '../core/level.js';
 import {
   AUTO_REMIX_EVERY,
@@ -509,18 +509,30 @@ function nudgeBpm(delta) {
   setBpm(app.song.bpm + delta);
 }
 
-/** Fill the tempo preset dropdown once. "Custom" shows when no preset matches. */
+/** The genre whose presets the dropdown lists (see buildBpmUI). */
+let bpmPresetStyle = null;
+
+/**
+ * Fill the tempo preset dropdown with the current genre's presets. "Custom"
+ * shows when no preset matches.
+ */
 function buildBpmUI() {
   const select = $('bpm-preset');
   const custom = new Option('Custom', '');
   custom.disabled = true;
-  select.append(custom);
-  for (const p of BPM_PRESETS) select.append(new Option(`${p.bpm} · ${p.label}`, String(p.bpm)));
+  bpmPresetStyle = app.song?.style ?? null;
+  select.replaceChildren(
+    custom,
+    ...presetsForStyle(bpmPresetStyle).map(
+      (p) => new Option(`${p.bpm} · ${p.label}`, String(p.bpm)),
+    ),
+  );
 }
 
 function syncBpmUI() {
+  if (app.song.style !== bpmPresetStyle) buildBpmUI();
   $('bpm-value').textContent = String(app.song.bpm);
-  $('bpm-preset').value = String(presetForBpm(app.song.bpm)?.bpm ?? '');
+  $('bpm-preset').value = String(presetForBpm(app.song.bpm, app.song.style)?.bpm ?? '');
 }
 
 async function loadFile(file) {

@@ -8,8 +8,10 @@
 /**
  * @typedef {{
  *   label: string, zones: readonly import('./samplemap.js').SampleZone[],
- *   gain: number, range: readonly [number, number]
+ *   gain: number, range: readonly [number, number], drive?: number
  * }} SampledInstrument
+ * `drive` sends the instrument through distortion and a speaker filter (see
+ * audio/voices.js); higher is dirtier.
  */
 
 /**
@@ -101,6 +103,33 @@ export const SAMPLED_INSTRUMENTS = Object.freeze({
       [45, 'a2'],
     ]),
   }),
+  'black-guitar': Object.freeze({
+    label: 'Guitar, staccato, through distortion (Karoryfer Black And Green Guitars)',
+    range: Object.freeze([40, 82]),
+    gain: 0.7,
+    // Recorded clean; the amp is ours.
+    drive: 60,
+    zones: zonesIn('karoryfer/black-guitar', [
+      [40, 'e2'],
+      [47, 'b2'],
+      [54, 'fs3'],
+      [61, 'cs4'],
+      [68, 'gs4'],
+      [75, 'ds5'],
+    ]),
+  }),
+  'dark-bass': Object.freeze({
+    label: 'Electric bass, picked staccato (Karoryfer Black And Blue Basses)',
+    range: Object.freeze([24, 51]),
+    gain: 1,
+    drive: 4,
+    zones: zonesIn('karoryfer/dark-bass', [
+      [23, 'b0'],
+      [30, 'fs1'],
+      [37, 'cs2'],
+      [44, 'gs2'],
+    ]),
+  }),
 });
 
 /**
@@ -115,6 +144,22 @@ export function foldIntoRange(note, [low, high]) {
   while (n < low) n += 12;
   while (n > high) n -= 12;
   return n;
+}
+
+/**
+ * Move a chord by whole octaves, all notes together, until it fits the range
+ * (or as close as it can), so its intervals never change.
+ * @param {number[]} notes
+ * @param {readonly [number, number]} range
+ * @returns {number[]}
+ */
+export function foldChordIntoRange(notes, [low, high]) {
+  let shift = 0;
+  const top = () => Math.max(...notes) + shift;
+  const bottom = () => Math.min(...notes) + shift;
+  while (top() > high && bottom() - 12 >= low) shift -= 12;
+  while (bottom() < low && top() + 12 <= high) shift += 12;
+  return notes.map((n) => n + shift);
 }
 
 /**

@@ -42,6 +42,9 @@ Run `npm start` and open <http://localhost:5173>. Check before each release:
    (root, then fifth), brush snare on 2 and 4, a banjo, twang guitar or harmonica rolling through
    the chords; its beat codes start with C, and its tempos read "Country" or "Custom", never
    another genre's preset. The recordings sound in tune with each other and with the synths.
+   **Death metal** (Musinity only, <kbd>7</kbd>) hammers: double kick, gallop or blast beats with
+   a clicky kick, a distorted guitar chugging low power chords, a gritty bass on eighths and a
+   growled-down vocal; it rarely adds a layer, and its beat codes start with D.
 4. With the **intro** ticked, Play gives: the clip, one loud hit, the clip again, the beat
    creeping in muffled halfway through it, then the full drop two bars later. The status shows
    the intro while it runs. Stop during the intro silences it at once, and the next Play is not
@@ -61,7 +64,9 @@ Run `npm start` and open <http://localhost:5173>. Check before each release:
    layer, and with the layer set to None the interval is disabled and the row reads
    "Layer (off)".
 9. BPM − / + changes tempo without changing the pattern. The preset list jumps to its tempo and
-   shows "Custom" after a nudge to a tempo that is not a preset. Disabled in Original.
+   shows "Custom" after a nudge to a tempo that is not a preset. Disabled in Original. It lists
+   only the current genre's presets (plus Slowed, Sped up and Nightcore); in Phonkify it is the
+   7.6 list.
 10. Clicking kick, snare, hat and percussion cells toggles them; a new kick gets a bass note.
 11. Loading a WAV/MP3 file (picker and drag and drop) updates the name, slices and pattern,
     and adds it to the **Clip** dropdown under the demo clip, newest first, keeping the last

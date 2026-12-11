@@ -1,35 +1,73 @@
 import { describe, it, expect } from 'vitest';
-import { BPM_MIN, BPM_MAX, BPM_PRESETS, presetForBpm } from '../../src/core/tempo.js';
-import { STYLES } from '../../src/core/styles.js';
+import {
+  BPM_MIN,
+  BPM_MAX,
+  BPM_PRESETS,
+  presetForBpm,
+  presetsForStyle,
+} from '../../src/core/tempo.js';
+import { STYLES, STYLE_IDS } from '../../src/core/styles.js';
+import { getSkin } from '../../src/core/skins.js';
 import { transposeInScale, MINOR_SCALE, PHRYGIAN_DOMINANT } from '../../src/core/music.js';
 
 describe('BPM presets', () => {
-  it('are sorted, unique, labelled and inside the tempo limits', () => {
+  it('are sorted, labelled, inside the tempo limits and for real genres', () => {
     const bpms = BPM_PRESETS.map((p) => p.bpm);
     expect(bpms).toEqual([...bpms].sort((a, b) => a - b));
-    expect(new Set(bpms).size).toBe(bpms.length);
     for (const p of BPM_PRESETS) {
       expect(p.label.length).toBeGreaterThan(0);
       expect(p.bpm).toBeGreaterThanOrEqual(BPM_MIN);
       expect(p.bpm).toBeLessThanOrEqual(BPM_MAX);
+      for (const s of p.styles ?? []) expect(STYLE_IDS).toContain(s);
     }
   });
 
-  it('include a tempo inside each style range', () => {
-    for (const id of ['phonk', 'funk', 'house']) {
+  it('offer each genre unique tempos', () => {
+    for (const id of STYLE_IDS) {
+      const bpms = presetsForStyle(id).map((p) => p.bpm);
+      expect(new Set(bpms).size, id).toBe(bpms.length);
+    }
+  });
+
+  it('include a preset inside each beat genre range', () => {
+    for (const id of STYLE_IDS.filter((s) => s !== 'original')) {
       const [lo, hi] = STYLES[id].bpmRange;
-      expect(BPM_PRESETS.some((p) => p.bpm >= lo && p.bpm <= hi)).toBe(true);
+      expect(
+        presetsForStyle(id).some((p) => p.bpm >= lo && p.bpm <= hi),
+        id,
+      ).toBe(true);
     }
   });
 
-  it('name house where its tempos are (not only phonk)', () => {
-    expect(presetForBpm(120).label).toMatch(/house/i);
-    expect(presetForBpm(124)).toEqual({ bpm: 124, label: 'House' });
+  it('never name another genre inside a genre', () => {
+    expect(presetForBpm(120, 'house').label).toBe('Classic house');
+    expect(presetForBpm(120, 'phonk').label).toBe('Memphis phonk');
+    expect(presetForBpm(140, 'deathmetal')).toBeNull();
+    expect(presetForBpm(165, 'deathmetal').label).toBe('Death metal');
+    expect(presetForBpm(124, 'country')).toBeNull();
+    // Genre-free speeds are everywhere.
+    for (const id of STYLE_IDS) expect(presetForBpm(80, id).label).toBe('Slowed');
+  });
+
+  it('keep the Phonkify list as it was in 7.6', () => {
+    for (const id of getSkin('phonkify').styles.filter((s) => s !== 'original')) {
+      expect(presetsForStyle(id).map((p) => `${p.bpm} ${p.label}`)).toEqual([
+        '80 Slowed',
+        '120 Memphis phonk',
+        '130 Brazilian funk',
+        '140 Drift phonk',
+        '150 Hard drift',
+        '160 Sped up',
+        '175 Nightcore',
+      ]);
+    }
   });
 
   it('finds a preset only for an exact tempo', () => {
-    expect(presetForBpm(130)).toEqual({ bpm: 130, label: 'Brazilian funk' });
-    expect(presetForBpm(131)).toBeNull();
+    expect(presetForBpm(130, 'funk')).toEqual(
+      BPM_PRESETS.find((p) => p.label === 'Brazilian funk'),
+    );
+    expect(presetForBpm(131, 'funk')).toBeNull();
   });
 });
 

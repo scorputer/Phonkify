@@ -30,7 +30,15 @@ import { VOICES, DEFAULT_VOICES } from '../../src/core/voices.js';
 
 describe('styles', () => {
   it('exposes the genres, in button order', () => {
-    expect(STYLE_IDS).toEqual(['original', 'phonk', 'funk', 'polka', 'house', 'country']);
+    expect(STYLE_IDS).toEqual([
+      'original',
+      'phonk',
+      'funk',
+      'polka',
+      'house',
+      'country',
+      'deathmetal',
+    ]);
   });
 
   it('has 16-step patterns everywhere', () => {
