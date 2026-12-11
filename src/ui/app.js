@@ -141,16 +141,21 @@ function getResources() {
 }
 
 /**
- * Start loading the recordings the song's melody and layer voices use. Until
+ * Start loading the recordings the song's melody, layer and bass voices use. Until
  * they arrive, their stand-in synths play.
  * @returns {Promise<void>}
  */
 function preloadSamples(song) {
+  // Layer voices are melody voices.
+  const picks = [
+    ['melody', song.voices.melody],
+    ['melody', song.voices.layer],
+    ['bass', song.voices.bass],
+  ];
   const ids = new Set(
-    ['melody', 'layer']
-      .map((lane) => song.voices[lane])
-      .filter((id) => id && id !== 'none')
-      .map((id) => getVoice('melody', id).sampled)
+    picks
+      .filter(([, id]) => id && id !== 'none')
+      .map(([lane, id]) => getVoice(lane, id).sampled)
       .filter(Boolean),
   );
   const jobs = [...ids].map((id) => sampleBank.loadZones(getSampledInstrument(id).zones));

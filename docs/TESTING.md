@@ -38,6 +38,10 @@ Run `npm start` and open <http://localhost:5173>. Check before each release:
    bass between the kicks, and piano or FM chords; its beat codes start with H. The recorded
    pianos sound like real pianos (not the synth pluck) once loaded, a second or so after the
    first House beat; the Network panel shows the `samples/vcsl/...` files load only then.
+   **Country** (Musinity only, <kbd>6</kbd>) plays boom-chick: upright bass and kick on 1 and 3
+   (root, then fifth), brush snare on 2 and 4, a banjo, twang guitar or harmonica rolling through
+   the chords; its beat codes start with C, and its tempos read "Country" or "Custom", never
+   another genre's preset. The recordings sound in tune with each other and with the synths.
 4. With the **intro** ticked, Play gives: the clip, one loud hit, the clip again, the beat
    creeping in muffled halfway through it, then the full drop two bars later. The status shows
    the intro while it runs. Stop during the intro silences it at once, and the next Play is not
@@ -78,3 +82,4 @@ Run `npm start` and open <http://localhost:5173>. Check before each release:
     piano in a House beat even if it was exported straight after choosing House.
 16. After a deploy, repeat 1–5 on <https://scorputer.github.io/Phonkify/>.
 17. At a narrow window (≈ 400 px) the page does not scroll sideways; the grid scrolls on its own.
+    The genre buttons wrap onto a second line rather than being cut off.

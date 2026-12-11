@@ -64,6 +64,12 @@ Toggling a kick therefore leaves a House bass alone. Its `'stab'` melody, like `
 draws the progression first (`CHORD_PATTERNS` in `pattern.js`), and `generateStabs` puts the
 top note of each bar's chord on a one-bar rhythm; the voice stacks the rest of the chord.
 
+**Country** uses the major scale and Polka's boom-chick shape: kick and bass on 1 and 3
+(`bassStepDegrees` puts the fifth on 3, and the third on an optional walk-up on the and of 4),
+a brush snare on 2 and 4 and eighth-note or train-beat hats. Its `'roll'` melody is another
+chord pattern: `generateRolls` picks eighth notes through each bar's chord (root, third, fifth,
+octave) in one of `ROLL_ORDERS`, the way a banjo rolls.
+
 Generation is deterministic: `generateSong({ style, sliceCount, seed })` always returns the same
 song, which is why the seed is shown in the UI. Bars follow `SECTIONS`: **hook** (a one-bar motif
 from up to four slices), **groove** (a varied repeat), **break** (the beat drops to a single kick
@@ -82,7 +88,7 @@ distorted break sound 1–2 dB denser than a clean one, while staying below the 
 a one-bar velocity pattern. A weight of 0 means Remix never draws the voice in that genre
 (it can still be picked by hand); `pickVoice` never returns one. New voices go at the end of
 their list with weight 0 in the existing genres, so old seeds and beat codes keep their picks.
-A melody voice may also be `sampled` (a `SAMPLED_INSTRUMENTS` id) and have `chordSteps`
+A melody or bass voice may be `sampled` (a `SAMPLED_INSTRUMENTS` id); a melody voice may also have `chordSteps`
 (scale steps from the note, `[0, -2, -4]` for a triad; `voicedNotes` in the scheduler builds
 the chord, each note at `CHORD_NOTE_VOL`). `pickVoices(style, rng, locked)` makes a weighted draw for every
 lane and then applies locks. It always draws every lane, so a lock never shifts the others, and
@@ -185,8 +191,9 @@ play the synth instead.
 `src/core/sampled.js` defines the instruments (`SAMPLED_INSTRUMENTS`: zones, a gain and the
 `range` they cover; a test checks every note of each range is covered). Zone notes are the
 measured pitch of each file. `foldIntoRange` moves any other note by octaves into the range,
-so an octave layer never stretches a recording. `playMelody` plays a `sampled` voice through
-the `SampleBank` passed as `res.samples` when its zones are loaded, and its synth otherwise.
+so an octave layer never stretches a recording. `playMelody` and `playBass` play a `sampled` voice through
+the `SampleBank` passed as `res.samples` when its zones are loaded, and its synth otherwise
+(a recorded bass note does not slide).
 The app keeps one bank, decoding in an `OfflineAudioContext` so no user gesture is needed,
 starts loading a song's recorded voices as soon as it is generated, and waits for them before
 Export WAV.

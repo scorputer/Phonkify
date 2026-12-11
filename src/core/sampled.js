@@ -12,6 +12,17 @@
  * }} SampledInstrument
  */
 
+/**
+ * Frozen zones for files `<folder>/<name>.wav`.
+ * @param {string} folder
+ * @param {[number, string][]} notes - [MIDI note, file name] pairs.
+ */
+function zonesIn(folder, notes) {
+  return Object.freeze(
+    notes.map(([midi, name]) => Object.freeze({ midi, url: `${folder}/${name}.wav` })),
+  );
+}
+
 /** @type {Readonly<Record<string, SampledInstrument>>} */
 export const SAMPLED_INSTRUMENTS = Object.freeze({
   'upright-piano': Object.freeze({
@@ -43,6 +54,52 @@ export const SAMPLED_INSTRUMENTS = Object.freeze({
         [80, 'gs5'],
       ].map(([midi, name]) => Object.freeze({ midi, url: `vcsl/fm-piano/${name}.wav` })),
     ),
+  }),
+  'electric-guitar': Object.freeze({
+    label: 'Electric guitar, clean (Karoryfer Emilyguitar)',
+    range: Object.freeze([41, 87]),
+    gain: 0.8,
+    zones: zonesIn('karoryfer/electric-guitar', [
+      [45, 'a2'],
+      [54, 'fs3'],
+      [63, 'ds4'],
+      [72, 'c5'],
+      [81, 'a5'],
+    ]),
+  }),
+  banjo: Object.freeze({
+    label: 'Banjo (itsclipping Ganjo)',
+    range: Object.freeze([41, 77]),
+    gain: 0.85,
+    zones: zonesIn('ganjo', [
+      [43, 'g2'],
+      [50, 'd3'],
+      [57, 'a3'],
+      [70, 'as4'],
+    ]),
+  }),
+  harmonica: Object.freeze({
+    label: 'Harmonica (VCSL, Hohner Special 20 in C)',
+    range: Object.freeze([65, 103]),
+    gain: 0.6,
+    zones: zonesIn('vcsl/harmonica', [
+      [72, 'c5'],
+      [79, 'g5'],
+      [84, 'c6'],
+      [91, 'g6'],
+      [96, 'c7'],
+    ]),
+  }),
+  'double-bass': Object.freeze({
+    label: 'Double bass, pizzicato (D. Smolken)',
+    range: Object.freeze([24, 52]),
+    gain: 1,
+    zones: zonesIn('smolken/double-bass', [
+      [24, 'c1'],
+      [31, 'g1'],
+      [38, 'd2'],
+      [45, 'a2'],
+    ]),
   }),
 });
 

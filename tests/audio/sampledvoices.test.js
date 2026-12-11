@@ -7,7 +7,7 @@ import {
   CHORD_NOTE_VOL,
   MELODY_VOL,
 } from '../../src/audio/scheduler.js';
-import { playMelody } from '../../src/audio/voices.js';
+import { playBass, playMelody } from '../../src/audio/voices.js';
 import { SampleBank } from '../../src/audio/samplebank.js';
 import { generateSong } from '../../src/core/pattern.js';
 import { MELODY_ROOT_MIDI, STYLE_IDS, getStyle } from '../../src/core/styles.js';
@@ -39,13 +39,13 @@ describe('sampled instruments', () => {
     }
   });
 
-  it('are used by melody voices that exist', () => {
-    const used = VOICES.melody.filter((v) => v.sampled).map((v) => v.sampled);
+  it('are each used by a voice that exists', () => {
+    const used = [...VOICES.melody, ...VOICES.bass].filter((v) => v.sampled).map((v) => v.sampled);
     expect(new Set(used)).toEqual(new Set(Object.keys(SAMPLED_INSTRUMENTS)));
     expect(() => getSampledInstrument('kazoo')).toThrow(RangeError);
   });
 
-  it('play every melody and chord note in range, so chords are never folded', () => {
+  it('play every chord voice note in range, so chords are never folded', () => {
     for (const style of STYLE_IDS.filter((s) => s !== 'original')) {
       for (let seed = 0; seed < 150; seed++) {
         const song = generateSong({
@@ -54,7 +54,7 @@ describe('sampled instruments', () => {
           seed,
           lockedVoices: { melody: 'piano' },
         });
-        for (const voice of VOICES.melody.filter((v) => v.sampled)) {
+        for (const voice of VOICES.melody.filter((v) => v.sampled && v.chordSteps)) {
           const [low, high] = getSampledInstrument(voice.sampled).range;
           const notes = song.lanes.melody
             .filter((n) => n != null)
@@ -158,5 +158,44 @@ describe('scheduleStep with a chord voice', () => {
     const sources = ctx.ofKind('bufferSource').filter((s) => s.buffer?.length === 44100);
     expect(sources).toHaveLength(3);
     expect(CHORD_NOTE_VOL * 3 * MELODY_VOL).toBeLessThan(MELODY_VOL * 2);
+  });
+});
+
+describe('playBass with a recorded voice', () => {
+  it('plays the upright bass recording, without the slide', async () => {
+    const bank = await loadedBank('double-bass');
+    const ctx = new FakeAudioContext();
+    playBass(ctx, ctx.createGain(), 0, 'upright', {
+      note: 29,
+      duration: 0.4,
+      glideTo: 36,
+      vol: 0.9,
+      samples: bank,
+    });
+    const [src] = ctx.ofKind('bufferSource');
+    const { zones } = getSampledInstrument('double-bass');
+    expect(src.playbackRate.value).toBeCloseTo(nearestZone(zones, 29).rate, 6);
+    expect(ctx.ofKind('oscillator')).toHaveLength(0);
+  });
+
+  it('falls back to the slap bass synth until loaded', () => {
+    const ctx = new FakeAudioContext();
+    playBass(ctx, ctx.createGain(), 0, 'upright', { note: 29, duration: 0.4 });
+    expect(ctx.ofKind('bufferSource')).toHaveLength(0);
+    expect(ctx.ofKind('oscillator').length).toBeGreaterThan(0);
+  });
+
+  it('gets the bank from scheduleStep', async () => {
+    const bank = await loadedBank('double-bass');
+    const song = generateSong({
+      style: 'country',
+      sliceCount: 0,
+      seed: 8,
+      lockedVoices: { melody: 'pluck', bass: 'upright', layer: 'none', perc: 'none' },
+    });
+    const ctx = new FakeAudioContext();
+    const g = createGraph(ctx);
+    scheduleStep(ctx, g, song, 0, 0, { sliceBuffers: [], samples: bank }, DEFAULT_MIX);
+    expect(ctx.ofKind('bufferSource').some((s) => s.buffer?.length === 44100)).toBe(true);
   });
 });

@@ -251,15 +251,54 @@ export function generateStabs(style, progression, rng) {
   return out;
 }
 
+/**
+ * Banjo roll orders: indexes into a chord's tones (root, third, fifth,
+ * octave), one per eighth note of the bar.
+ */
+export const ROLL_ORDERS = Object.freeze([
+  Object.freeze([0, 1, 2, 3, 0, 1, 2, 3]),
+  Object.freeze([0, 2, 1, 3, 0, 2, 1, 3]),
+  Object.freeze([3, 2, 1, 0, 3, 2, 1, 0]),
+  Object.freeze([0, 2, 3, 2, 1, 2, 3, 2]),
+]);
+
+/** Chord tones of a roll, in scale steps above the chord's root. */
+const ROLL_TONES = Object.freeze([0, 2, 4, 7]);
+
+/**
+ * Rolls (Country): eighth notes picked through each bar's chord in one
+ * repeating order, the way a banjo or a fingerpicked guitar plays.
+ * @param {ReturnType<typeof getStyle>} style
+ * @param {number[]} progression - Scale degrees per bar, shared with the bass.
+ * @param {() => number} rng
+ * @returns {(number | null)[]}
+ */
+export function generateRolls(style, progression, rng) {
+  const order = pick(rng, ROLL_ORDERS);
+  const out = emptyLane(null);
+  for (let bar = 0; bar < BARS; bar++) {
+    const root = progression[bar % progression.length];
+    order.forEach((tone, i) => {
+      const degree = root + ROLL_TONES[tone];
+      out[bar * STEPS_PER_BAR + i * 2] = MELODY_ROOT_MIDI + scaleDegree(style.scale, degree);
+    });
+  }
+  return out;
+}
+
 /** Melody rhythms built on the song's chords; they draw the progression first. */
-const CHORD_PATTERNS = Object.freeze({ oompah: generateOompah, stab: generateStabs });
+const CHORD_PATTERNS = Object.freeze({
+  oompah: generateOompah,
+  stab: generateStabs,
+  roll: generateRolls,
+});
 
 /**
  * Pick the melody rhythm for a style from its `melodyPatterns` weights.
  * Uses exactly one random draw, so existing seeds keep their patterns.
  * @param {ReturnType<typeof getStyle>} style
  * @param {() => number} rng
- * @returns {'motif' | 'offbeat' | 'oompah' | 'stab'}
+ * @returns {'motif' | 'offbeat' | 'oompah' | 'stab' | 'roll'}
  */
 export function pickMelodyPattern(style, rng) {
   const entries = Object.entries(style.melodyPatterns);

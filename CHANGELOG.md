@@ -6,6 +6,30 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [8.2.0] - 2026-12-10
+
+### Added
+
+- **Country** genre (Musinity only, button and <kbd>6</kbd>): boom-chick bass on 1 and 3
+  (root, then fifth, with a walk-up), a brush snare on 2 and 4, eighth-note or train-beat hats,
+  and banjo-style rolls through I-IV-V chords in a major key at 100-118 BPM. Its beat codes
+  start with `C`.
+- **Recorded country instruments**, all CC0: _Twang guitar_ (Karoryfer Emilyguitar, a clean
+  electric), _Banjo_ (itsclipping Ganjo), _Harmonica_ (VCSL Hohner Special 20) and _Upright
+  bass_ (D. Smolken's 1958 double bass, plucked). About 1.9 MB, loaded when first used.
+- Bass voices can be recorded instruments too, with a synth standing in until they load.
+- A 112 BPM _Country_ tempo preset.
+
+### Changed
+
+- The genre buttons wrap onto a second line on narrow screens instead of being cut off.
+- The new voices are never drawn in Phonk, Funk, Polka or House, so their seeds and beat codes
+  play exactly as before.
+
+### Fixed
+
+- The banjo recordings were up to half a semitone sharp at the source; they ship retuned.
+
 ## [8.1.1] - 2026-12-10
 
 ### Fixed
@@ -229,7 +253,8 @@ main instrument.
 
 - "Studio Smooth Jazz Warp" single-file prototype (see `legacy/`).
 
-[Unreleased]: https://github.com/scorputer/Phonkify/compare/v8.1.1...HEAD
+[Unreleased]: https://github.com/scorputer/Phonkify/compare/v8.2.0...HEAD
+[8.2.0]: https://github.com/scorputer/Phonkify/compare/v8.1.1...v8.2.0
 [8.1.1]: https://github.com/scorputer/Phonkify/compare/v8.1.0...v8.1.1
 [8.1.0]: https://github.com/scorputer/Phonkify/compare/v8.0.0...v8.1.0
 [8.0.0]: https://github.com/scorputer/Phonkify/compare/v7.6.0...v8.0.0

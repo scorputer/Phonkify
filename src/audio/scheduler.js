@@ -125,6 +125,7 @@ export function scheduleStep(ctx, g, song, step, time, res, mix) {
       duration: span * stepDur,
       glideTo: bass.glide && next ? next.note : null,
       vol: 0.95,
+      samples: res.samples,
     });
   }
   if (lanes.snare[step])

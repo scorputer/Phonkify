@@ -152,7 +152,11 @@ h2 {
 
 .segmented {
   display: inline-flex;
+  /* Genres wrap onto a second line on narrow screens instead of being cut off. */
+  flex-wrap: wrap;
+  max-width: 100%;
   border: 1px solid var(--border);
+  background: var(--card);
   border-radius: 8px;
   overflow: hidden;
 }

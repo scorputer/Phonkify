@@ -1,5 +1,5 @@
 /**
- * Style (genre) definitions: Original, Phonk, Funk, Polka and House.
+ * Style (genre) definitions: Original, Phonk, Funk, Polka, House and Country.
  *
  * Drum patterns are one bar of 16 sixteenth-note steps (1 = hit, 0 = rest).
  *
@@ -8,9 +8,9 @@
  * played as a clap (`clapSnare`) and so on. Adding a genre means adding an
  * entry here (plus voice weights in voices.js) and listing it in a skin.
  */
-import { DORIAN, HARMONIC_MINOR, MINOR_SCALE, PHRYGIAN_DOMINANT } from './music.js';
+import { DORIAN, HARMONIC_MINOR, MAJOR_SCALE, MINOR_SCALE, PHRYGIAN_DOMINANT } from './music.js';
 
-/** @typedef {'original' | 'phonk' | 'funk' | 'polka' | 'house'} StyleId */
+/** @typedef {'original' | 'phonk' | 'funk' | 'polka' | 'house' | 'country'} StyleId */
 
 export const STEPS_PER_BAR = 16;
 export const BARS = 4;
@@ -173,6 +173,49 @@ export const STYLES = Object.freeze({
     chopPitches: [0, 0, 0, 12, 7, -5],
     stutterChance: 0.35,
     reverseChance: 0.08,
+  }),
+  country: Object.freeze({
+    id: 'country',
+    label: 'Country',
+    codeLetter: 'C',
+    description:
+      'Country: boom-chick bass on 1 and 3, brush snare on 2 and 4, banjo and guitar rolls, harmonica.',
+    bpmRange: [100, 118],
+    // A light shuffle.
+    swing: 0.1,
+    scale: MAJOR_SCALE,
+    // I-IV-V-I and friends.
+    progressions: [
+      [0, 3, 4, 0],
+      [0, 0, 3, 4],
+      [0, 4, 3, 0],
+      [0, 3, 0, 4],
+    ],
+    // The "boom": kick and bass on 1 and 3, sometimes a walk-up on the and of 4.
+    kickPatterns: [
+      [1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0],
+      [1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0],
+    ],
+    // Root on 1, fifth on 3, the third on the walk-up (scale steps).
+    bassStepDegrees: Object.freeze({ 8: 4, 14: 2 }),
+    glideChance: 0,
+    // The "chick": a brush snare on 2 and 4.
+    snarePatterns: [
+      [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0],
+      [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1],
+    ],
+    // Eighths, or the busy train beat.
+    hatPatterns: [
+      [1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0],
+      [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    ],
+    // Banjo-style rolls through each bar's chord.
+    melodyPatterns: { roll: 3, motif: 1 },
+    chopSteps: [0, 4, 8, 12],
+    chopDensity: 0.5,
+    chopPitches: [0, 0, 0, 12, -12, 7],
+    stutterChance: 0.2,
+    reverseChance: 0.05,
   }),
 });
 

@@ -32,6 +32,59 @@
         "vcsl/fm-piano/c5.wav",
         "vcsl/fm-piano/gs5.wav"
       ]
+    },
+    {
+      "id": "karoryfer-emilyguitar",
+      "name": "Karoryfer Emilyguitar (clean electric guitar, mf rr1), trimmed to 1.5 s mono",
+      "author": "D. Smolken (Karoryfer Samples)",
+      "license": "CC0-1.0",
+      "source": "https://github.com/sfzinstruments/karoryfer.emilyguitar/tree/master/notes",
+      "notes": "Source files {a2,gb3,eb4,c5,a5}_mf_rr1.wav, tuned to within 1 cent of their notes.",
+      "files": [
+        "karoryfer/electric-guitar/a2.wav",
+        "karoryfer/electric-guitar/fs3.wav",
+        "karoryfer/electric-guitar/ds4.wav",
+        "karoryfer/electric-guitar/c5.wav",
+        "karoryfer/electric-guitar/a5.wav"
+      ]
+    },
+    {
+      "id": "ganjo",
+      "name": "Ganjo (6-string guitar banjo), trimmed to 0.8 s mono",
+      "author": "itsclipping",
+      "license": "CC0-1.0",
+      "source": "https://github.com/sfzinstruments/ganjo/tree/main/Common",
+      "notes": "Source files \"Banjo_Common - {G3,D4,A4,A#5}.wav\", which the library maps one octave lower than their names; named here by that pitch. The recordings run up to 50 cents sharp and were retuned onto their notes.",
+      "files": ["ganjo/g2.wav", "ganjo/d3.wav", "ganjo/a3.wav", "ganjo/as4.wav"]
+    },
+    {
+      "id": "vcsl-harmonica",
+      "name": "VCSL Harmonica, Hohner Special 20 in C (Sustains, Normal), trimmed to 1 s mono",
+      "author": "Versilian Studios LLC (Versilian Community Sample Library)",
+      "license": "CC0-1.0",
+      "source": "https://github.com/sgossner/VCSL/tree/master/Aerophones/Free%20Aerophones/Harmonica-Hohner-Special20-C/Sustains/Normal",
+      "notes": "Source files Hohner-Special20_Normal_{C4,G4,C5,G5,C6}.wav; that library names them an octave low, so the files here are named by measured pitch.",
+      "files": [
+        "vcsl/harmonica/c5.wav",
+        "vcsl/harmonica/g5.wav",
+        "vcsl/harmonica/c6.wav",
+        "vcsl/harmonica/g6.wav",
+        "vcsl/harmonica/c7.wav"
+      ]
+    },
+    {
+      "id": "smolken-double-bass",
+      "name": "D. Smolken double bass, pizzicato (mf), trimmed to 1.5 s mono",
+      "author": "D. Smolken",
+      "license": "CC0-1.0",
+      "source": "https://github.com/sfzinstruments/dsmolken.double-bass/tree/master/pizz",
+      "notes": "Source files pizz_{c1,g1,d2,a2}_ma.wav of a 1958 Otto Rubner double bass.",
+      "files": [
+        "smolken/double-bass/c1.wav",
+        "smolken/double-bass/g1.wav",
+        "smolken/double-bass/d2.wav",
+        "smolken/double-bass/a2.wav"
+      ]
     }
   ]
 }

@@ -23,7 +23,7 @@ export const SKINS = Object.freeze({
     name: 'MUSINITY',
     title: 'Musinity',
     tagline: 'Chop any recording into a track in the genre of your choice.',
-    styles: Object.freeze([ORIGINAL_STYLE, 'phonk', 'funk', 'polka', 'house']),
+    styles: Object.freeze([ORIGINAL_STYLE, 'phonk', 'funk', 'polka', 'house', 'country']),
     defaultStyle: 'phonk',
     theme: Object.freeze({ accent: '#06b6d4', accent2: '#f59e0b', accentText: '#fde68a' }),
   }),

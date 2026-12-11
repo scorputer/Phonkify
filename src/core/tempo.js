@@ -11,6 +11,7 @@ export const BPM_MAX = 200;
  */
 export const BPM_PRESETS = Object.freeze([
   Object.freeze({ bpm: 80, label: 'Slowed' }),
+  Object.freeze({ bpm: 112, label: 'Country' }),
   Object.freeze({ bpm: 120, label: 'Memphis / house' }),
   Object.freeze({ bpm: 124, label: 'House' }),
   Object.freeze({ bpm: 130, label: 'Brazilian funk' }),

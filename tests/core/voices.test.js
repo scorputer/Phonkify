@@ -31,11 +31,24 @@ describe('voice catalog', () => {
   });
 
   it('never draws the recorded voices in the older genres (old seeds keep their sound)', () => {
-    const recorded = VOICES.melody.filter((v) => v.sampled);
-    expect(recorded.map((v) => v.id)).toEqual(['piano', 'fmkeys']);
+    const recorded = [...VOICES.melody, ...VOICES.bass].filter((v) => v.sampled);
+    expect(recorded.map((v) => v.id)).toEqual([
+      'piano',
+      'fmkeys',
+      'twang',
+      'banjo',
+      'harmonica',
+      'upright',
+    ]);
     for (const v of recorded) {
-      for (const style of ['phonk', 'funk', 'polka']) expect(v.weights[style]).toBe(0);
-      expect(v.weights.house).toBeGreaterThan(0);
+      for (const style of ['phonk', 'funk', 'polka']) expect(v.weights[style], v.id).toBe(0);
+    }
+    // Each is drawn in the genre it was added for, and the country ones not in House.
+    for (const id of ['piano', 'fmkeys'])
+      expect(getVoice('melody', id).weights.house).toBeGreaterThan(0);
+    for (const v of recorded.filter((r) => !['piano', 'fmkeys'].includes(r.id))) {
+      expect(v.weights.house, v.id).toBe(0);
+      expect(v.weights.country, v.id).toBeGreaterThan(0);
     }
   });
 
@@ -131,7 +144,7 @@ describe('pickVoice', () => {
   });
 
   it('reaches every voice a genre weights (crossover sounds stay in play)', () => {
-    for (const style of ['phonk', 'funk', 'polka', 'house']) {
+    for (const style of ['phonk', 'funk', 'polka', 'house', 'country']) {
       for (const lane of VOICE_LANES) {
         expect(Object.keys(tally(lane, style)).sort()).toEqual(
           VOICES[lane]
@@ -164,8 +177,9 @@ describe('pickVoice', () => {
     for (const n of Object.values(counts)) expect(n / 4000).toBeCloseTo(1 / VOICES.bass.length, 1);
   });
 
-  it('returns the last voice when the rng returns its maximum', () => {
-    expect(pickVoice('bass', 'phonk', () => 0.9999999999)).toBe(VOICES.bass.at(-1).id);
+  it('returns the last drawable voice when the rng returns its maximum', () => {
+    const drawable = VOICES.bass.filter((v) => v.weights.phonk > 0);
+    expect(pickVoice('bass', 'phonk', () => 0.9999999999)).toBe(drawable.at(-1).id);
     expect(pickVoice('bass', 'phonk', () => 0)).toBe(VOICES.bass[0].id);
   });
 

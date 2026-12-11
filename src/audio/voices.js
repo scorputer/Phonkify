@@ -314,6 +314,9 @@ export const MELODY_PLAYERS = Object.freeze({
   // Recorded voices: the synth stands in until the recording has loaded.
   piano: playPluck,
   fmkeys: playPluck,
+  twang: playPluck,
+  banjo: playPluck,
+  harmonica: playPanFlute,
 });
 
 // ---------------------------------------------------------------------------
@@ -453,6 +456,8 @@ export const BASS_PLAYERS = Object.freeze({
   sub: playSubBass,
   wobble: playWobble,
   slap: playSlapBass,
+  // Recorded: the slap bass stands in until the recording has loaded.
+  upright: playSlapBass,
 });
 
 // ---------------------------------------------------------------------------
@@ -611,28 +616,36 @@ function player(table, id, lane) {
 }
 
 /**
+ * Play a voice's recording, if it has one and `params.samples` (a SampleBank)
+ * has it loaded. Notes outside the instrument's range move by octaves into it.
+ * @returns {boolean} Whether the recording played.
+ */
+function playRecorded(ctx, dest, time, lane, voiceId, params) {
+  const { sampled } = getVoice(lane, voiceId);
+  if (!sampled || !params.samples) return false;
+  const inst = getSampledInstrument(sampled);
+  return params.samples.playNote(ctx, dest, time, inst.zones, {
+    note: foldIntoRange(params.note, inst.range),
+    duration: params.duration ?? 0.5,
+    vol: (params.vol ?? 0.5) * inst.gain,
+  });
+}
+
+/**
  * Play a melody note with the given voice. A recorded voice plays its
  * recording when `params.samples` (a SampleBank) has it loaded, and its
  * stand-in synth otherwise.
  */
 export function playMelody(ctx, dest, time, voiceId, params) {
   const synth = player(MELODY_PLAYERS, voiceId, 'melody');
-  const { sampled } = getVoice('melody', voiceId);
-  if (sampled && params.samples) {
-    const inst = getSampledInstrument(sampled);
-    const played = params.samples.playNote(ctx, dest, time, inst.zones, {
-      note: foldIntoRange(params.note, inst.range),
-      duration: params.duration ?? 0.5,
-      vol: (params.vol ?? 0.5) * inst.gain,
-    });
-    if (played) return;
-  }
-  synth(ctx, dest, time, params);
+  if (!playRecorded(ctx, dest, time, 'melody', voiceId, params)) synth(ctx, dest, time, params);
 }
 
 /** Play a bass note with the given voice. */
 export function playBass(ctx, dest, time, voiceId, params) {
-  player(BASS_PLAYERS, voiceId, 'bass')(ctx, dest, time, params);
+  const synth = player(BASS_PLAYERS, voiceId, 'bass');
+  // A plucked recording cannot slide, so it plays the note and lets go.
+  if (!playRecorded(ctx, dest, time, 'bass', voiceId, params)) synth(ctx, dest, time, params);
 }
 
 /** Play a percussion hit with the given voice. */

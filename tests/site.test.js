@@ -115,6 +115,13 @@ describe('site references', () => {
     expect(page).toContain('href="../?skin=phonkify"');
   });
 
+  it('lets the genre buttons wrap on narrow screens', () => {
+    const css = readFileSync(join(ROOT, 'styles.css'), 'utf8');
+    const rule = css.match(/\.segmented \{([^}]*)\}/)[1];
+    expect(rule).toMatch(/flex-wrap:\s*wrap/);
+    expect(rule).toMatch(/max-width:\s*100%/);
+  });
+
   it('offers the clip dropdown and Save recording instead of a demo button', () => {
     expect(html).toContain('id="clip-select"');
     expect(html).toMatch(/id="btn-save-recording"[^>]*disabled/);
