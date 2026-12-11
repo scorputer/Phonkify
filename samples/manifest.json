@@ -1,5 +1,37 @@
 {
   "description": "Every audio sample shipped with the app, with its source and licence. A test fails if a file in samples/ is missing here or a listed file is missing.",
   "allowedLicenses": ["CC0-1.0"],
-  "packs": []
+  "packs": [
+    {
+      "id": "vcsl-upright-piano",
+      "name": "VCSL Upright Piano, Yamaha (Sustains, vl3 rr1), trimmed to 1 s mono",
+      "author": "Versilian Studios LLC (Versilian Community Sample Library)",
+      "license": "CC0-1.0",
+      "source": "https://github.com/sgossner/VCSL/tree/master/Chordophones/Zithers/Upright%20Piano%2C%20Yamaha/Sustains",
+      "notes": "Source files Upright1_Sus_{C3,G3,C4,G4,C5,G5}_vl3_rr1.wav; that library names this piano an octave low, so the files here are named by measured pitch (C4 = MIDI 60).",
+      "files": [
+        "vcsl/upright-piano/c4.wav",
+        "vcsl/upright-piano/g4.wav",
+        "vcsl/upright-piano/c5.wav",
+        "vcsl/upright-piano/g5.wav",
+        "vcsl/upright-piano/c6.wav",
+        "vcsl/upright-piano/g6.wav"
+      ]
+    },
+    {
+      "id": "vcsl-fm-piano",
+      "name": "VCSL Yamaha TX81Z FM Piano (vl3), trimmed to 1 s mono",
+      "author": "Versilian Studios LLC (Versilian Community Sample Library)",
+      "license": "CC0-1.0",
+      "source": "https://github.com/sgossner/VCSL/tree/master/Electrophones/TX81Z/FM%20Piano",
+      "notes": "Source files FMPiano_{C3,G#3,E4,C5,G#5}_vl3.wav, named by measured pitch.",
+      "files": [
+        "vcsl/fm-piano/c3.wav",
+        "vcsl/fm-piano/gs3.wav",
+        "vcsl/fm-piano/e4.wav",
+        "vcsl/fm-piano/c5.wav",
+        "vcsl/fm-piano/gs5.wav"
+      ]
+    }
+  ]
 }

@@ -1,5 +1,5 @@
 /**
- * Style definitions for the meme formats: Original, Phonk, Funk and Polka.
+ * Style (genre) definitions: Original, Phonk, Funk, Polka and House.
  *
  * Drum patterns are one bar of 16 sixteenth-note steps (1 = hit, 0 = rest).
  *
@@ -8,9 +8,9 @@
  * played as a clap (`clapSnare`) and so on. Adding a genre means adding an
  * entry here (plus voice weights in voices.js) and listing it in a skin.
  */
-import { HARMONIC_MINOR, MINOR_SCALE, PHRYGIAN_DOMINANT } from './music.js';
+import { DORIAN, HARMONIC_MINOR, MINOR_SCALE, PHRYGIAN_DOMINANT } from './music.js';
 
-/** @typedef {'original' | 'phonk' | 'funk' | 'polka'} StyleId */
+/** @typedef {'original' | 'phonk' | 'funk' | 'polka' | 'house'} StyleId */
 
 export const STEPS_PER_BAR = 16;
 export const BARS = 4;
@@ -139,6 +139,40 @@ export const STYLES = Object.freeze({
     chopPitches: [0, 0, 12, -12, 7, 5],
     stutterChance: 0.3,
     reverseChance: 0.1,
+  }),
+  house: Object.freeze({
+    id: 'house',
+    label: 'House',
+    codeLetter: 'H',
+    clapSnare: true,
+    description:
+      'House: four-on-the-floor kick, offbeat bass and hats, piano chord stabs, chopped vocal hooks.',
+    bpmRange: [120, 126],
+    swing: 0.06,
+    scale: DORIAN,
+    progressions: [
+      [0, 0, 3, 3],
+      [0, 5, 3, 4],
+      [0, 3, 5, 4],
+    ],
+    kickPatterns: [[1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0]],
+    // The bass is on the offbeats, between the kicks, not on them.
+    bassPattern: Object.freeze([0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0]),
+    // Root, then up an octave: the bouncing house bass.
+    bassStepDegrees: Object.freeze({ 6: 7, 14: 7 }),
+    glideChance: 0.15,
+    snarePatterns: [[0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0]],
+    hatPatterns: [
+      [0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0],
+      [0, 0, 1, 0, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0, 1, 1],
+    ],
+    // Piano (or FM) chord stabs in a repeating one-bar rhythm.
+    melodyPatterns: { stab: 1 },
+    chopSteps: [0, 2, 6, 8, 10, 14],
+    chopDensity: 0.6,
+    chopPitches: [0, 0, 0, 12, 7, -5],
+    stutterChance: 0.35,
+    reverseChance: 0.08,
   }),
 });
 

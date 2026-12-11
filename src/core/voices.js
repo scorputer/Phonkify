@@ -13,7 +13,8 @@
 export const VOICE_LANES = Object.freeze(['melody', 'bass', 'perc', 'layer']);
 
 /**
- * @typedef {{ id: string, label: string, weights: { phonk: number, funk: number, polka: number }, pattern?: readonly number[] }} Voice
+ * @typedef {{ id: string, label: string, weights: Record<string, number>, pattern?: readonly number[],
+ *   sampled?: string, chordSteps?: readonly number[] }} Voice
  */
 
 /**
@@ -22,93 +23,118 @@ export const VOICE_LANES = Object.freeze(['melody', 'bass', 'perc', 'layer']);
  * @type {Readonly<Record<string, readonly Voice[]>>}
  */
 const MELODY_VOICES = Object.freeze([
-  { id: 'cowbell', label: 'Cowbell', weights: { phonk: 3, funk: 1, polka: 0.5 } },
-  { id: 'brass', label: 'Warp brass', weights: { phonk: 1, funk: 3, polka: 0.5 } },
-  { id: 'accordion', label: 'Accordion', weights: { phonk: 2, funk: 2.5, polka: 12 } },
-  { id: 'trumpet', label: 'Mariachi trumpet', weights: { phonk: 1.5, funk: 2.5, polka: 1 } },
-  { id: 'marimba', label: 'Marimba', weights: { phonk: 2, funk: 1.5, polka: 0.3 } },
-  { id: 'siren', label: 'Siren lead', weights: { phonk: 1.5, funk: 2, polka: 0.3 } },
-  { id: 'musicbox', label: 'Music box', weights: { phonk: 2, funk: 1, polka: 0.3 } },
-  { id: 'panflute', label: 'Pan flute', weights: { phonk: 1.5, funk: 2, polka: 0.3 } },
-  { id: 'pluck', label: 'Synth pluck', weights: { phonk: 2, funk: 1.5, polka: 0.3 } },
-  { id: 'kalimba', label: 'Kalimba', weights: { phonk: 1.5, funk: 1.5, polka: 0.3 } },
-  { id: 'choir', label: 'Choir', weights: { phonk: 2, funk: 1.5, polka: 0.5 } },
+  { id: 'cowbell', label: 'Cowbell', weights: { phonk: 3, funk: 1, polka: 0.5, house: 0.3 } },
+  { id: 'brass', label: 'Warp brass', weights: { phonk: 1, funk: 3, polka: 0.5, house: 0.3 } },
+  { id: 'accordion', label: 'Accordion', weights: { phonk: 2, funk: 2.5, polka: 12, house: 0.2 } },
+  {
+    id: 'trumpet',
+    label: 'Mariachi trumpet',
+    weights: { phonk: 1.5, funk: 2.5, polka: 1, house: 0.3 },
+  },
+  { id: 'marimba', label: 'Marimba', weights: { phonk: 2, funk: 1.5, polka: 0.3, house: 0.5 } },
+  { id: 'siren', label: 'Siren lead', weights: { phonk: 1.5, funk: 2, polka: 0.3, house: 0.2 } },
+  { id: 'musicbox', label: 'Music box', weights: { phonk: 2, funk: 1, polka: 0.3, house: 0.3 } },
+  { id: 'panflute', label: 'Pan flute', weights: { phonk: 1.5, funk: 2, polka: 0.3, house: 0.3 } },
+  { id: 'pluck', label: 'Synth pluck', weights: { phonk: 2, funk: 1.5, polka: 0.3, house: 1.5 } },
+  { id: 'kalimba', label: 'Kalimba', weights: { phonk: 1.5, funk: 1.5, polka: 0.3, house: 0.5 } },
+  { id: 'choir', label: 'Choir', weights: { phonk: 2, funk: 1.5, polka: 0.5, house: 1 } },
+  // Recorded instruments (see core/sampled.js), playing triads: the note and
+  // the scale steps below it. Weight 0 in the older genres keeps their seeds
+  // and beat codes unchanged; they can still be picked by hand there.
+  {
+    id: 'piano',
+    label: 'House piano',
+    sampled: 'upright-piano',
+    chordSteps: [0, -2, -4],
+    weights: { phonk: 0, funk: 0, polka: 0, house: 10 },
+  },
+  {
+    id: 'fmkeys',
+    label: 'FM stab',
+    sampled: 'fm-piano',
+    chordSteps: [0, -2, -4],
+    weights: { phonk: 0, funk: 0, polka: 0, house: 6 },
+  },
 ]);
 
 export const VOICES = Object.freeze({
   melody: MELODY_VOICES,
   bass: Object.freeze([
-    { id: '808', label: '808', weights: { phonk: 3, funk: 2.5, polka: 0.5 } },
-    { id: 'tuba', label: 'Tuba oom-pah', weights: { phonk: 1.5, funk: 2.5, polka: 12 } },
-    { id: 'reese', label: 'Reese', weights: { phonk: 2, funk: 1.5, polka: 0.2 } },
-    { id: 'saw', label: 'Distorted saw', weights: { phonk: 1.5, funk: 2, polka: 0.3 } },
-    { id: 'sub', label: 'Sub sine', weights: { phonk: 2.5, funk: 1.5, polka: 0.3 } },
-    { id: 'wobble', label: 'Wobble', weights: { phonk: 1.5, funk: 1.5, polka: 0.2 } },
-    { id: 'slap', label: 'Slap bass', weights: { phonk: 1, funk: 2.5, polka: 0.5 } },
+    { id: '808', label: '808', weights: { phonk: 3, funk: 2.5, polka: 0.5, house: 1.5 } },
+    {
+      id: 'tuba',
+      label: 'Tuba oom-pah',
+      weights: { phonk: 1.5, funk: 2.5, polka: 12, house: 0.2 },
+    },
+    { id: 'reese', label: 'Reese', weights: { phonk: 2, funk: 1.5, polka: 0.2, house: 2 } },
+    { id: 'saw', label: 'Distorted saw', weights: { phonk: 1.5, funk: 2, polka: 0.3, house: 1 } },
+    { id: 'sub', label: 'Sub sine', weights: { phonk: 2.5, funk: 1.5, polka: 0.3, house: 5 } },
+    { id: 'wobble', label: 'Wobble', weights: { phonk: 1.5, funk: 1.5, polka: 0.2, house: 1 } },
+    { id: 'slap', label: 'Slap bass', weights: { phonk: 1, funk: 2.5, polka: 0.5, house: 1.5 } },
   ]),
   // A second melody voice playing the same notes (at an interval); any melody
   // voice, or none.
   layer: Object.freeze([
-    { id: 'none', label: 'None', weights: { phonk: 3, funk: 3, polka: 10 } },
+    { id: 'none', label: 'None', weights: { phonk: 3, funk: 3, polka: 10, house: 8 } },
     ...MELODY_VOICES,
   ]),
   perc: Object.freeze([
     {
       id: 'none',
       label: 'None',
-      weights: { phonk: 1, funk: 0.5, polka: 3 },
+      weights: { phonk: 1, funk: 0.5, polka: 3, house: 1 },
       pattern: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
     },
     {
       id: 'clave',
       label: 'Clave',
-      weights: { phonk: 1.5, funk: 2.5, polka: 0.3 },
+      weights: { phonk: 1.5, funk: 2.5, polka: 0.3, house: 0.5 },
       // Son clave, 3-2.
       pattern: [1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 0],
     },
     {
       id: 'shaker',
       label: 'Shaker',
-      weights: { phonk: 2, funk: 2, polka: 1 },
+      weights: { phonk: 2, funk: 2, polka: 1, house: 3 },
       pattern: [0.5, 0.3, 1, 0.3, 0.5, 0.3, 1, 0.3, 0.5, 0.3, 1, 0.3, 0.5, 0.3, 1, 0.3],
     },
     {
       id: 'conga',
       label: 'Conga',
-      weights: { phonk: 1, funk: 2.5, polka: 0.2 },
+      weights: { phonk: 1, funk: 2.5, polka: 0.2, house: 1 },
       // Tumbao: slap on 2-and-a, open tones on the 4.
       pattern: [0, 0, 0.6, 1, 0, 0, 0.8, 0.8, 0, 0, 0.6, 1, 0, 0, 0.8, 0.8],
     },
     {
       id: 'openhat',
       label: 'Open hat',
-      weights: { phonk: 2.5, funk: 1.5, polka: 0.5 },
+      weights: { phonk: 2.5, funk: 1.5, polka: 0.5, house: 3 },
       pattern: [0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0],
     },
     {
       id: 'guiro',
       label: 'Güiro',
-      weights: { phonk: 1, funk: 2, polka: 0.3 },
+      weights: { phonk: 1, funk: 2, polka: 0.3, house: 0.3 },
       // Long-short-short scrapes.
       pattern: [1, 0, 0.6, 0.6, 1, 0, 0.6, 0.6, 1, 0, 0.6, 0.6, 1, 0, 0.6, 0.6],
     },
     {
       id: 'tambourine',
       label: 'Tambourine',
-      weights: { phonk: 1.5, funk: 2.5, polka: 2 },
+      weights: { phonk: 1.5, funk: 2.5, polka: 2, house: 2 },
       pattern: [0, 0, 1, 0.4, 0, 0, 1, 0, 0, 0, 1, 0.4, 0, 0, 1, 0.6],
     },
     {
       id: 'timbales',
       label: 'Timbales',
-      weights: { phonk: 1, funk: 2.5, polka: 0.3 },
+      weights: { phonk: 1, funk: 2.5, polka: 0.3, house: 0.3 },
       // A hit on the one and a fill into the next bar.
       pattern: [1, 0, 0, 0, 0, 0, 0.6, 0, 0, 0, 0, 0, 1, 0.6, 0.8, 0.6],
     },
     {
       id: 'snap',
       label: 'Finger snap',
-      weights: { phonk: 2, funk: 1.5, polka: 1 },
+      weights: { phonk: 2, funk: 1.5, polka: 1, house: 0.5 },
       pattern: [0, 0, 0, 0, 1, 0, 0, 0.6, 0, 0, 0, 0, 1, 0, 0, 0],
     },
   ]),
@@ -192,7 +218,8 @@ export function pickVoice(lane, style, rng) {
     r -= weights[i];
     if (r < 0) return list[i].id;
   }
-  return list[list.length - 1].id;
+  // Rounding can leave r a hair above 0: take the last voice that can be drawn.
+  return list[weights.findLastIndex((w) => w > 0)]?.id ?? list[list.length - 1].id;
 }
 
 /**

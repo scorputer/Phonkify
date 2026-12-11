@@ -34,6 +34,10 @@ Run `npm start` and open <http://localhost:5173>. Check before each release:
    grid row labels name the current voices, and long labels end in … with the full name on
    hover. Polka bounces: tuba and an 808 boom on 1, accordion on 2, tuba on 3, accordion on 4
    and its and; it mostly draws accordion and tuba, and its beat codes start with K.
+   **House** (Musinity only, <kbd>5</kbd>) pumps: kick on every beat, clap on 2 and 4, hats and
+   bass between the kicks, and piano or FM chords; its beat codes start with H. The recorded
+   pianos sound like real pianos (not the synth pluck) once loaded, a second or so after the
+   first House beat; the Network panel shows the `samples/vcsl/...` files load only then.
 4. With the **intro** ticked, Play gives: the clip, one loud hit, the clip again, the beat
    creeping in muffled halfway through it, then the full drop two bars later. The status shows
    the intro while it runs. Stop during the intro silences it at once, and the next Play is not
@@ -70,6 +74,7 @@ Run `npm start` and open <http://localhost:5173>. Check before each release:
     its on/off state and interval survive a reload. The **beat code** changes on every remix;
     **Copy** puts it on the clipboard, and pasting a code (also in another browser) and pressing
     **Load** or Enter gives the same beat, instruments and tempo. A bad code shows a message.
-15. **Export WAV** downloads a file that plays back the same arrangement.
+15. **Export WAV** downloads a file that plays back the same arrangement, with the recorded
+    piano in a House beat even if it was exported straight after choosing House.
 16. After a deploy, repeat 1–5 on <https://scorputer.github.io/Phonkify/>.
 17. At a narrow window (≈ 400 px) the page does not scroll sideways; the grid scrolls on its own.

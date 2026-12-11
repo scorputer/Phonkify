@@ -137,6 +137,17 @@ describe('version', () => {
     expect(changelog).toContain(`[${pkg.version}]: https://github.com/`);
   });
 
+  it('gives every release a heading and a compare link, newest first', () => {
+    const headings = [...changelog.matchAll(/^## \[(\d+\.\d+\.\d+)\]/gm)].map((m) => m[1]);
+    const links = [...changelog.matchAll(/^\[(\d+\.\d+\.\d+)\]: https:\/\//gm)].map((m) => m[1]);
+    expect(links).toEqual(headings);
+    const order = headings.map((v) => v.split('.').map(Number));
+    for (let i = 1; i < order.length; i++) {
+      const [a, b] = [order[i - 1], order[i]];
+      expect(a[0] * 1e6 + a[1] * 1e3 + a[2]).toBeGreaterThan(b[0] * 1e6 + b[1] * 1e3 + b[2]);
+    }
+  });
+
   it('matches the header badge', () => {
     const [major, minor] = pkg.version.split('.');
     expect(html).toContain(`<span class="version">v${major}.${minor}</span>`);

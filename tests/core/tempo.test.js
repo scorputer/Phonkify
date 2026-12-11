@@ -16,10 +16,15 @@ describe('BPM presets', () => {
   });
 
   it('include a tempo inside each style range', () => {
-    for (const id of ['phonk', 'funk']) {
+    for (const id of ['phonk', 'funk', 'house']) {
       const [lo, hi] = STYLES[id].bpmRange;
       expect(BPM_PRESETS.some((p) => p.bpm >= lo && p.bpm <= hi)).toBe(true);
     }
+  });
+
+  it('name house where its tempos are (not only phonk)', () => {
+    expect(presetForBpm(120).label).toMatch(/house/i);
+    expect(presetForBpm(124)).toEqual({ bpm: 124, label: 'House' });
   });
 
   it('finds a preset only for an exact tempo', () => {

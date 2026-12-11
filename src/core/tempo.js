@@ -6,12 +6,13 @@ export const BPM_MIN = 60;
 export const BPM_MAX = 200;
 
 /**
- * Popular tempos for phonk and funk edits, slowest first.
+ * Popular tempos for the genres, slowest first.
  * @type {ReadonlyArray<{ bpm: number, label: string }>}
  */
 export const BPM_PRESETS = Object.freeze([
   Object.freeze({ bpm: 80, label: 'Slowed' }),
-  Object.freeze({ bpm: 120, label: 'Memphis phonk' }),
+  Object.freeze({ bpm: 120, label: 'Memphis / house' }),
+  Object.freeze({ bpm: 124, label: 'House' }),
   Object.freeze({ bpm: 130, label: 'Brazilian funk' }),
   Object.freeze({ bpm: 140, label: 'Drift phonk' }),
   Object.freeze({ bpm: 150, label: 'Hard drift' }),

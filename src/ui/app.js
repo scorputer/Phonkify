@@ -33,6 +33,9 @@ import {
 import { encodeWav } from '../core/wav.js';
 import { createGraph, applyMix, DEFAULT_MIX } from '../audio/graph.js';
 import { buildSliceBuffers } from '../audio/sampler.js';
+import { SampleBank } from '../audio/samplebank.js';
+import { getSampledInstrument } from '../core/sampled.js';
+import { getVoice } from '../core/voices.js';
 import { Transport } from '../audio/scheduler.js';
 import { renderSongToWav } from '../audio/render.js';
 import { startRecording, decodeBlob } from '../audio/recorder.js';
@@ -42,6 +45,12 @@ import { renderGrid, setPlayhead, describeVoices } from './grid.js';
 export const DEMO_SAMPLE_RATE = 44100;
 
 const $ = (id) => document.getElementById(id);
+
+/**
+ * Recorded instruments, fetched when a song first uses them. Decoding needs
+ * no user gesture in an offline context, and the buffers play in any context.
+ */
+const sampleBank = new SampleBank(new OfflineAudioContext(1, 1, 44100));
 
 /** The app skin, from the page address (see core/skins.js). */
 const skin = skinFromSearch(globalThis.location?.search ?? '');
@@ -123,7 +132,36 @@ const bufferFactory = {
 };
 
 function getResources() {
-  return { source: app.source, sliceBuffers: app.sliceBuffers, gain: currentClipLevel() };
+  return {
+    source: app.source,
+    sliceBuffers: app.sliceBuffers,
+    gain: currentClipLevel(),
+    samples: sampleBank,
+  };
+}
+
+/**
+ * Start loading the recordings the song's melody and layer voices use. Until
+ * they arrive, their stand-in synths play.
+ * @returns {Promise<void>}
+ */
+function preloadSamples(song) {
+  const ids = new Set(
+    ['melody', 'layer']
+      .map((lane) => song.voices[lane])
+      .filter((id) => id && id !== 'none')
+      .map((id) => getVoice('melody', id).sampled)
+      .filter(Boolean),
+  );
+  const jobs = [...ids].map((id) => sampleBank.loadZones(getSampledInstrument(id).zones));
+  return Promise.all(jobs).then(
+    () => undefined,
+    (err) => {
+      console.error(err);
+      if (!preloadSamples.warned) toast('Could not load an instrument; a synth stands in.');
+      preloadSamples.warned = true;
+    },
+  );
 }
 
 /** Normalisation times the user's input gain. */
@@ -282,6 +320,7 @@ function regenerate() {
     layerInterval: app.layerInterval,
   });
   syncVoiceUI();
+  preloadSamples(app.song);
   renderGrid($('grid'), app.song, onToggleCell);
   syncBpmUI();
   syncBeatCodeUI();
@@ -539,6 +578,8 @@ async function exportWav() {
   btn.disabled = true;
   btn.textContent = 'Rendering…';
   try {
+    // The export must not fall back to stand-in synths.
+    await preloadSamples(app.song);
     const blob = await renderSongToWav(app.song, getResources(), app.mix, {
       intro: currentIntro(),
     });

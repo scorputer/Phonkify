@@ -29,8 +29,8 @@ import {
 import { VOICES, DEFAULT_VOICES } from '../../src/core/voices.js';
 
 describe('styles', () => {
-  it('exposes the four meme formats, in button order', () => {
-    expect(STYLE_IDS).toEqual(['original', 'phonk', 'funk', 'polka']);
+  it('exposes the genres, in button order', () => {
+    expect(STYLE_IDS).toEqual(['original', 'phonk', 'funk', 'polka', 'house']);
   });
 
   it('has 16-step patterns everywhere', () => {

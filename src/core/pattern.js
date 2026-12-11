@@ -141,7 +141,9 @@ export function generateDrums(style, rng) {
  */
 export function generateBass(style, kick, rng, progression = pick(rng, style.progressions)) {
   const offsets = style.bassStepDegrees ?? {};
-  return kick.map((hit, step) => {
+  // A style's own bass rhythm (House's offbeats), else a note on every kick.
+  const positions = style.bassPattern ? repeatBar(style.bassPattern) : kick;
+  return positions.map((hit, step) => {
     if (!hit) return null;
     const bar = Math.floor(step / STEPS_PER_BAR);
     const degree = progression[bar % progression.length] + (offsets[step % STEPS_PER_BAR] ?? 0);
@@ -221,12 +223,43 @@ export function generateOompah(style, progression, rng) {
   return out;
 }
 
+/** One-bar rhythms for House chord stabs. */
+export const STAB_RHYTHMS = Object.freeze([
+  Object.freeze([2, 6, 10, 14]),
+  Object.freeze([0, 3, 6, 10, 12]),
+  Object.freeze([3, 6, 11, 14]),
+]);
+
+/**
+ * Chord stabs (House): one rhythm for the whole loop, each stab the top note
+ * of the bar's chord (the voice stacks the triad under it).
+ * @param {ReturnType<typeof getStyle>} style
+ * @param {number[]} progression - Scale degrees per bar, shared with the bass.
+ * @param {() => number} rng
+ * @returns {(number | null)[]}
+ */
+export function generateStabs(style, progression, rng) {
+  const rhythm = pick(rng, STAB_RHYTHMS);
+  const voicing = pick(rng, [4, 4, 2, 7]);
+  const out = emptyLane(null);
+  for (let bar = 0; bar < BARS; bar++) {
+    const top = progression[bar % progression.length] + voicing;
+    for (const s of rhythm) {
+      out[bar * STEPS_PER_BAR + s] = MELODY_ROOT_MIDI + scaleDegree(style.scale, top);
+    }
+  }
+  return out;
+}
+
+/** Melody rhythms built on the song's chords; they draw the progression first. */
+const CHORD_PATTERNS = Object.freeze({ oompah: generateOompah, stab: generateStabs });
+
 /**
  * Pick the melody rhythm for a style from its `melodyPatterns` weights.
  * Uses exactly one random draw, so existing seeds keep their patterns.
  * @param {ReturnType<typeof getStyle>} style
  * @param {() => number} rng
- * @returns {'motif' | 'offbeat' | 'oompah'}
+ * @returns {'motif' | 'offbeat' | 'oompah' | 'stab'}
  */
 export function pickMelodyPattern(style, rng) {
   const entries = Object.entries(style.melodyPatterns);
@@ -463,10 +496,10 @@ export function generateSong({
   const melodyPattern = pickMelodyPattern(style, rng);
   let melody;
   let progression;
-  if (melodyPattern === 'oompah') {
-    // The accordion follows the bass's chords, so draw them first.
+  if (CHORD_PATTERNS[melodyPattern]) {
+    // These follow the bass's chords, so draw them first.
     progression = pick(rng, style.progressions);
-    melody = generateOompah(style, progression, rng);
+    melody = CHORD_PATTERNS[melodyPattern](style, progression, rng);
   } else {
     melody = melodyPattern === 'motif' ? generateMotif(style, rng) : generateOffbeat(style, rng);
   }
@@ -531,7 +564,8 @@ export function toggleDrumStep(song, lane, step) {
   const lanes = { ...song.lanes, [lane]: song.lanes[lane].slice() };
   lanes[lane][step] = lanes[lane][step] ? 0 : 1;
 
-  if (lane === 'kick') {
+  // The bass follows the kick, unless the style has its own bass rhythm.
+  if (lane === 'kick' && !getStyle(song.style).bassPattern) {
     lanes.bass = song.lanes.bass.slice();
     if (lanes.kick[step]) {
       const prev = lanes.bass.slice(0, step).reverse().find(Boolean);

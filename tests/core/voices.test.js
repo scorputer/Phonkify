@@ -19,15 +19,23 @@ describe('voice catalog', () => {
     expect(Object.keys(VOICES).sort()).toEqual([...VOICE_LANES].sort());
   });
 
-  it('has unique ids, labels and positive weights for both styles', () => {
+  it('has unique ids, labels, and a drawable weight in some genre', () => {
     for (const lane of VOICE_LANES) {
       const ids = VOICES[lane].map((v) => v.id);
       expect(new Set(ids).size).toBe(ids.length);
       for (const v of VOICES[lane]) {
         expect(v.label.length).toBeGreaterThan(0);
-        expect(v.weights.phonk).toBeGreaterThan(0);
-        expect(v.weights.funk).toBeGreaterThan(0);
+        expect(Math.max(...Object.values(v.weights)), v.id).toBeGreaterThan(0);
       }
+    }
+  });
+
+  it('never draws the recorded voices in the older genres (old seeds keep their sound)', () => {
+    const recorded = VOICES.melody.filter((v) => v.sampled);
+    expect(recorded.map((v) => v.id)).toEqual(['piano', 'fmkeys']);
+    for (const v of recorded) {
+      for (const style of ['phonk', 'funk', 'polka']) expect(v.weights[style]).toBe(0);
+      expect(v.weights.house).toBeGreaterThan(0);
     }
   });
 
@@ -122,14 +130,23 @@ describe('pickVoice', () => {
       expect(pickVoice('melody', 'phonk', a)).toBe(pickVoice('melody', 'phonk', b));
   });
 
-  it('reaches every voice in both styles (crossover sounds stay in play)', () => {
-    for (const style of ['phonk', 'funk']) {
+  it('reaches every voice a genre weights (crossover sounds stay in play)', () => {
+    for (const style of ['phonk', 'funk', 'polka', 'house']) {
       for (const lane of VOICE_LANES) {
         expect(Object.keys(tally(lane, style)).sort()).toEqual(
-          VOICES[lane].map((v) => v.id).sort(),
+          VOICES[lane]
+            .filter((v) => v.weights[style] > 0)
+            .map((v) => v.id)
+            .sort(),
         );
       }
     }
+  });
+
+  it('never returns a weight-0 voice, even when the draw rounds up to 1', () => {
+    // The last melody voices have weight 0 in phonk; an r of the full total falls through the loop.
+    const id = pickVoice('melody', 'phonk', () => 1);
+    expect(getVoice('melody', id).weights.phonk).toBeGreaterThan(0);
   });
 
   it('follows the style weights', () => {

@@ -31,20 +31,21 @@ src/ui     DOM and canvas                        -> unit-tested with jsdom; app.
 
 A song is 4 bars × 16 sixteenth-note steps. Each lane is an array of 64 entries:
 
-| Lane     | Entry                                                |
-| -------- | ---------------------------------------------------- |
-| `kick`   | `0` / `1`                                            |
-| `snare`  | `0` / `1` (rendered as a clap in Funk)               |
-| `hat`    | `0` / `1`                                            |
-| `perc`   | velocity `0`..`1` for the percussion voice           |
-| `bass`   | `{ note, glide }` on every kick, or `null`           |
-| `melody` | MIDI note or `null`                                  |
-| `layer`  | MIDI note or `null`: the melody moved by an interval |
-| `chop`   | `{ slice, pitch, reverse, stutter, gain }` or `null` |
+| Lane     | Entry                                                                     |
+| -------- | ------------------------------------------------------------------------- |
+| `kick`   | `0` / `1`                                                                 |
+| `snare`  | `0` / `1` (rendered as a clap in Funk)                                    |
+| `hat`    | `0` / `1`                                                                 |
+| `perc`   | velocity `0`..`1` for the percussion voice                                |
+| `bass`   | `{ note, glide }` on every kick (or the style's `bassPattern`), or `null` |
+| `melody` | MIDI note or `null`                                                       |
+| `layer`  | MIDI note or `null`: the melody moved by an interval                      |
+| `chop`   | `{ slice, pitch, reverse, stutter, gain }` or `null`                      |
 
 The song also records `voices` (`{ melody, bass, perc, layer }` voice ids), `melodyPattern`
 (`'motif'`, a busy repeated 16th-note line, `'offbeat'`, climbing off-beat stabs, or
-`'oompah'`, Polka's accordion on beats 2 and 4 plus a pickup on the and of 4) and
+`'oompah'`, Polka's accordion on beats 2 and 4 plus a pickup on the and of 4, or `'stab'`,
+House chord stabs in one of `STAB_RHYTHMS` through the loop) and
 `layerInterval` (a `LAYER_INTERVALS` id). Fixed intervals (octaves) shift by semitones; thirds
 and fifths move along the style's scale (`transposeInScale` in `src/core/music.js`), so the
 harmony stays in key.
@@ -56,6 +57,12 @@ accordion's chords from it (chord tones on 2 and 4, a pickup near the next bar's
 and of 4). `boomOnOne` makes `scheduleStep` add an 808 under the kick on beat 1 of each bar,
 at the tuba's note, ringing at most three sixteenths so it clears before the "pah". Phonk and
 Funk draw in exactly the same order as before, so their seeds and beat codes are unchanged.
+
+**House** keeps the kick four on the floor and gives the bass its own rhythm: `bassPattern`
+puts it on the offbeats, and `bassStepDegrees` lifts the second and fourth an octave.
+Toggling a kick therefore leaves a House bass alone. Its `'stab'` melody, like `'oompah'`,
+draws the progression first (`CHORD_PATTERNS` in `pattern.js`), and `generateStabs` puts the
+top note of each bar's chord on a one-bar rhythm; the voice stacks the rest of the chord.
 
 Generation is deterministic: `generateSong({ style, sliceCount, seed })` always returns the same
 song, which is why the seed is shown in the UI. Bars follow `SECTIONS`: **hook** (a one-bar motif
@@ -71,8 +78,13 @@ distorted break sound 1–2 dB denser than a clean one, while staying below the 
 
 ## Voices (`src/core/voices.js`, `src/audio/voices.js`)
 
-`VOICES` lists each lane's voices with a `{ phonk, funk, polka }` weight; percussion voices also carry
-a one-bar velocity pattern. `pickVoices(style, rng, locked)` makes a weighted draw for every
+`VOICES` lists each lane's voices with a weight per genre; percussion voices also carry
+a one-bar velocity pattern. A weight of 0 means Remix never draws the voice in that genre
+(it can still be picked by hand); `pickVoice` never returns one. New voices go at the end of
+their list with weight 0 in the existing genres, so old seeds and beat codes keep their picks.
+A melody voice may also be `sampled` (a `SAMPLED_INSTRUMENTS` id) and have `chordSteps`
+(scale steps from the note, `[0, -2, -4]` for a triad; `voicedNotes` in the scheduler builds
+the chord, each note at `CHORD_NOTE_VOL`). `pickVoices(style, rng, locked)` makes a weighted draw for every
 lane and then applies locks. It always draws every lane, so a lock never shifts the others, and
 new lanes are appended to `VOICE_LANES` so existing seeds keep their earlier picks.
 
@@ -169,6 +181,15 @@ playback rate that reaches the note, and `uncoveredNotes` checks that no note ne
 more than `MAX_STRETCH_SEMITONES`. `SampleBank` fetches and decodes each file once, on demand,
 from `samples/`; `playNote` returns `false` while a recording is not loaded yet, so the caller can
 play the synth instead.
+
+`src/core/sampled.js` defines the instruments (`SAMPLED_INSTRUMENTS`: zones, a gain and the
+`range` they cover; a test checks every note of each range is covered). Zone notes are the
+measured pitch of each file. `foldIntoRange` moves any other note by octaves into the range,
+so an octave layer never stretches a recording. `playMelody` plays a `sampled` voice through
+the `SampleBank` passed as `res.samples` when its zones are loaded, and its synth otherwise.
+The app keeps one bank, decoding in an `OfflineAudioContext` so no user gesture is needed,
+starts loading a song's recorded voices as soon as it is generated, and waits for them before
+Export WAV.
 
 Every shipped file must be listed in `samples/manifest.json` with its pack's author, source
 address and licence. Only `CC0-1.0` is allowed (`ALLOWED_SAMPLE_LICENSES`). A test fails if a

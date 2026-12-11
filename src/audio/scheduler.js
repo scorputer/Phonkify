@@ -1,9 +1,10 @@
 /**
  * Step scheduling and the real-time transport.
  */
-import { sixteenthDuration, swingOffset } from '../core/music.js';
+import { sixteenthDuration, swingOffset, transposeInScale } from '../core/music.js';
 import { stepsUntilNextBass } from '../core/pattern.js';
-import { BASS_ROOT_MIDI } from '../core/styles.js';
+import { BASS_ROOT_MIDI, MELODY_ROOT_MIDI, getStyle } from '../core/styles.js';
+import { getVoice } from '../core/voices.js';
 import { duckAt, muffleBeat, openBeat, DEFAULT_MIX } from './graph.js';
 import { creepSong } from '../core/intro.js';
 import { playKick, playSnare, playHat, play808 } from './instruments.js';
@@ -44,6 +45,24 @@ export const BOOM_VOL = 1;
 export function boomNote(bass, step, fallback) {
   for (let i = step; i >= 0; i--) if (bass[i]) return bass[i].note;
   return fallback;
+}
+
+/** Level of each note of a chord voice, so a triad is about as loud as one note. */
+export const CHORD_NOTE_VOL = 0.6;
+
+/**
+ * The notes a melody voice plays for one melody note: the note alone, or a
+ * chord built down the style's scale for voices with `chordSteps`.
+ * @param {string} voiceId
+ * @param {number} note
+ * @param {string} styleId
+ * @returns {number[]}
+ */
+export function voicedNotes(voiceId, note, styleId) {
+  const steps = getVoice('melody', voiceId).chordSteps;
+  if (!steps) return [note];
+  const { scale } = getStyle(styleId);
+  return steps.map((s) => transposeInScale(note, MELODY_ROOT_MIDI, scale, s));
 }
 
 /** Melody note level. */
@@ -121,12 +140,16 @@ export function scheduleStep(ctx, g, song, step, time, res, mix) {
     });
   }
   if (lanes.melody[step] != null) {
-    playMelody(ctx, g.melodyBus, t, voices.melody, {
-      note: lanes.melody[step],
-      duration: melodySpanSteps(lanes.melody, step) * stepDur * 0.95,
-      warp: mix.warp,
-      vol: MELODY_VOL,
-    });
+    const notes = voicedNotes(voices.melody, lanes.melody[step], song.style);
+    for (const note of notes) {
+      playMelody(ctx, g.melodyBus, t, voices.melody, {
+        note,
+        duration: melodySpanSteps(lanes.melody, step) * stepDur * 0.95,
+        warp: mix.warp,
+        vol: MELODY_VOL * (notes.length > 1 ? CHORD_NOTE_VOL : 1),
+        samples: res.samples,
+      });
+    }
   }
   const layerVoice = voices.layer ?? 'none';
   if (layerVoice !== 'none' && lanes.layer?.[step] != null) {
@@ -135,6 +158,7 @@ export function scheduleStep(ctx, g, song, step, time, res, mix) {
       duration: melodySpanSteps(lanes.layer, step) * stepDur * 0.95,
       warp: mix.warp,
       vol: LAYER_VOL,
+      samples: res.samples,
     });
   }
   const chop = lanes.chop[step];

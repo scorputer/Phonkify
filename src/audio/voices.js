@@ -6,6 +6,8 @@
 import { midiToFreq, semitonesToRatio } from '../core/music.js';
 import { MELODY_ROOT_MIDI } from '../core/styles.js';
 import { play808, playCowbell, playStab } from './instruments.js';
+import { getVoice } from '../core/voices.js';
+import { foldIntoRange, getSampledInstrument } from '../core/sampled.js';
 
 /** Envelope floor for exponential ramps. */
 const FLOOR = 0.0001;
@@ -309,6 +311,9 @@ export const MELODY_PLAYERS = Object.freeze({
   pluck: playPluck,
   kalimba: playKalimba,
   choir: playChoir,
+  // Recorded voices: the synth stands in until the recording has loaded.
+  piano: playPluck,
+  fmkeys: playPluck,
 });
 
 // ---------------------------------------------------------------------------
@@ -605,9 +610,24 @@ function player(table, id, lane) {
   return fn;
 }
 
-/** Play a melody note with the given voice. */
+/**
+ * Play a melody note with the given voice. A recorded voice plays its
+ * recording when `params.samples` (a SampleBank) has it loaded, and its
+ * stand-in synth otherwise.
+ */
 export function playMelody(ctx, dest, time, voiceId, params) {
-  player(MELODY_PLAYERS, voiceId, 'melody')(ctx, dest, time, params);
+  const synth = player(MELODY_PLAYERS, voiceId, 'melody');
+  const { sampled } = getVoice('melody', voiceId);
+  if (sampled && params.samples) {
+    const inst = getSampledInstrument(sampled);
+    const played = params.samples.playNote(ctx, dest, time, inst.zones, {
+      note: foldIntoRange(params.note, inst.range),
+      duration: params.duration ?? 0.5,
+      vol: (params.vol ?? 0.5) * inst.gain,
+    });
+    if (played) return;
+  }
+  synth(ctx, dest, time, params);
 }
 
 /** Play a bass note with the given voice. */

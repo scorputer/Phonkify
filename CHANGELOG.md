@@ -6,6 +6,34 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [8.1.0] - 2026-12-10
+
+The first new Musinity genre, and the first real instruments.
+
+### Added
+
+- **House** genre (Musinity only, button and <kbd>5</kbd>): four-on-the-floor kick, clap on
+  2 and 4, offbeat hats, and a bass on the offbeats that bounces up an octave, in Dorian at
+  120-126 BPM. Its beat codes start with `H`.
+- **Recorded piano**: _House piano_ (a Yamaha upright) and _FM stab_ (a Yamaha TX81Z
+  electric piano) play real CC0 recordings from the Versilian Community Sample Library,
+  as three-note chord stabs. They load when first used (about 1 MB in all); a synth plays
+  until they arrive, and Export WAV waits for them.
+- A 124 BPM _House_ tempo preset; 120 is now _Memphis / house_.
+
+### Changed
+
+- Genres can give a voice weight 0: Remix never draws it there, but it can be picked by
+  hand. The new piano voices have weight 0 in Phonk, Funk and Polka, so their seeds and beat
+  codes play exactly as before.
+- Notes outside a recorded instrument's range are moved by octaves into it, so a recording
+  is never stretched out of shape.
+
+### Fixed
+
+- The changelog headings for 7.6.0 and 7.4.0 were lost in later releases; they are back,
+  and a test now checks every release has a heading and a compare link.
+
 ## [8.0.0] - 2026-12-10
 
 The app is now **Musinity**, with **Phonkify** as one of its skins. Phonkify looks and plays
@@ -30,7 +58,7 @@ exactly as in 7.6, and every beat code still works.
   matter of data. The genre buttons and number-key shortcuts come from the skin.
 - CI runs on pushes to every branch, not only `main`.
 
-- 2026-12-10
+## [7.6.0] - 2026-12-10
 
 ### Added
 
@@ -64,7 +92,7 @@ exactly as in 7.6, and every beat code still works.
   clip during the intro restarts it with the new clip. Export WAV includes it once.
 - **Auto-remix is on by default**, every 2 loops. A setting you saved before is kept.
 
-- 2026-12-10
+## [7.4.0] - 2026-12-10
 
 ### Added
 
@@ -191,7 +219,8 @@ main instrument.
 
 - "Studio Smooth Jazz Warp" single-file prototype (see `legacy/`).
 
-[Unreleased]: https://github.com/scorputer/Phonkify/compare/v8.0.0...HEAD
+[Unreleased]: https://github.com/scorputer/Phonkify/compare/v8.1.0...HEAD
+[8.1.0]: https://github.com/scorputer/Phonkify/compare/v8.0.0...v8.1.0
 [8.0.0]: https://github.com/scorputer/Phonkify/compare/v7.6.0...v8.0.0
 [7.6.0]: https://github.com/scorputer/Phonkify/compare/v7.5.0...v7.6.0
 [7.5.0]: https://github.com/scorputer/Phonkify/compare/v7.4.0...v7.5.0
